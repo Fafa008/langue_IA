@@ -44,8 +44,9 @@ non versionné et préservé. En cas de désaccord, c'est le code des modules ro
 | Terminés et prouvés | login, register, mot de passe oublié/réinitialisation, profil, démarrage/déroulement/résultats du diagnostic, parcours, module, leçon, recommandations, chat avec session et rapport, administration (5 écrans), pages légales/FAQ |
 | Partiels avec état explicite | tableau de bord apprenant (raccourcis actifs, modules futurs signalés), analyse IA du diagnostic (repli partiel lisible), progression (résultat réel séparé des indicateurs simulés) |
 | Simulés avec badge | progression apprenant (indicateurs complémentaires), apprenants formateur, synthèse des erreurs formateur |
+| Livrés après la démo (tests unitaires, pas encore de scénario E2E) | ateliers : gestion par l'administrateur (`/espace/admin/ateliers`), « Mes ateliers » et réservation par l'apprenant (`/espace/apprenant/ateliers`), « Mes ateliers » et inscrits du formateur (`/espace/formateur/ateliers`) |
 | Bloqués par le backend | reprise/abandon du diagnostic, suivi formateur réel (RBAC), historique diagnostics/leçons, validation vocale formateur |
-| Hors périmètre MVP | génération automatique d'exercices, streaming LLM, score oral certificatif, audio serveur, ateliers/réservations/facturation |
+| Hors périmètre MVP | génération automatique d'exercices, streaming LLM, score oral certificatif, audio serveur, facturation, liste d'attente des ateliers |
 
 ## Couverture E2E
 

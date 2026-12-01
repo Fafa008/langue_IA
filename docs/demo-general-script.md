@@ -13,7 +13,7 @@ Durée recommandée : 12 à 15 minutes. Comptes : `apprenant@digitheque.mg`,
 | # | Étape | Action | Ce qu'il faut montrer / dire |
 | --- | --- | --- | --- |
 | 1 | Connexion | Ouvrir `/login`, saisir le compte apprenant, cliquer sur **Se connecter**. | Redirection vers l'espace apprenant et salutation personnalisée. Le JWT ne porte que l'identité : le rôle et le statut sont relus côté backend. |
-| 2 | Tableau de bord | Observer les raccourcis et la zone « modules non livrées ». | Les raccourcis actifs mènent au diagnostic, au parcours, à la progression et au chat. Ateliers, inscriptions et paramètres sont signalés **Bientôt** : rien n'est simulé silencieusement. |
+| 2 | Tableau de bord | Observer les raccourcis et la zone « modules non livrées ». | Les raccourcis actifs mènent au parcours, au diagnostic, au chat, aux **ateliers** (Mes ateliers et réservation) et au profil. Les paramètres sont signalés **Bientôt** : rien n'est simulé silencieusement. |
 | 3 | Test de positionnement | Ouvrir **Test de positionnement**, choisir l'anglais, puis **Commencer le test** et **Lancer le test**. Répondre aux questions, **Question suivante**, puis **Finaliser le test**. | Le frontend appelle uniquement le backend ; chaque réponse est enregistrée. Le jeu de démonstration est volontairement court, même si le test annonce 15 minutes. |
 | 4 | Résultat du diagnostic | Lire l'écran de résultats. | Le niveau et le score viennent du scoring backend. Si le service d'analyse IA est indisponible, un état partiel reste lisible sans détail technique ni erreur pour l'apprenant. |
 | 5 | Parcours personnalisé | Cliquer sur **Commencer mon parcours**, puis ouvrir **Mon parcours**. | La langue, le niveau cible, la leçon et les modules sont cohérents avec le diagnostic. |

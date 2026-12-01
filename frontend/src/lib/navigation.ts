@@ -58,16 +58,16 @@ const APPRENANT: NavItem[] = [
   { label: "Mon parcours", href: ROUTES.apprenant.parcours.accueil, icon: Route, sousPages: true },
   { label: "Ma progression", href: ROUTES.apprenant.progression, icon: TrendingUp },
   { label: "Tuteur IA", href: ROUTES.apprenant.chat, icon: MessageSquare },
-  { label: "Ateliers", href: ROUTES.apprenant.ateliers, icon: CalendarDays, bientot: true },
+  // Mes ateliers et le catalogue (sous-page « reserver ») : « Mes inscriptions » en ferait doublon
+  { label: "Ateliers", href: ROUTES.apprenant.ateliers, icon: CalendarDays, actifSurSousPages: true },
   { label: "Mon profil", href: ROUTES.profil, icon: UserRound },
-  { label: "Mes inscriptions", href: ROUTES.apprenant.mesInscriptions, icon: ClipboardList, bientot: true },
   { label: "Paramètres", href: ROUTES.apprenant.parametres, icon: Settings, bientot: true },
 ];
 
 const FORMATEUR: NavItem[] = [
   { label: "Tableau de bord", href: ROUTES.formateur.dashboard, icon: House },
   { label: "Mes séances", href: ROUTES.formateur.seances, icon: Presentation, bientot: true },
-  { label: "Ateliers", href: ROUTES.formateur.ateliers, icon: CalendarDays, bientot: true },
+  { label: "Ateliers", href: ROUTES.formateur.ateliers, icon: CalendarDays },
   { label: "Mes apprenants", href: ROUTES.formateur.apprenants, icon: UsersRound },
   { label: "Synthèse des erreurs", href: ROUTES.formateur.syntheseErreurs, icon: ClipboardCheck },
   { label: "Contenus", href: ROUTES.formateur.contenus.accueil, icon: BookOpen, actifSurSousPages: true },
@@ -79,7 +79,7 @@ const ADMINISTRATEUR: NavItem[] = [
   { label: "Tableau de bord", href: ROUTES.admin.dashboard, icon: LayoutDashboard },
   { label: "Utilisateurs", href: ROUTES.admin.utilisateurs, icon: UsersRound },
   { label: "Formateurs", href: ROUTES.admin.formateurs, icon: Presentation },
-  { label: "Ateliers", href: ROUTES.admin.ateliers, icon: CalendarDays, bientot: true },
+  { label: "Ateliers", href: ROUTES.admin.ateliers, icon: CalendarDays },
   { label: "Réservations", href: ROUTES.admin.reservations, icon: CalendarCheck, bientot: true },
   { label: "Formations", href: ROUTES.admin.formations, icon: GraduationCap, bientot: true },
   { label: "Langues et niveaux", href: ROUTES.admin.langues, icon: Globe, aussiActifSur: [ROUTES.admin.niveaux] },

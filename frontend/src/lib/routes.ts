@@ -33,7 +33,9 @@ export const ROUTES = {
     chat: `${ESPACE}/apprenant/chat`,
     /** Ma progression : page fille de l'accueil, données simulées tant que US47 et US48 ne sont pas livrés (US51-FE). */
     progression: `${ESPACE}/apprenant/progression`,
+    /** Mes ateliers (réservations à venir et historique), puis le catalogue pour réserver. */
     ateliers: `${ESPACE}/apprenant/ateliers`,
+    reserverAtelier: `${ESPACE}/apprenant/ateliers/reserver`,
     mesInscriptions: `${ESPACE}/apprenant/mes-inscriptions`,
     parametres: `${ESPACE}/apprenant/parametres`,
   },

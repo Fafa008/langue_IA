@@ -24,7 +24,7 @@ n'existe ; un test de garde
 | Authentification | En-tête `Authorization: Bearer <access_token>` sur toutes les routes, sauf celles marquées **publique** |
 | JWT | Le frontend lit seulement le champ `exp` (date d'expiration) ; il ne vérifie pas la signature |
 | CORS | Autoriser l'origine du frontend (`http://localhost:3000` en développement), les en-têtes `Content-Type` et `Authorization`, et les méthodes `GET, POST, PUT, PATCH, DELETE, OPTIONS` |
-| Erreurs | Format FastAPI : `{ "detail": "message" }`, ou la liste de validation par défaut (422) |
+| Erreurs | Format FastAPI : `{ "detail": "message" }`, ou la liste de validation par défaut (422). Les ateliers ajoutent un champ `code` stable (voir « Ateliers et réservations ») |
 
 ### Codes d'erreur interprétés par le frontend
 
@@ -139,7 +139,7 @@ doit conserver `roles:manage`.
 
 Les rôles existants et leurs codes (`APPRENANT`, `FORMATEUR`, `ADMINISTRATEUR`) restent stables. Les permissions
 effectivement contrôlées sont `profile:read`, `profile:write`, `users:read`, `users:manage`, `trainers:read`,
-`trainers:manage`, `pedagogy:manage`, `stats:read` et `roles:manage`.
+`trainers:manage`, `pedagogy:manage`, `stats:read`, `roles:manage` et `workshops:manage` (ateliers).
 
 ### `POST /auth/forgot-password` — publique
 
@@ -1212,6 +1212,188 @@ Erreurs : `403`, `404` (aucun parcours), `422` (langue/niveau non pris en charge
 
 Supprime l'historique et le quota de la session. Le journal anonymisé (durée, modèle, version, nombre de corrections)
 reste conservé côté backend, sans texte brut.
+
+## Ateliers et réservations
+
+> Routes du backend : `backend/app/api/routes/ateliers.py` ; côté frontend : `ENDPOINTS.ateliers` dans `endpoints.ts`.
+> **Branché**, conversions dans `src/services/atelier.mapper.ts` :
+> - administration : page `/espace/admin/ateliers`, `src/services/ateliers.service.ts` ;
+> - apprenant : pages `/espace/apprenant/ateliers` (« Mes ateliers ») et `/espace/apprenant/ateliers/reserver`
+>   (catalogue), `src/services/reservations.service.ts`. Le catalogue appelle `GET /ateliers?statut=OUVERT&a_partir_du=<maintenant>`
+>   (un atelier complet n'y figure pas) ; ses filtres de langue et de niveau viennent de `GET /diagnostic/langues`,
+>   car `GET /langues` est réservé à l'administrateur.
+> - formateur : page `/espace/formateur/ateliers` (« Mes ateliers »), `src/services/ateliers-formateur.service.ts` ;
+>   la liste est complète (sans pagination), la recherche et le filtre de statut s'appliquent donc dans le navigateur.
+>   Les inscrits viennent de `GET /ateliers/{id_atelier}/inscrits`, comme pour l'administrateur.
+> Ateliers de conversation **en présentiel** (8 à 10 places), animés par un formateur. Toutes les dates sont en UTC
+> (ISO 8601) ; le frontend les affiche et les saisit en heure d'Antananarivo (UTC+3, `src/lib/atelier.ts`) et envoie
+> la date d'un atelier avec son fuseau (`2026-12-03T16:00:00+03:00`).
+
+Règles appliquées par le backend :
+
+- l'apprenant réserve une place s'il a **un** abonnement actif (statut `ACTIF` et date du jour dans sa période),
+  si la langue de l'atelier fait partie de sa formule (une formule sans langue les couvre toutes), si l'atelier
+  a lieu pendant la période de l'abonnement, si son niveau atteint le niveau requis, s'il n'a pas déjà réservé ce
+  créneau ni un atelier qui le chevauche, s'il reste une place et s'il lui reste du quota d'ateliers ;
+- niveau de l'apprenant : niveau estimé de son dernier test de positionnement **terminé** dans la langue de
+  l'atelier ; sans test terminé, la réservation est refusée (`NIVEAU_INCONNU`, « Passez le test de positionnement. ») ;
+- la réservation est confirmée immédiatement (pas de liste d'attente) et consomme une unité du quota d'ateliers ;
+  on peut réserver jusqu'à l'heure de début ;
+- l'apprenant annule à tout moment avant le début : le quota est **restitué** si l'annulation a lieu au moins 24 h
+  avant (24 h 00 min 00 s comprises), sinon il reste consommé. Un atelier annulé par le centre restitue toujours le
+  quota de ses inscrits ;
+- l'atelier passe `COMPLET` quand toutes les places sont prises et redevient `OUVERT` quand une place se libère.
+  `ANNULE` est définitif.
+
+### Erreurs métier
+
+Les refus métier ajoutent un champ `code` stable au format habituel :
+
+```json
+{ "detail": "Cet atelier est complet.", "code": "ATELIER_COMPLET" }
+```
+
+Le frontend affiche `detail` (message en français, sans détail technique) et peut adapter l'écran selon `code`.
+
+| HTTP | `code` |
+| --- | --- |
+| 404 | `ATELIER_INTROUVABLE`, `RESERVATION_INTROUVABLE` (y compris la réservation d'un autre apprenant) |
+| 409 | `ATELIER_COMPLET`, `DOUBLE_RESERVATION`, `CHEVAUCHEMENT_APPRENANT`, `CHEVAUCHEMENT_FORMATEUR`, `ATELIER_AVEC_RESERVATIONS`, `ANNULATION_IMPOSSIBLE`, `ATELIER_NON_OUVERT` (atelier annulé), `ATELIER_PASSE` (déjà commencé ou passé) |
+| 422 | `ABONNEMENT_INACTIF`, `QUOTA_EPUISE`, `LANGUE_NON_INCLUSE`, `HORS_PERIODE_ABONNEMENT`, `NIVEAU_INSUFFISANT`, `NIVEAU_INCONNU`, `FORMATEUR_LANGUE`, `NIVEAU_HORS_REFERENTIEL`, `CAPACITE_INVALIDE`, `SALLE_OBLIGATOIRE`, `LANGUE_INCONNUE`, `FORMATEUR_INTROUVABLE` |
+
+Un rôle non autorisé reçoit **403** `{ "detail": "Droits insuffisants." }` (sans `code`) ; un champ inconnu ou mal
+formé dans le corps reçoit la **422** de validation par défaut.
+
+### Objet `Atelier`
+
+```json
+{
+  "id_atelier": 3,
+  "titre": "Small talk au quotidien",
+  "description": "Engager et relancer une conversation simple.",
+  "date_heure": "2026-12-03T13:00:00Z",
+  "fin": "2026-12-03T14:30:00Z",
+  "duree": 90,
+  "salle": "S001",
+  "statut": "OUVERT",
+  "capacite_max": 8,
+  "places_restantes": 5,
+  "langue": { "code": "en", "libelle": "Anglais" },
+  "niveau": { "code": "B1", "libelle": "Intermédiaire" },
+  "formateur": { "id_user": 12, "nom": "RANDRIA", "prenom": "Hery" }
+}
+```
+
+- `fin` = `date_heure` + `duree` minutes (calculée) ; `statut` : `OUVERT` | `COMPLET` | `ANNULE` ;
+- `niveau` est le **niveau minimal requis** ; `places_restantes` = `capacite_max` − réservations confirmées.
+
+### `GET /ateliers` — tout utilisateur connecté
+
+Paramètres facultatifs : `code_langue`, `code_niveau`, `a_partir_du` (ISO 8601), `statut`, `page`, `page_size`
+(10, 20 ou 50). **200** : `{ "items": [Atelier], "total": 6, "page": 1, "page_size": 10 }`, du plus proche au plus
+lointain.
+
+### `GET /ateliers/{id_atelier}` — tout utilisateur connecté
+
+**200** : `Atelier` avec trois champs de plus, renseignés pour un apprenant et `null` pour les autres rôles :
+
+```json
+{
+  "ma_reservation": { "id_reservation": 41, "statut": "CONFIRMEE" },
+  "reservable": false,
+  "raison_non_reservable": "DOUBLE_RESERVATION"
+}
+```
+
+`raison_non_reservable` reprend le `code` d'erreur que renverrait la réservation (`null` si `reservable` est vrai).
+
+### Objet `Reservation`
+
+```json
+{
+  "id_reservation": 41,
+  "id_atelier": 3,
+  "statut": "CONFIRMEE",
+  "date_reservation": "2026-11-26T08:15:00Z",
+  "date_annulation": null,
+  "atelier": {
+    "id_atelier": 3, "titre": "Small talk au quotidien", "date_heure": "2026-12-03T13:00:00Z",
+    "fin": "2026-12-03T14:30:00Z", "duree": 90, "salle": "S001", "statut": "OUVERT",
+    "langue": { "code": "en", "libelle": "Anglais" }, "niveau": { "code": "B1", "libelle": "Intermédiaire" },
+    "formateur": { "id_user": 12, "nom": "RANDRIA", "prenom": "Hery" }
+  }
+}
+```
+
+`statut` : `CONFIRMEE` | `ANNULEE` (`EN_ATTENTE` est réservé à une future liste d'attente). L'abonnement imputé,
+le statut et les dates sont décidés par le serveur : le client ne les envoie jamais.
+
+### `POST /ateliers/{id_atelier}/reservations` — rôle `APPRENANT`
+
+Corps vide. **201** : `Reservation`. Erreurs : voir le tableau ci-dessus ; aucune réservation n'est créée en cas de refus.
+
+### `POST /reservations/{id_reservation}/annuler` — rôle `APPRENANT` (propriétaire)
+
+Corps vide. **200** : `{ "reservation": Reservation, "quota_restitue": true }`. Erreurs : **404**
+`RESERVATION_INTROUVABLE`, **409** `ANNULATION_IMPOSSIBLE` (déjà annulée ou atelier commencé).
+
+### `GET /reservations/mes` — rôle `APPRENANT`
+
+Paramètres : `a_venir` (défaut `true`) et `limite` (1 à 50, défaut 20). Avec `a_venir=true` : réservations
+confirmées des ateliers à venir, **les plus proches d'abord** (`limite=1` donne le bloc « prochain atelier ») ;
+avec `a_venir=false` : toutes les réservations, les plus récentes d'abord. **200** : `[Reservation]`.
+
+Le frontend en tire deux onglets : **À venir** (`a_venir=true`) et **Historique**, c'est-à-dire les réservations de
+`a_venir=false` qui ne sont pas à venir (ateliers passés, réservations annulées).
+
+### `POST /ateliers` — rôle `ADMINISTRATEUR` (permission `workshops:manage`)
+
+```json
+{
+  "titre": "Small talk au quotidien",
+  "description": "Engager et relancer une conversation simple.",
+  "date_heure": "2026-12-03T13:00:00Z",
+  "duree": 90,
+  "capacite_max": 8,
+  "salle": "S001",
+  "id_formateur": 12,
+  "code_langue": "en",
+  "code_niveau": "B1"
+}
+```
+
+**201** : `Atelier`. Le backend vérifie : date à venir, capacité de 8 à 10, salle non vide, niveau ouvert pour la
+langue, formateur actif qui enseigne la langue et qui n'anime pas un autre atelier non annulé sur un créneau qui
+chevauche (des ateliers bout à bout ne se chevauchent pas).
+
+### `PATCH /ateliers/{id_atelier}` — rôle `ADMINISTRATEUR`
+
+Mêmes champs, tous facultatifs (un champ `null` est ignoré). **200** : `Atelier`. Un atelier qui a des inscrits
+n'accepte que `titre`, `description`, `salle` et `capacite_max` (jamais sous le nombre d'inscrits) ; sinon **409**
+`ATELIER_AVEC_RESERVATIONS`. Un atelier annulé ou commencé n'est plus modifiable.
+
+Un champ verrouillé est refusé même si sa valeur est inchangée : le frontend n'envoie donc que les champs modifiés
+(`toAtelierPayload` dans `src/lib/atelier.ts`).
+
+### `POST /ateliers/{id_atelier}/annuler` — rôle `ADMINISTRATEUR`
+
+Corps vide. **200** : `Atelier` au statut `ANNULE` ; ses réservations confirmées sont annulées et leur quota restitué.
+Rejouer l'appel ne change rien. **409** `ATELIER_PASSE` si l'atelier a déjà commencé.
+
+### `GET /formateur/ateliers` — rôle `FORMATEUR`
+
+**200** : ses seuls ateliers, avec le nombre d'inscrits :
+
+```json
+{ "a_venir": [{ "...Atelier": "...", "nombre_inscrits": 3 }], "passes": [] }
+```
+
+`a_venir` : du plus proche au plus lointain ; `passes` : du plus récent au plus ancien.
+
+### `GET /ateliers/{id_atelier}/inscrits` — formateur de l'atelier ou `ADMINISTRATEUR`
+
+**200** : apprenants dont la réservation est confirmée, triés par nom : `[{ "id_user": 7, "nom": "RAKOTO",
+"prenom": "Rova" }]`. Jamais d'e-mail ni d'autre donnée personnelle. **403** pour un autre formateur ou un apprenant.
 
 ## Contenus pédagogiques du formateur (USPxx) — rôle `FORMATEUR` — **proposition, non implémentée**
 

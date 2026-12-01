@@ -45,9 +45,9 @@ const OUTILS = [
   },
   {
     label: "Ateliers",
-    description: "Organisation et réservations",
+    description: "Vos ateliers et leurs inscrits",
+    href: ROUTES.formateur.ateliers,
     Icon: CalendarDays,
-    etat: "Bientôt",
   },
 ];
 
@@ -131,8 +131,8 @@ export default function TableauDeBordFormateur({ prenom }: TableauDeBordFormateu
       </section>
 
       <aside role="note" className="rounded-card border border-border bg-surface p-5 text-small text-content-secondary">
-        Les outils marqués « Démonstration » affichent actuellement des données simulées. Les séances et les ateliers
-        seront accessibles lorsque leurs fonctionnalités seront disponibles.
+        Les outils marqués « Démonstration » affichent actuellement des données simulées. Les séances seront accessibles
+        lorsque leur fonctionnalité sera disponible.
       </aside>
     </div>
   );

@@ -31,10 +31,15 @@ export function useForm<T extends object>({ initialValues, validate, onSubmit, s
   const [errors, setErrors] = useState<FieldErrors<T>>({});
   const [submitted, setSubmitted] = useState(false);
 
-  function setField<K extends keyof T>(name: K, value: T[K]) {
-    const next = { ...values, [name]: value };
+  /** Change plusieurs champs d'un coup (des appels successifs à setField dans un même événement s'écraseraient). */
+  function setFields(changes: Partial<T>) {
+    const next = { ...values, ...changes };
     setValues(next);
     if (submitted) setErrors(validate(next));
+  }
+
+  function setField<K extends keyof T>(name: K, value: T[K]) {
+    setFields({ [name]: value } as unknown as Partial<T>);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -54,5 +59,5 @@ export function useForm<T extends object>({ initialValues, validate, onSubmit, s
     setSubmitted(false);
   }
 
-  return { values, errors, setField, handleSubmit, reset };
+  return { values, errors, setField, setFields, handleSubmit, reset };
 }

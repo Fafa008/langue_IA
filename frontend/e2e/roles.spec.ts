@@ -23,7 +23,7 @@ function compte(id_user: number, role: Role, prenom: string, email: string): Uti
  * L'administrateur a son propre tableau de bord (KPI) au lieu de l'accueil par raccourcis.
  */
 const ESPACES: Record<Role, { accueil: string; titre: string; rubrique: string }> = {
-  APPRENANT: { accueil: "/espace/apprenant", titre: "Bonjour, Rova !", rubrique: "Mes inscriptions" },
+  APPRENANT: { accueil: "/espace/apprenant", titre: "Bonjour, Rova !", rubrique: "Tuteur IA" },
   FORMATEUR: { accueil: "/espace/formateur", titre: "Bonjour, Hery", rubrique: "Mes séances" },
   ADMINISTRATEUR: { accueil: "/espace/admin", titre: "Tableau de bord", rubrique: "Utilisateurs" },
 };
