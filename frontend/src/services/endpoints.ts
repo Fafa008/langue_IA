@@ -60,8 +60,9 @@ export const ENDPOINTS = {
   formateurs: `${API}/formateurs`,
   formateur: (idUser: number) => `${API}/formateurs/${idUser}`,
   /**
-   * Ateliers et réservations (backend/app/api/routes/ateliers.py). Branchées : administration (liste, création,
-   * modification, annulation, inscrits). Apprenant et formateur : routes déclarées, écrans à venir.
+   * Ateliers et réservations (backend/app/api/routes/ateliers.py). Toutes branchées : administration (liste,
+   * création, modification, annulation, inscrits), apprenant (catalogue, réservation, annulation, mes réservations)
+   * et formateur (mes ateliers, inscrits).
    */
   ateliers: {
     liste: `${API}/ateliers`,
