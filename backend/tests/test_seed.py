@@ -42,7 +42,8 @@ class TestSeed:
         seed.main()  # second démarrage du conteneur
 
         assert premier == (_compter(db, Utilisateur), _compter_questions_diagnostic(db), _compter(db, Niveau))
-        assert premier[0] == len(seed.COMPTES_DEMO)
+        # Un compte par rôle, plus le second formateur des ateliers de démonstration (app/seed_ateliers.py)
+        assert premier[0] == len(seed.COMPTES_DEMO) + 1
         assert premier[1] == sum(len(questions) for questions in QUESTIONS_DEMO.values()) == 100
 
     def test_une_question_deja_presente_n_est_pas_recreee(self, db):

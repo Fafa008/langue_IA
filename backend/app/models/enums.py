@@ -34,6 +34,13 @@ class StatutAtelier(str, enum.Enum):
     ANNULE = "ANNULE"
 
 
+class StatutReservation(str, enum.Enum):
+    CONFIRMEE = "CONFIRMEE"
+    ANNULEE = "ANNULEE"
+    # Réservé à une future liste d'attente : non utilisé dans cette version
+    EN_ATTENTE = "EN_ATTENTE"
+
+
 class StatutDiagnostic(str, enum.Enum):
     EN_COURS = "EN_COURS"
     TERMINE = "TERMINE"
@@ -59,6 +66,11 @@ CODES: dict[type[enum.Enum], dict[enum.Enum, int]] = {
     StatutUtilisateur: {StatutUtilisateur.ACTIF: 1, StatutUtilisateur.INACTIF: 2, StatutUtilisateur.SUSPENDU: 3},
     StatutAbonnement: {StatutAbonnement.ACTIF: 1, StatutAbonnement.EXPIRE: 2, StatutAbonnement.SUSPENDU: 3},
     StatutAtelier: {StatutAtelier.OUVERT: 1, StatutAtelier.COMPLET: 2, StatutAtelier.ANNULE: 3},
+    StatutReservation: {
+        StatutReservation.CONFIRMEE: 1,
+        StatutReservation.ANNULEE: 2,
+        StatutReservation.EN_ATTENTE: 3,
+    },
     StatutDiagnostic: {StatutDiagnostic.EN_COURS: 1, StatutDiagnostic.TERMINE: 2, StatutDiagnostic.ANNULE: 3},
     StatutParcours: {StatutParcours.EN_COURS: 1, StatutParcours.TERMINE: 2, StatutParcours.ABANDONNE: 3},
     TypeExercice: {

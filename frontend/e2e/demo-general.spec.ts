@@ -135,7 +135,7 @@ test.describe("Démonstration générale — scénarios 1 à 15", () => {
     await expect(page.getByRole("link", { name: /Mon parcours/ }).first()).toBeVisible();
   });
 
-  test("2. Tableau de bord apprenant : accès rapides et fonctionnalités à venir identifiées", async ({ page }) => {
+  test("2. Tableau de bord apprenant : accès rapides, dont les ateliers", async ({ page }) => {
     await loginAs(page, APPRENANT);
     await aller(page, "/espace/apprenant");
     await expect(page.getByRole("heading", { name: "Accès rapide" })).toBeVisible();
@@ -143,9 +143,8 @@ test.describe("Démonstration générale — scénarios 1 à 15", () => {
       "href",
       "/espace/apprenant/parcours",
     );
-    const ateliers = page.locator("main li").filter({ hasText: "Ateliers" });
-    await expect(ateliers).toContainText("Bientôt");
-    await expect(ateliers.locator("a")).toHaveCount(0);
+    // Ateliers livrés : la carte mène à « Mes ateliers » (réservations et catalogue)
+    await expect(page.locator("main").getByRole("link", { name: /Ateliers/ })).toHaveAttribute("href", "/espace/apprenant/ateliers");
   });
 
   test("3. Test de positionnement : démarrage, questions et résultat calculé", async ({ page }) => {

@@ -59,6 +59,21 @@ export const ENDPOINTS = {
   },
   formateurs: `${API}/formateurs`,
   formateur: (idUser: number) => `${API}/formateurs/${idUser}`,
+  /**
+   * Ateliers et réservations (backend/app/api/routes/ateliers.py). Toutes branchées : administration (liste,
+   * création, modification, annulation, inscrits), apprenant (catalogue, réservation, annulation, mes réservations)
+   * et formateur (mes ateliers, inscrits).
+   */
+  ateliers: {
+    liste: `${API}/ateliers`,
+    atelier: (idAtelier: number) => `${API}/ateliers/${idAtelier}`,
+    annuler: (idAtelier: number) => `${API}/ateliers/${idAtelier}/annuler`,
+    inscrits: (idAtelier: number) => `${API}/ateliers/${idAtelier}/inscrits`,
+    reserver: (idAtelier: number) => `${API}/ateliers/${idAtelier}/reservations`,
+    annulerReservation: (idReservation: number) => `${API}/reservations/${idReservation}/annuler`,
+    mesReservations: `${API}/reservations/mes`,
+    duFormateur: `${API}/formateur/ateliers`,
+  },
   /** Tableau de bord de l'administrateur */
   admin: {
     statistiques: `${API}/admin/statistiques`,

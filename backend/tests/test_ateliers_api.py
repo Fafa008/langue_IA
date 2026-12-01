@@ -1,0 +1,212 @@
+"""API des ateliers et réservations : droits par rôle, format des erreurs, contrat des réponses."""
+
+from datetime import UTC, datetime, timedelta
+
+from app.models import StatutAtelier
+from tests.conftest import creer_utilisateur, entete
+from tests.fabriques_ateliers import creer_apprenant_pret, creer_atelier, creer_formateur
+
+API = "/api/v1"
+
+
+def _corps_creation(formateur, **surcharges):
+    corps = {
+        "titre": "Small talk",
+        "description": "Conversation guidée.",
+        "date_heure": (datetime.now(UTC) + timedelta(days=5)).replace(microsecond=0).isoformat(),
+        "duree": 90,
+        "capacite_max": 8,
+        "salle": "Salle Ivato",
+        "id_formateur": formateur.id_user,
+        "code_langue": "en",
+        "code_niveau": "B1",
+    }
+    return corps | surcharges
+
+
+class TestDroits:
+    def test_non_connecte(self, client):
+        assert client.get(f"{API}/ateliers").status_code == 401
+
+    def test_seul_l_administrateur_cree_modifie_et_annule(self, client, db, admin_entete):
+        formateur = creer_formateur(db)
+        apprenant = entete(creer_utilisateur(db, email="a@exemple.com"))
+        entete_formateur = entete(formateur)
+        for en_tete in (apprenant, entete_formateur):
+            assert client.post(f"{API}/ateliers", json=_corps_creation(formateur), headers=en_tete).status_code == 403
+
+        reponse = client.post(f"{API}/ateliers", json=_corps_creation(formateur), headers=admin_entete)
+        assert reponse.status_code == 201
+        id_atelier = reponse.json()["id_atelier"]
+        for en_tete in (apprenant, entete_formateur):
+            assert client.patch(f"{API}/ateliers/{id_atelier}", json={"titre": "X"}, headers=en_tete).status_code == 403
+            assert client.post(f"{API}/ateliers/{id_atelier}/annuler", headers=en_tete).status_code == 403
+
+    def test_seul_l_apprenant_reserve(self, client, db, admin_entete):
+        atelier = creer_atelier(db, creer_formateur(db))
+        url = f"{API}/ateliers/{atelier.id_atelier}/reservations"
+        assert client.post(url, headers=admin_entete).status_code == 403
+        assert client.get(f"{API}/reservations/mes", headers=admin_entete).status_code == 403
+
+    def test_un_apprenant_n_annule_pas_la_reservation_d_un_autre(self, client, db):
+        atelier = creer_atelier(db, creer_formateur(db))
+        proprietaire = creer_apprenant_pret(db)
+        reservation = client.post(
+            f"{API}/ateliers/{atelier.id_atelier}/reservations", headers=entete(proprietaire)
+        ).json()
+        autre = entete(creer_utilisateur(db, email="autre@exemple.com"))
+        reponse = client.post(f"{API}/reservations/{reservation['id_reservation']}/annuler", headers=autre)
+        assert reponse.status_code == 404
+        assert reponse.json()["code"] == "RESERVATION_INTROUVABLE"
+
+    def test_formateur_ne_voit_que_ses_ateliers(self, client, db):
+        hery = creer_formateur(db)
+        lova = creer_formateur(db, "lova@exemple.com")
+        a_venir = creer_atelier(db, hery, dans=timedelta(days=2))
+        creer_atelier(db, hery, dans=timedelta(days=9))
+        passe = creer_atelier(db, hery, dans=timedelta(days=-2))
+        creer_atelier(db, lova, dans=timedelta(days=4))
+
+        corps = client.get(f"{API}/formateur/ateliers", headers=entete(hery)).json()
+        assert [a["id_atelier"] for a in corps["a_venir"]][0] == a_venir.id_atelier
+        assert len(corps["a_venir"]) == 2
+        assert [a["id_atelier"] for a in corps["passes"]] == [passe.id_atelier]
+        assert all(a["formateur"]["id_user"] == hery.id_user for a in corps["a_venir"] + corps["passes"])
+        assert client.get(f"{API}/formateur/ateliers", headers=entete(creer_utilisateur(db))).status_code == 403
+
+    def test_inscrits_sans_email_et_reserves_au_formateur_ou_a_l_admin(self, client, db, admin_entete):
+        hery = creer_formateur(db)
+        atelier = creer_atelier(db, hery)
+        apprenant = creer_apprenant_pret(db, "mamy@exemple.com")
+        client.post(f"{API}/ateliers/{atelier.id_atelier}/reservations", headers=entete(apprenant))
+        url = f"{API}/ateliers/{atelier.id_atelier}/inscrits"
+
+        for en_tete in (entete(hery), admin_entete):
+            reponse = client.get(url, headers=en_tete)
+            assert reponse.status_code == 200
+            assert reponse.json() == [{"id_user": apprenant.id_user, "nom": "RAKOTO", "prenom": "Rova"}]
+            assert "mamy@exemple.com" not in reponse.text and "mot_de_passe" not in reponse.text
+
+        assert client.get(url, headers=entete(creer_formateur(db, "lova@exemple.com"))).status_code == 403
+        assert client.get(url, headers=entete(apprenant)).status_code == 403
+
+
+class TestContrat:
+    def test_creation_et_liste(self, client, db, admin_entete):
+        formateur = creer_formateur(db)
+        cree = client.post(f"{API}/ateliers", json=_corps_creation(formateur), headers=admin_entete).json()
+        assert cree["statut"] == "OUVERT"
+        assert cree["places_restantes"] == 8
+        assert cree["langue"] == {"code": "en", "libelle": "Anglais"}
+        assert cree["niveau"]["code"] == "B1"
+        assert cree["formateur"] == {"id_user": formateur.id_user, "nom": "RANDRIA", "prenom": "Hery"}
+        debut = datetime.fromisoformat(cree["date_heure"])
+        assert datetime.fromisoformat(cree["fin"]) - debut == timedelta(minutes=90)
+
+        creer_atelier(db, formateur, dans=timedelta(days=2), code_langue="fr")
+        page = client.get(f"{API}/ateliers", params={"code_langue": "en"}, headers=admin_entete).json()
+        assert page["total"] == 1 and page["page"] == 1 and page["page_size"] == 10
+        assert page["items"][0]["id_atelier"] == cree["id_atelier"]
+        tous = client.get(f"{API}/ateliers", headers=admin_entete).json()
+        assert [a["langue"]["code"] for a in tous["items"]] == ["fr", "en"]  # le plus proche d'abord
+
+    def test_filtre_statut_et_date(self, client, db, admin_entete):
+        formateur = creer_formateur(db)
+        creer_atelier(db, formateur, dans=timedelta(days=1), statut=StatutAtelier.ANNULE)
+        prochain = creer_atelier(db, formateur, dans=timedelta(days=6))
+        params = {"statut": "OUVERT", "a_partir_du": (datetime.now(UTC) + timedelta(days=2)).isoformat()}
+        page = client.get(f"{API}/ateliers", params=params, headers=admin_entete).json()
+        assert [a["id_atelier"] for a in page["items"]] == [prochain.id_atelier]
+
+    def test_erreur_metier_detail_et_code(self, client, db, admin_entete):
+        corps = _corps_creation(creer_formateur(db), capacite_max=11)
+        reponse = client.post(f"{API}/ateliers", json=corps, headers=admin_entete)
+        assert reponse.status_code == 422
+        assert reponse.json() == {
+            "detail": "La capacité doit être comprise entre 8 et 10 places, sans descendre sous le nombre d'inscrits.",
+            "code": "CAPACITE_INVALIDE",
+        }
+
+    def test_le_client_ne_fournit_pas_le_statut(self, client, db, admin_entete):
+        corps = _corps_creation(creer_formateur(db), statut="COMPLET")
+        assert client.post(f"{API}/ateliers", json=corps, headers=admin_entete).status_code == 422
+
+    def test_atelier_introuvable(self, client, admin_entete):
+        reponse = client.get(f"{API}/ateliers/999", headers=admin_entete)
+        assert reponse.status_code == 404
+        assert reponse.json()["code"] == "ATELIER_INTROUVABLE"
+
+    def test_modification_partielle(self, client, db, admin_entete):
+        atelier = creer_atelier(db, creer_formateur(db))
+        reponse = client.patch(
+            f"{API}/ateliers/{atelier.id_atelier}", json={"salle": "Salle 4", "titre": None}, headers=admin_entete
+        )
+        assert reponse.status_code == 200
+        assert (reponse.json()["salle"], reponse.json()["titre"]) == ("Salle 4", "Conversation")
+
+    def test_annulation_par_l_admin(self, client, db, admin_entete):
+        atelier = creer_atelier(db, creer_formateur(db))
+        apprenant = creer_apprenant_pret(db)
+        client.post(f"{API}/ateliers/{atelier.id_atelier}/reservations", headers=entete(apprenant))
+        reponse = client.post(f"{API}/ateliers/{atelier.id_atelier}/annuler", headers=admin_entete)
+        assert reponse.status_code == 200
+        assert reponse.json()["statut"] == "ANNULE"
+        assert client.get(f"{API}/reservations/mes", headers=entete(apprenant)).json() == []
+
+
+class TestParcoursApprenant:
+    def test_detail_reserver_mes_reservations_annuler(self, client, db):
+        formateur = creer_formateur(db)
+        loin = creer_atelier(db, formateur, dans=timedelta(days=8))
+        proche = creer_atelier(db, formateur, dans=timedelta(days=2))
+        apprenant = entete(creer_apprenant_pret(db))
+
+        detail = client.get(f"{API}/ateliers/{proche.id_atelier}", headers=apprenant).json()
+        assert (detail["ma_reservation"], detail["reservable"], detail["raison_non_reservable"]) == (None, True, None)
+
+        reponse = client.post(f"{API}/ateliers/{proche.id_atelier}/reservations", headers=apprenant)
+        assert reponse.status_code == 201
+        reservation = reponse.json()
+        assert reservation["statut"] == "CONFIRMEE"
+        assert reservation["date_annulation"] is None
+        assert reservation["atelier"]["id_atelier"] == proche.id_atelier
+        # Résumé d'atelier des réservations : avec le formateur (identité sans e-mail)
+        assert reservation["atelier"]["formateur"] == {"id_user": formateur.id_user, "nom": "RANDRIA", "prenom": "Hery"}
+        assert "id_abonnement" not in reservation
+        client.post(f"{API}/ateliers/{loin.id_atelier}/reservations", headers=apprenant)
+
+        detail = client.get(f"{API}/ateliers/{proche.id_atelier}", headers=apprenant).json()
+        assert detail["ma_reservation"] == {"id_reservation": reservation["id_reservation"], "statut": "CONFIRMEE"}
+        assert (detail["reservable"], detail["raison_non_reservable"]) == (False, "DOUBLE_RESERVATION")
+        assert detail["places_restantes"] == 7
+
+        mes = client.get(f"{API}/reservations/mes", params={"limite": 1}, headers=apprenant).json()
+        assert [r["id_atelier"] for r in mes] == [proche.id_atelier]  # le prochain atelier
+
+        annulation = client.post(f"{API}/reservations/{reservation['id_reservation']}/annuler", headers=apprenant)
+        assert annulation.status_code == 200
+        assert annulation.json()["quota_restitue"] is True
+        assert annulation.json()["reservation"]["statut"] == "ANNULEE"
+        mes = client.get(f"{API}/reservations/mes", headers=apprenant).json()
+        assert [r["id_atelier"] for r in mes] == [loin.id_atelier]
+
+    def test_refus_metier_sans_reservation_creee(self, client, db):
+        atelier = creer_atelier(db, creer_formateur(db), code_niveau="C1")
+        apprenant = entete(creer_apprenant_pret(db, code_niveau="B1"))
+        reponse = client.post(f"{API}/ateliers/{atelier.id_atelier}/reservations", headers=apprenant)
+        assert reponse.status_code == 422
+        assert reponse.json()["code"] == "NIVEAU_INSUFFISANT"
+        assert client.get(f"{API}/reservations/mes", headers=apprenant).json() == []
+
+    def test_detail_indique_la_raison_sans_abonnement(self, client, db):
+        atelier = creer_atelier(db, creer_formateur(db))
+        apprenant = creer_utilisateur(db, email="nouveau@exemple.com")
+        detail = client.get(f"{API}/ateliers/{atelier.id_atelier}", headers=entete(apprenant)).json()
+        assert (detail["reservable"], detail["raison_non_reservable"]) == (False, "ABONNEMENT_INACTIF")
+
+
+def test_role_formateur_detail_sans_champs_apprenant(client, db):
+    formateur = creer_formateur(db)
+    atelier = creer_atelier(db, formateur)
+    detail = client.get(f"{API}/ateliers/{atelier.id_atelier}", headers=entete(formateur)).json()
+    assert detail["ma_reservation"] is None and detail["reservable"] is None

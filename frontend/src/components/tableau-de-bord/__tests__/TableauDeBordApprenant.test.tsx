@@ -28,7 +28,7 @@ describe("Tableau de bord apprenant", () => {
     expect(await screen.findByText("Français · objectif B1")).toBeInTheDocument();
     expect(screen.getByText("Leçon 23")).toBeInTheDocument();
     expect(screen.getByText("Aucune recommandation enregistrée pour le moment.")).toBeInTheDocument();
-    expect(screen.getByText("Réservation bientôt disponible")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ateliers/ })).toHaveAttribute("href", "/espace/apprenant/ateliers");
   });
 
   it("utilise la vue apprenant depuis le tableau de bord partagé", async () => {

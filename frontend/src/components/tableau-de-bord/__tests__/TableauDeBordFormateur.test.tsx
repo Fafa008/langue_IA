@@ -20,7 +20,9 @@ describe("Tableau de bord formateur", () => {
       "/espace/formateur/synthese-erreurs",
     );
     expect(screen.getByText(/Les outils marqués « Démonstration » affichent actuellement des données simulées/)).toBeInTheDocument();
-    expect(screen.getAllByText("Bientôt")).toHaveLength(2);
+    // Seules les séances restent à venir ; les ateliers sont livrés
+    expect(screen.getAllByText("Bientôt")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /Ateliers/ })).toHaveAttribute("href", "/espace/formateur/ateliers");
     expect(screen.queryByRole("link", { name: /Mes séances/ })).not.toBeInTheDocument();
   });
 });

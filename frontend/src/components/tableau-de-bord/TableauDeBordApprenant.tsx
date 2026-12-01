@@ -51,6 +51,12 @@ const ACCES_RAPIDES = [
     Icon: MessageCircle,
   },
   {
+    label: "Ateliers",
+    description: "Réserver un atelier de conversation",
+    href: ROUTES.apprenant.ateliers,
+    Icon: CalendarDays,
+  },
+  {
     label: "Mon profil",
     description: "Gérer vos informations",
     href: ROUTES.profil,
@@ -122,22 +128,6 @@ export default function TableauDeBordApprenant({ prenom }: TableauDeBordApprenan
               </Link>
             </li>
           ))}
-          <li>
-            <div aria-disabled="true" className="card flex h-full min-h-36 flex-col justify-between gap-5 opacity-75">
-              <span className="flex h-11 w-11 items-center justify-center rounded-btn bg-background text-content-secondary">
-                <CalendarDays size={22} aria-hidden />
-              </span>
-              <span className="flex items-end justify-between gap-3">
-                <span>
-                  <span className="block font-semibold text-content">Ateliers</span>
-                  <span className="mt-1 block text-small text-content-secondary">Réservation bientôt disponible</span>
-                </span>
-                <span className="shrink-0 rounded-full bg-background px-2 py-1 text-xs font-semibold text-content-secondary">
-                  Bientôt
-                </span>
-              </span>
-            </div>
-          </li>
         </ul>
       </section>
 
