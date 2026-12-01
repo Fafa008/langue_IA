@@ -41,8 +41,8 @@ jest.mock("@/services/formateurs.service", () => ({
   formateursService: {
     lister: jest.fn().mockResolvedValue({
       items: [
-        { idUser: 12, prenom: "Hery", nom: "RANDRIA", statut: "ACTIF", languesEnseignees: [{ idLangue: 2, code: "en", libelle: "Anglais" }] },
-        { idUser: 13, prenom: "Li", nom: "CHEN", statut: "ACTIF", languesEnseignees: [{ idLangue: 3, code: "zh", libelle: "Mandarin" }] },
+        { idUser: 12, prenom: "Hery", nom: "RANDRIA", statut: "ACTIF", langueEnseignee: { idLangue: 2, code: "en", libelle: "Anglais" } },
+        { idUser: 13, prenom: "Li", nom: "CHEN", statut: "ACTIF", langueEnseignee: { idLangue: 3, code: "zh", libelle: "Mandarin" } },
       ],
       total: 2,
       page: 1,

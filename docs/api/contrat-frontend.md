@@ -342,18 +342,26 @@ Colonnes de la table `Langue`, et ses niveaux ouverts : association **`Langue 0.
 `LangueNiveau(id_langue, id_niveau)` (voir [`docs/uml/evolutions.md`](../uml/evolutions.md)). Tous les niveaux ne
 sont pas ouverts pour toutes les langues (ex. HSK pour le mandarin, A1–C2 pour l'anglais).
 
+Chaque langue est aussi associée à ses **certifications** : association **`Langue 1 — 0..* Certification`**, table
+`certification(id_certification, id_langue, libelle)` (ex. DELF et DALF pour le français, IELTS et TOEIC pour
+l'anglais, HSK pour le mandarin).
+
 ```json
 {
   "id_langue": 3,
   "code": "zh",
   "libelle": "Mandarin",
-  "niveaux": [{ "id_niveau": 7, "code": "HSK 1", "libelle": "Mandarin – débutant" }]
+  "niveaux": [{ "id_niveau": 7, "code": "HSK 1", "libelle": "Mandarin – débutant" }],
+  "certifications": [{ "id_certification": 5, "libelle": "HSK" }]
 }
 ```
 
 - `code` : code ISO 639 en minuscules (2 ou 3 lettres), unique. Le frontend l'affiche en majuscules.
 - `niveaux` : objets `Niveau` (dans n'importe quel ordre : le frontend les trie par code). Renvoyé par les routes
   `/langues` ci-dessous ; les autres routes qui contiennent une langue (formules, tableau de bord) peuvent l'omettre.
+- `certifications` : objets `Certification`, triés par libellé. Même règle : renvoyé par les routes `/langues`
+  seulement. Une langue créée avant cette évolution peut avoir une liste vide ; elle reçoit ses certifications à sa
+  prochaine modification.
 
 ### `GET /langues`
 
@@ -369,27 +377,34 @@ Mêmes paramètres de pagination que `GET /users` (`page`, `page_size`, `search`
 ### `POST /langues`
 
 ```json
-{ "libelle": "Swahili", "code": "sw", "id_niveaux": [1, 2, 3] }
+{ "libelle": "Swahili", "code": "sw", "id_niveaux": [1, 2, 3], "certifications": ["Kiswahili Proficiency Test"] }
 ```
 
 `id_niveaux` : niveaux ouverts, **au moins un** (le frontend l'impose). Le backend crée les lignes `LangueNiveau`.
 
-**201** : `Langue` avec `niveaux`. Erreurs : **409** code déjà utilisé, **422** niveau inconnu ou liste vide.
+`certifications` : libellés des certifications de la langue, **au moins un** (le frontend l'impose). Chaque libellé
+est nettoyé (espaces en trop) et compte 1 à 100 caractères ; les doublons (sans tenir compte de la casse) sont
+fusionnés.
+
+**201** : `Langue` avec `niveaux` et `certifications`. Erreurs : **409** code déjà utilisé, **422** niveau inconnu,
+liste vide ou libellé de certification invalide.
 
 ### `PATCH /langues/{id_langue}`
 
-Modification partielle : seuls les champs envoyés (`libelle`, `code`, `id_niveaux`) sont changés.
+Modification partielle : seuls les champs envoyés (`libelle`, `code`, `id_niveaux`, `certifications`) sont changés.
 `id_niveaux` **remplace** entièrement la liste des niveaux ouverts (lignes `LangueNiveau` ajoutées ou supprimées).
+`certifications` **remplace** entièrement la liste des certifications : un libellé déjà présent (sans tenir compte de
+la casse) garde son `id_certification`, les autres sont créés, les absents sont supprimés.
 
-**200** : `Langue` à jour, avec `niveaux`. Erreurs : **409** code déjà utilisé, **404** langue inconnue,
-**422** niveau inconnu ou liste vide.
+**200** : `Langue` à jour, avec `niveaux` et `certifications`. Erreurs : **409** code déjà utilisé, **404** langue
+inconnue, **422** niveau inconnu, liste vide ou libellé de certification invalide.
 
 À vérifier côté backend : retirer un niveau d'une langue ne doit pas rendre incohérents les `Parcours`, `Exercice`
 ou `TestDiagnostic` existants de cette langue à ce niveau (refuser avec **409**, ou les conserver : à décider).
 
 ### `DELETE /langues/{id_langue}`
 
-**204** (les lignes `LangueNiveau` de la langue sont supprimées avec elle).
+**204** (les lignes `LangueNiveau` et les certifications de la langue sont supprimées avec elle).
 Erreur : **409** si la langue est utilisée (`FormuleLangue`, `Parcours`).
 
 ## Niveaux — rôle `ADMINISTRATEUR`
@@ -811,8 +826,8 @@ frontend demande confirmation, et la tentative reste `EN_COURS` pour être repri
 
 ### Objet `Formateur`
 
-Un `Utilisateur` de rôle `FORMATEUR` (mêmes champs, voir plus haut), avec les colonnes de la table `Formateur` et
-ses langues enseignées (table `formateur_langue`) :
+Un `Utilisateur` de rôle `FORMATEUR` (mêmes champs, voir plus haut), avec les colonnes de la table `Formateur`,
+dont **la** langue qu'il enseigne (colonne `formateur.id_langue`) : un formateur n'enseigne qu'une seule langue.
 
 ```json
 {
@@ -827,14 +842,15 @@ ses langues enseignées (table `formateur_langue`) :
   "photo_url": null,
   "type_contrat": "CDI",
   "certifications": "DALF C2, habilitation examinateur DELF",
-  "langues_enseignees": [{ "id_langue": 1, "code": "fr", "libelle": "Français" }]
+  "langue_enseignee": { "id_langue": 1, "code": "fr", "libelle": "Français" }
 }
 ```
 
 - `type_contrat` : `CDI` | `CDD` | `VACATAIRE` | `PRESTATAIRE`, ou `null`. La colonne est un texte libre (50
   caractères) : le frontend affiche « Non renseigné » pour toute autre valeur. À valider par l'équipe.
 - `certifications` : texte libre, 500 caractères au plus, ou `null`.
-- `langues_enseignees` : objets `Langue` **sans** `niveaux`, dans n'importe quel ordre (le frontend les trie).
+- `langue_enseignee` : objet `Langue` **sans** `niveaux` ni `certifications`, ou `null` pour un compte devenu
+  formateur par changement de rôle et dont la langue n'est pas encore choisie.
 
 ### `GET /formateurs`
 
@@ -862,23 +878,25 @@ Seuls les utilisateurs de rôle `FORMATEUR` sont renvoyés, triés par nom puis 
   "telephone": null,
   "type_contrat": "CDD",
   "certifications": null,
-  "id_langues": [3]
+  "id_langue": 3
 }
 ```
 
 Le backend crée l'`Utilisateur` (rôle `FORMATEUR`, statut `ACTIF`, **sans mot de passe utilisable**), la ligne
-`Formateur` et les lignes `formateur_langue`, puis envoie au formateur un e-mail avec un lien pour choisir son mot
+`Formateur` (avec sa langue), puis envoie au formateur un e-mail avec un lien pour choisir son mot
 de passe (même jeton que `POST /auth/forgot-password`, page `/reset-password`), valable 3 jours
 (`INVITATION_TOKEN_EXPIRE_MINUTES`, 4320 par défaut). Le lien ne sert qu'une fois.
 
-`id_langues` : **au moins une** langue (le frontend l'impose) ; `type_contrat` obligatoire.
+`id_langue` : **une seule** langue, obligatoire ; `type_contrat` obligatoire.
 
-**201** : `Formateur`. Erreurs : **409** e-mail déjà utilisé, **422** langue inconnue ou liste vide.
+**201** : `Formateur`. Erreurs : **409** e-mail déjà utilisé, **422** langue inconnue ou absente.
 
 ### `PATCH /formateurs/{id_user}`
 
 Modification partielle : seuls les champs envoyés sont changés (mêmes champs que `POST`).
-`id_langues` **remplace** entièrement la liste des langues enseignées.
+`id_langue` **remplace** la langue enseignée. Refusé (**409**, `"Ce formateur anime des ateliers à venir dans sa
+langue actuelle : annulez-les ou réaffectez-les avant de changer de langue."`) tant que le formateur anime un atelier
+à venir et non annulé (`OUVERT` ou `COMPLET`) dans une autre langue que la nouvelle.
 
 Désactiver ou réactiver le formateur (après confirmation) :
 
@@ -887,7 +905,7 @@ Désactiver ou réactiver le formateur (après confirmation) :
 ```
 
 **200** : `Formateur` à jour. Erreurs : **409** e-mail déjà utilisé, **404** formateur inconnu (ou utilisateur
-d'un autre rôle), **422** langue inconnue ou liste vide.
+d'un autre rôle), **409** ateliers à venir dans l'ancienne langue, **422** langue inconnue.
 
 Pas de `DELETE` : un formateur est lié à ses ateliers (`Atelier.id_formateur`, `ON DELETE RESTRICT`), il est donc
 désactivé plutôt que supprimé. Un compte `INACTIF` est refusé à la connexion (**403**), comme pour tout utilisateur.

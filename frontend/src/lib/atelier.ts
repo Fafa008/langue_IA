@@ -75,10 +75,10 @@ export const aDesInscrits = (atelier: Atelier | null): boolean => (atelier?.insc
 
 export const nomPersonne = (f: { prenom: string; nom: string }): string => `${f.prenom} ${f.nom}`;
 
-/** Formateurs actifs qui enseignent la langue (R2), triés par nom ; tous si aucune langue n'est choisie. */
+/** Formateurs actifs dont la langue enseignée est celle de l'atelier (R2), triés par nom ; tous si aucune langue n'est choisie. */
 export const formateursDeLangue = (formateurs: Formateur[], codeLangue: string): Formateur[] =>
   formateurs
-    .filter((f) => f.statut === "ACTIF" && (!codeLangue || f.languesEnseignees.some((l) => l.code === codeLangue)))
+    .filter((f) => f.statut === "ACTIF" && (!codeLangue || f.langueEnseignee?.code === codeLangue))
     .sort((a, b) => a.nom.localeCompare(b.nom, "fr") || a.prenom.localeCompare(b.prenom, "fr"));
 
 export const toAtelierFormValues = (atelier: Atelier | null): AtelierFormValues =>

@@ -58,12 +58,18 @@ describe("règles d'affichage", () => {
     expect(aDesInscrits({ ...ATELIER, inscrits: 2 })).toBe(true);
   });
 
-  it("formateurs actifs qui enseignent la langue, triés par nom", () => {
-    const formateur = (idUser: number, nom: string, codes: string[], statut: Formateur["statut"] = "ACTIF") =>
-      ({ idUser, nom, prenom: "X", statut, languesEnseignees: codes.map((code) => ({ idLangue: 0, code, libelle: code })) }) as unknown as Formateur;
-    const liste = [formateur(1, "RABE", ["en"]), formateur(2, "ANDRY", ["fr", "en"]), formateur(3, "BE", ["fr"]), formateur(4, "AA", ["en"], "INACTIF")];
+  it("formateurs actifs dont la langue enseignée est celle de l'atelier, triés par nom", () => {
+    const formateur = (idUser: number, nom: string, code: string | null, statut: Formateur["statut"] = "ACTIF") =>
+      ({ idUser, nom, prenom: "X", statut, langueEnseignee: code && { idLangue: 0, code, libelle: code } }) as unknown as Formateur;
+    const liste = [
+      formateur(1, "RABE", "en"),
+      formateur(2, "ANDRY", "en"),
+      formateur(3, "BE", "fr"),
+      formateur(4, "AA", "en", "INACTIF"),
+      formateur(5, "SANS", null),
+    ];
     expect(formateursDeLangue(liste, "en").map((f) => f.idUser)).toEqual([2, 1]);
-    expect(formateursDeLangue(liste, "").map((f) => f.idUser)).toEqual([2, 3, 1]);
+    expect(formateursDeLangue(liste, "").map((f) => f.idUser)).toEqual([2, 3, 1, 5]);
   });
 });
 
