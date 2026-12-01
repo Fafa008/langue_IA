@@ -310,8 +310,8 @@ def _formateur_actif(db: Session, id_formateur: int) -> Formateur:
 
 
 def _verifier_formateur(db: Session, atelier: Atelier, formateur: Formateur) -> None:
-    """R2 : langue enseignée par le formateur ; R1 : aucun autre de ses ateliers non annulés ne chevauche."""
-    if atelier.id_langue not in {langue.id_langue for langue in formateur.langues_enseignees}:
+    """R2 : l'atelier est dans la langue du formateur ; R1 : aucun autre de ses ateliers non annulés ne chevauche."""
+    if atelier.id_langue != formateur.id_langue:
         raise ErreurAtelier(CodeErreurAtelier.FORMATEUR_LANGUE)
     fin = fin_atelier(atelier.date_heure, atelier.duree)
     autres = db.scalars(

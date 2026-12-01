@@ -103,7 +103,7 @@ class TestCreationAtelier:
         _erreur(Code.SALLE_OBLIGATOIRE, service.creer_atelier, db, **_donnees(creer_formateur(db), salle="  "))
 
     def test_formateur_qui_n_enseigne_pas_la_langue(self, db):
-        formateur = creer_formateur(db, langues=("fr",))
+        formateur = creer_formateur(db, code_langue="fr")
         _erreur(Code.FORMATEUR_LANGUE, service.creer_atelier, db, **_donnees(formateur))
 
     def test_niveau_hors_referentiel_de_la_langue(self, db):

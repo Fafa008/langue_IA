@@ -34,11 +34,11 @@ Deux précisions indispensables :
 ```
 IDENTITÉ                    PÉDAGOGIE                 FACTURATION
 utilisateur ──1:1── apprenant      langue ──n:n── niveau      formule ──n:n── langue
-     │            formateur        │                          │
+     │            formateur        langue ──1:n── certification │
      │            administrateur   │                          └──1:n── abonnement
      │                             │                                     │
      ├──n:n── langue (apprenant_langue)                                apprenant
-     ├──n:n── langue (formateur_langue)
+     ├── formateur ──n:1── langue (formateur.id_langue : une seule langue enseignée)
      └──n:1── roles ──n:n── permissions
 
 DIAGNOSTIC                  PARCOURS                  ATELIERS
@@ -48,16 +48,15 @@ question ──n:1── langue      parcours ──1:1── test_diagnostic   
 test_diagnostic ──1:n── reponse
 ```
 
-### 2.2 Identité et accès (9 tables)
+### 2.2 Identité et accès (8 tables)
 
 | Table | Rôle | Clés / contraintes notables |
 | --- | --- | --- |
 | `utilisateur` | compte commun | `email` **unique**, `role` FK, `statut`, `photo_url` |
 | `apprenant` | spécialisation | PK = `id_user` (FK `CASCADE`), `date_naissance`, `pays`, `ville`, `objectif` |
-| `formateur` | spécialisation | `certifications`, `type_contrat` |
+| `formateur` | spécialisation | `certifications`, `type_contrat`, `id_langue` (FK `RESTRICT`, nullable : **une seule** langue enseignée) |
 | `administrateur` | spécialisation | `niveau_acces` (`SMALLINT`) |
 | `apprenant_langue` | langues choisies | PK composite, FK `CASCADE` |
-| `formateur_langue` | langues enseignées | PK composite, FK `CASCADE` |
 | `roles` | rôles RBAC | `code` unique, `id_role` = code entier |
 | `permissions` | permissions | `code` unique (`users:manage`…) |
 | `role_permission` | association | PK composite, FK `CASCADE` |
@@ -66,13 +65,14 @@ Le point structurant : **un rôle = une ligne dans une table de spécialisation*
 `id_user`. Un changement de rôle **crée** la nouvelle ligne et **conserve** les anciennes. On ne perd donc
 jamais l'historique d'un apprenant devenu formateur.
 
-### 2.3 Pédagogie et facturation (6 tables)
+### 2.3 Pédagogie et facturation (7 tables)
 
 | Table | Rôle | Champs notables |
 | --- | --- | --- |
 | `langue` | catalogue | `code` (ISO 639, unique), `libelle` |
 | `niveau` | CECRL et HSK | `code` unique (`A1`, `HSK 3`) |
 | `langue_niveau` | niveaux ouverts par langue | PK composite, FK `CASCADE` |
+| `certification` | certifications d'une langue (DELF, IELTS, HSK…) | FK `langue` `CASCADE`, `libelle` unique par langue (casse ignorée) |
 | `formule` | abonnement commercial | `prix_mensuel`, `duree_mois`, `quota_heures`, `quota_ateliers` |
 | `formule_langue` | langues couvertes | **aucune ligne = toutes les langues** |
 | `abonnement` | souscription d'un apprenant | `date_debut`, `date_fin`, `statut`, quotas **copiés** |

@@ -1,8 +1,8 @@
 """Ateliers de démonstration (SEED_DEMO=true) : 6 ateliers à venir en anglais et en français, niveaux B1 et B2.
 
-Animés par les deux formateurs de démonstration (formateur@ et formateur2@digitheque.mg), sans chevauchement pour
-un même formateur. Les dates partent de la date du jour (jeudi prochain, 16 h à Antananarivo). Idempotent : un
-atelier de démonstration est reconnu à son titre et n'est jamais recréé ni modifié.
+Animés par les deux formateurs de démonstration, chacun dans sa seule langue (formateur@ : anglais, formateur2@ :
+français), sans chevauchement pour un même formateur. Les dates partent de la date du jour (jeudi prochain, 16 h à
+Antananarivo). Idempotent : un atelier de démonstration est reconnu à son titre et n'est jamais recréé ni modifié.
 
 Pour que l'apprenant de démonstration puisse réserver sans passer le test (R6), il reçoit un diagnostic TERMINE en
 anglais au niveau B2, seulement s'il n'a encore aucun diagnostic terminé dans cette langue. Ce diagnostic n'a ni
@@ -64,7 +64,7 @@ ATELIERS_DEMO = (
     AtelierDemo(
         "Débat : la ville de demain",
         "Défendre un point de vue, nuancer et réagir aux arguments des autres participants.",
-        "en", "B2", EMAIL_FORMATEUR_2, 0, 16, 90, 10, "S002",
+        "en", "B2", "formateur@digitheque.mg", 1, 18, 90, 10, "S002",
     ),
     AtelierDemo(
         "Simulation d'entretien d'embauche",
@@ -79,7 +79,7 @@ ATELIERS_DEMO = (
     AtelierDemo(
         "Exposé et débat",
         "Préparer un court exposé, le présenter puis animer la discussion qui suit.",
-        "fr", "B2", "formateur@digitheque.mg", 7, 16, 90, 10, "S005",
+        "fr", "B2", EMAIL_FORMATEUR_2, 7, 16, 90, 10, "S005",
     ),
     AtelierDemo(
         "Raconter un voyage",
@@ -100,10 +100,9 @@ def date_heure_demo(demo: AtelierDemo, aujourd_hui: date) -> datetime:
 
 
 def charger_second_formateur(db: Session, mot_de_passe: str) -> None:
-    """Crée formateur2@digitheque.mg (français, anglais) s'il n'existe pas ; ne modifie jamais un compte existant."""
+    """Crée formateur2@digitheque.mg (français) s'il n'existe pas ; ne modifie jamais un compte existant."""
     if db.scalar(select(Utilisateur.id_user).where(Utilisateur.email == EMAIL_FORMATEUR_2)) is not None:
         return
-    enseignees = db.scalars(select(Langue).where(Langue.code.in_(["fr", "en"]))).all()
     utilisateur = Utilisateur(
         prenom="Lova",
         nom="RAZAFY",
@@ -113,7 +112,9 @@ def charger_second_formateur(db: Session, mot_de_passe: str) -> None:
         statut=StatutUtilisateur.ACTIF,
     )
     utilisateur.formateur = Formateur(
-        type_contrat="VACATAIRE", certifications="CELTA, DAEFLE", langues_enseignees=list(enseignees)
+        type_contrat="VACATAIRE",
+        certifications="DAEFLE, habilitation examinateur DELF",
+        langue_enseignee=db.scalar(select(Langue).where(Langue.code == "fr")),
     )
     db.add(utilisateur)
     db.commit()

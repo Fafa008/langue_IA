@@ -29,11 +29,10 @@ def niveau(db: Session, code: str) -> Niveau:
     return db.scalar(select(Niveau).where(Niveau.code == code))
 
 
-def creer_formateur(
-    db: Session, email: str = "hery@exemple.com", langues: tuple[str, ...] = ("en", "fr")
-) -> Utilisateur:
+def creer_formateur(db: Session, email: str = "hery@exemple.com", code_langue: str = "en") -> Utilisateur:
+    """Formateur actif qui enseigne une seule langue (l'anglais par défaut)."""
     formateur = creer_utilisateur(db, Role.FORMATEUR, email=email, prenom="Hery", nom="RANDRIA")
-    formateur.formateur.langues_enseignees = [langue(db, code) for code in langues]
+    formateur.formateur.langue_enseignee = langue(db, code_langue)
     db.commit()
     return formateur
 
