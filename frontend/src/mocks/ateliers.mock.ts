@@ -40,6 +40,7 @@ const HERY = { idUser: 2, prenom: "Hery", nom: "RANDRIA" };
 const MIALY = { idUser: 22, prenom: "Mialy", nom: "RAKOTO" };
 const LOVA = { idUser: 21, prenom: "Lova", nom: "RABE" };
 const TIANA = { idUser: 23, prenom: "Tiana", nom: "ANDRIAMANANA" };
+const HAJA = { idUser: 26, prenom: "Haja", nom: "RAMANANTSOA" };
 
 const FRANCAIS = { code: "fr", libelle: "Français" };
 const ANGLAIS = { code: "en", libelle: "Anglais" };
@@ -80,7 +81,7 @@ const ATELIERS: LigneAtelier[] = [
   {
     idAtelier: 7, titre: "Débat d'actualité", description: "Défendre un point de vue et nuancer.",
     dateHeure: dateRelative(-3, 13), duree: 90, salle: "S001", statut: "COMPLET", capaciteMax: 8,
-    langue: FRANCAIS, niveau: { code: "C1", libelle: "Avancé" }, formateur: TIANA, inscrits: inscritsSimules(8, 7),
+    langue: FRANCAIS, niveau: { code: "C1", libelle: "Avancé" }, formateur: HAJA, inscrits: inscritsSimules(8, 7),
   },
 ];
 
@@ -129,7 +130,7 @@ async function verifier(candidat: LigneAtelier): Promise<void> {
   const formateurs = await formateursMock.lister({ recherche: "", statut: "ACTIF", page: 1, taille: 50 });
   const formateur = formateurs.items.find((f) => f.idUser === candidat.formateur.idUser);
   if (!formateur) throw refus(422, "Formateur introuvable ou inactif.");
-  if (!formateur.languesEnseignees.some((l) => l.code === candidat.langue.code)) {
+  if (formateur.langueEnseignee?.code !== candidat.langue.code) {
     throw refus(422, "Ce formateur n'enseigne pas la langue de l'atelier.");
   }
   const occupe = ATELIERS.some(

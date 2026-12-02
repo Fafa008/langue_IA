@@ -22,7 +22,7 @@ from app.models.enums import (
 )
 from app.models.facturation import Abonnement, Formule, formule_langue
 from app.models.parcours import Exercice, Parcours, ParcoursExercice, ProgressionLecon
-from app.models.pedagogie import Langue, Niveau, langue_niveau
+from app.models.pedagogie import Certification, Langue, Niveau, langue_niveau
 from app.models.roles import Permission, RoleRBAC, role_permission
 from app.models.utilisateurs import (
     Administrateur,
@@ -30,7 +30,6 @@ from app.models.utilisateurs import (
     Formateur,
     Utilisateur,
     apprenant_langue,
-    formateur_langue,
 )
 
 # Alias transitoire (US-N01) : la table `question` n'existe plus, le contrat IA garde `id_question` (T2).
@@ -41,6 +40,7 @@ __all__ = [
     "Administrateur",
     "Apprenant",
     "Atelier",
+    "Certification",
     "Formateur",
     "Formule",
     "JournalChatbot",
@@ -71,7 +71,6 @@ __all__ = [
     "TypeExercice",
     "Utilisateur",
     "apprenant_langue",
-    "formateur_langue",
     "formule_langue",
     "langue_niveau",
     "role_permission",

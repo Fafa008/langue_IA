@@ -103,7 +103,8 @@ class TestContrat:
         debut = datetime.fromisoformat(cree["date_heure"])
         assert datetime.fromisoformat(cree["fin"]) - debut == timedelta(minutes=90)
 
-        creer_atelier(db, formateur, dans=timedelta(days=2), code_langue="fr")
+        francais = creer_formateur(db, "lova@exemple.com", code_langue="fr")
+        creer_atelier(db, francais, dans=timedelta(days=2), code_langue="fr")
         page = client.get(f"{API}/ateliers", params={"code_langue": "en"}, headers=admin_entete).json()
         assert page["total"] == 1 and page["page"] == 1 and page["page_size"] == 10
         assert page["items"][0]["id_atelier"] == cree["id_atelier"]

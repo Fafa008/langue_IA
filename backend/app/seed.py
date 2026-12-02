@@ -1,9 +1,10 @@
 """Données de départ, sans doublon si on relance : `python -m app.seed` (lancé au démarrage du conteneur).
 
-- Référentiel, toujours : les 5 langues du centre, les niveaux CECRL et HSK, les formules.
-  Les valeurs reprennent celles du frontend en mode simulé (frontend/src/mocks).
+- Référentiel, toujours : les 5 langues du centre, leurs certifications, les niveaux CECRL et HSK, les formules.
+  Les valeurs reprennent celles du frontend en mode simulé (frontend/src/mocks). Les certifications ne sont
+  ajoutées qu'à une langue qui n'en a encore aucune : celles que l'administrateur a modifiées sont conservées.
 - Comptes de démonstration (un par rôle, mot de passe Demo2026), seulement si SEED_DEMO=true :
-  ce sont les comptes proposés sur la page de connexion. Jamais en production.
+  ce sont les comptes proposés sur la page de connexion. Jamais en production. Le formateur enseigne l'anglais.
 - Banque de démonstration du diagnostic (5 langues, 20 questions chacune), seulement si
   SEED_DEMO=true (`app/seed_diagnostic.py`).
 - Exercices de la leçon 1 du parcours (anglais, A1), seulement si SEED_DEMO=true (app/seed_parcours.py).
@@ -27,6 +28,7 @@ from app.models import (
     Abonnement,
     Administrateur,
     Apprenant,
+    Certification,
     Formateur,
     Formule,
     Langue,
@@ -47,6 +49,14 @@ from app.seed_parcours import charger_parcours_demo
 logger = logging.getLogger(__name__)
 
 LANGUES = [("fr", "Français"), ("en", "Anglais"), ("zh", "Mandarin"), ("it", "Italien"), ("de", "Allemand")]
+# Certifications préparées ou reconnues pour chaque langue (association Langue 1 — 0..* Certification)
+CERTIFICATIONS = {
+    "fr": ["DALF", "DELF", "TCF"],
+    "en": ["Cambridge English", "IELTS", "TOEFL", "TOEIC"],
+    "zh": ["HSK"],
+    "it": ["CELI", "CILS"],
+    "de": ["Goethe-Zertifikat", "TestDaF"],
+}
 
 CECRL = [
     ("A1", "Débutant"),
@@ -89,10 +99,14 @@ def charger_referentiel(db: Session) -> None:
         ouverts = HSK if code == "zh" else CECRL
         langue = langues.get(code)
         if langue is None:
-            db.add(Langue(code=code, libelle=libelle, niveaux=[niveaux[c] for c, _ in ouverts]))
-            continue
-        codes_ouverts = {niveau.code for niveau in langue.niveaux}
-        langue.niveaux.extend(niveaux[c] for c, _ in ouverts if c not in codes_ouverts)
+            langue = Langue(code=code, libelle=libelle, niveaux=[niveaux[c] for c, _ in ouverts])
+            db.add(langue)
+        else:
+            codes_ouverts = {niveau.code for niveau in langue.niveaux}
+            langue.niveaux.extend(niveaux[c] for c, _ in ouverts if c not in codes_ouverts)
+        # Seulement pour une langue sans certification (nouvelle, ou antérieure à l'association)
+        if not langue.certifications:
+            langue.certifications = [Certification(libelle=c) for c in CERTIFICATIONS[code]]
 
     existantes = set(db.scalars(select(Formule.libelle)))
     for libelle, prix, duree, heures, ateliers in FORMULES:
@@ -166,11 +180,11 @@ def charger_comptes_demo(db: Session) -> None:
                     )
                 )
         elif role == Role.FORMATEUR:
-            enseignees = db.scalars(select(Langue).where(Langue.code.in_(["fr", "en"]))).all()
+            # Un formateur n'enseigne qu'une langue : l'anglais (le second formateur, le français)
             utilisateur.formateur = Formateur(
                 type_contrat="CDI",
-                certifications="DALF C2, habilitation examinateur DELF",
-                langues_enseignees=list(enseignees),
+                certifications="CELTA, habilitation examinateur IELTS",
+                langue_enseignee=db.scalar(select(Langue).where(Langue.code == "en")),
             )
         else:
             utilisateur.administrateur = Administrateur(niveau_acces=3)

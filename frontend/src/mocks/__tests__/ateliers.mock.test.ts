@@ -9,7 +9,7 @@ const dansJours = (jours: number, heureUtc = 8) => {
   return date.toISOString();
 };
 
-// Hery RANDRIA (id 2) enseigne le français et l'anglais dans le mock des formateurs
+// Hery RANDRIA (id 2) n'enseigne que le français dans le mock des formateurs
 const NOUVEAU: AtelierPayload = {
   titre: "  Jeux de rôle  ",
   description: "Situations de la vie courante.",
@@ -18,7 +18,7 @@ const NOUVEAU: AtelierPayload = {
   capaciteMax: 9,
   salle: "S007",
   idFormateur: 2,
-  codeLangue: "en",
+  codeLangue: "fr",
   codeNiveau: "B1",
 };
 
@@ -44,7 +44,7 @@ describe("ateliersMock", () => {
       statut: "OUVERT",
       inscrits: 0,
       placesRestantes: 9,
-      langue: { code: "en", libelle: "Anglais" },
+      langue: { code: "fr", libelle: "Français" },
       niveau: { code: "B1", libelle: "Intermédiaire" },
       formateur: { idUser: 2, prenom: "Hery", nom: "RANDRIA" },
     });

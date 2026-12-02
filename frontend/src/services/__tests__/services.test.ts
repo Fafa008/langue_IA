@@ -80,9 +80,21 @@ describe("utilisateursService.modifier", () => {
 });
 
 describe("languesService", () => {
-  // Association LangueNiveau : chaque langue arrive avec ses niveaux ouverts
-  const LANGUE_DTO = { id_langue: 3, code: "zh", libelle: "Mandarin", niveaux: [{ id_niveau: 7, code: "HSK 1", libelle: "Débutant" }] };
-  const LANGUE = { idLangue: 3, code: "zh", libelle: "Mandarin", niveaux: [{ idNiveau: 7, code: "HSK 1", libelle: "Débutant" }] };
+  // Association LangueNiveau : chaque langue arrive avec ses niveaux ouverts, et avec ses certifications
+  const LANGUE_DTO = {
+    id_langue: 3,
+    code: "zh",
+    libelle: "Mandarin",
+    niveaux: [{ id_niveau: 7, code: "HSK 1", libelle: "Débutant" }],
+    certifications: [{ id_certification: 5, libelle: "HSK" }],
+  };
+  const LANGUE = {
+    idLangue: 3,
+    code: "zh",
+    libelle: "Mandarin",
+    niveaux: [{ idNiveau: 7, code: "HSK 1", libelle: "Débutant" }],
+    certifications: [{ idCertification: 5, libelle: "HSK" }],
+  };
 
   it("lister : GET /langues avec pagination et recherche, niveaux compris", async () => {
     const fetchMock = mockFetch({ body: { items: [LANGUE_DTO], total: 12, page: 1, page_size: 10 } });
@@ -95,12 +107,30 @@ describe("languesService", () => {
     expect(fetchCall(fetchMock).url).toBe(`${API}/langues?page=1&page_size=10&search=man`);
   });
 
-  it("creer : POST /langues avec les niveaux ouverts (id_niveaux)", async () => {
+  it("creer : POST /langues avec les niveaux ouverts (id_niveaux) et les certifications (libellés)", async () => {
     const fetchMock = mockFetch({ status: 201, body: LANGUE_DTO });
-    await expect(httpLanguesService.creer({ code: "zh", libelle: "Mandarin", idNiveaux: [7] })).resolves.toEqual(LANGUE);
+    await expect(
+      httpLanguesService.creer({ code: "zh", libelle: "Mandarin", idNiveaux: [7], certifications: ["HSK"] }),
+    ).resolves.toEqual(LANGUE);
     const { url, init, body } = fetchCall(fetchMock);
     expect([url, init.method]).toEqual([`${API}/langues`, "POST"]);
-    expect(body).toEqual({ code: "zh", libelle: "Mandarin", id_niveaux: [7] });
+    expect(body).toEqual({ code: "zh", libelle: "Mandarin", id_niveaux: [7], certifications: ["HSK"] });
+  });
+
+  it("lister : les certifications sont triées par libellé", async () => {
+    const certifications = [
+      { id_certification: 2, libelle: "TOEIC" },
+      { id_certification: 1, libelle: "IELTS" },
+    ];
+    mockFetch({ body: { items: [{ ...LANGUE_DTO, certifications }], total: 1, page: 1, page_size: 10 } });
+    const { items } = await httpLanguesService.lister({ recherche: "", page: 1, taille: 10 });
+    expect(items[0].certifications.map((c) => c.libelle)).toEqual(["IELTS", "TOEIC"]);
+  });
+
+  it("modifier : PATCH /langues/{id} remplace la liste des certifications", async () => {
+    const fetchMock = mockFetch({ body: LANGUE_DTO });
+    await httpLanguesService.modifier(3, { certifications: ["HSK", "HSKK"] });
+    expect(fetchCall(fetchMock).body).toEqual({ certifications: ["HSK", "HSKK"] });
   });
 
   it("modifier : PATCH /langues/{id} remplace la liste des niveaux", async () => {
@@ -125,27 +155,20 @@ describe("languesService", () => {
 });
 
 describe("formateursService", () => {
-  // Utilisateur de rôle FORMATEUR + table Formateur + langues enseignées (FormateurLangue)
+  // Utilisateur de rôle FORMATEUR + table Formateur, avec sa seule langue enseignée (formateur.id_langue)
   const FORMATEUR_DTO = {
     ...UTILISATEUR_DTO,
     role: "FORMATEUR",
     type_contrat: "CDD",
     certifications: null,
-    langues_enseignees: [
-      { id_langue: 3, code: "zh", libelle: "Mandarin" },
-      { id_langue: 2, code: "en", libelle: "Anglais" },
-    ],
+    langue_enseignee: { id_langue: 3, code: "zh", libelle: "Mandarin" },
   };
   const FORMATEUR = {
     ...UTILISATEUR,
     role: "FORMATEUR",
     typeContrat: "CDD",
     certifications: null,
-    // Triées par désignation
-    languesEnseignees: [
-      { idLangue: 2, code: "en", libelle: "Anglais" },
-      { idLangue: 3, code: "zh", libelle: "Mandarin" },
-    ],
+    langueEnseignee: { idLangue: 3, code: "zh", libelle: "Mandarin" },
   };
 
   it("lister : GET /formateurs avec pagination, recherche et statut", async () => {
@@ -159,13 +182,19 @@ describe("formateursService", () => {
     expect(fetchCall(fetchMock).url).toBe(`${API}/formateurs?page=2&page_size=10&search=rova&statut=INACTIF`);
   });
 
+  it("lister : un compte devenu formateur sans langue choisie a langueEnseignee null", async () => {
+    mockFetch({ body: { items: [{ ...FORMATEUR_DTO, langue_enseignee: null }], total: 1, page: 1, page_size: 10 } });
+    const { items } = await httpFormateursService.lister({ recherche: "", statut: null, page: 1, taille: 10 });
+    expect(items[0].langueEnseignee).toBeNull();
+  });
+
   it("lister : un type de contrat inconnu est ramené à null", async () => {
     mockFetch({ body: { items: [{ ...FORMATEUR_DTO, type_contrat: "Stage" }], total: 1, page: 1, page_size: 10 } });
     const { items } = await httpFormateursService.lister({ recherche: "", statut: null, page: 1, taille: 10 });
     expect(items[0].typeContrat).toBeNull();
   });
 
-  it("creer : POST /formateurs en snake_case, langues par identifiant (id_langues)", async () => {
+  it("creer : POST /formateurs en snake_case, langue par identifiant (id_langue)", async () => {
     const fetchMock = mockFetch({ status: 201, body: FORMATEUR_DTO });
     await expect(
       httpFormateursService.creer({
@@ -175,7 +204,7 @@ describe("formateursService", () => {
         telephone: null,
         typeContrat: "CDD",
         certifications: null,
-        idLangues: [3, 2],
+        idLangue: 3,
       }),
     ).resolves.toEqual(FORMATEUR);
     const { url, init, body } = fetchCall(fetchMock);
@@ -187,7 +216,7 @@ describe("formateursService", () => {
       telephone: null,
       type_contrat: "CDD",
       certifications: null,
-      id_langues: [3, 2],
+      id_langue: 3,
     });
   });
 

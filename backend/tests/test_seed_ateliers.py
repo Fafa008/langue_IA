@@ -57,8 +57,9 @@ def test_six_ateliers_valides_et_idempotents(db):
             assert not se_chevauchent(
                 a.date_heure, fin_atelier(a.date_heure, a.duree), b.date_heure, fin_atelier(b.date_heure, b.duree)
             )
-    # Chaque formateur enseigne la langue de ses ateliers (R2)
-    assert all(a.id_langue in {lg.id_langue for lg in a.formateur.langues_enseignees} for a in ateliers)
+    # Chaque formateur n'enseigne qu'une langue, celle de tous ses ateliers (R2) : anglais et français
+    assert all(a.id_langue == a.formateur.id_langue for a in ateliers)
+    assert {a.formateur.langue_enseignee.code for a in ateliers} == {"en", "fr"}
 
 
 def test_sans_formateur_de_demonstration_aucun_atelier(db):
