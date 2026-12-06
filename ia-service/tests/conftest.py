@@ -23,6 +23,11 @@ VARIABLES_LLM = (
     "REDIS_URL",
     "REDIS_TTL_S",
     "REDIS_TOURS_MAX",
+    "TTS_FOURNISSEUR",
+    "TTS_CLE",
+    "TTS_TIMEOUT_MS",
+    "TTS_LONGUEUR_MAX",
+    "TTS_VOIX",
 )
 
 

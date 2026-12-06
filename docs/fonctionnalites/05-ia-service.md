@@ -118,6 +118,11 @@ conteneur qui ne démarre pas qu'un service qui échoue à la première requête
 | `LLM_MAX_RETRIES` | `1` | 0 à 3 reprises |
 | `LLM_REPRISE_DELAI_S` / `_MAX_S` | `0.5` / `4` | backoff entre deux tentatives |
 | `LLM_BUDGET_TOTAL_S` | `30` | budget d'un appel, reprises comprises |
+| `TTS_FOURNISSEUR` | `desactive` | synthèse vocale (US163) : `desactive` seul pour l'instant |
+| `TTS_CLE` | vide | clé du fournisseur de synthèse |
+| `TTS_TIMEOUT_MS` | `8000` | délai d'un appel de synthèse (ms, provisoire) |
+| `TTS_LONGUEUR_MAX` | `500` | texte lu, 500 caractères au plus (D-TTS-3) |
+| `TTS_VOIX` | vide | voix fixe facultative ; vide = dérivée de la langue |
 | `RAG_CORPUS_ACTIF` | `false` | active le corpus CECRL |
 | `RAG_CORPUS_CHEMIN` | `/app/corpus/cecrl` | dossier des descripteurs |
 | `RAG_CORPUS_VERIFIER_EMPREINTE` | `true` | vérifie le manifeste SHA-256 |
@@ -136,6 +141,10 @@ d'exécution.
 - `LLM_BUDGET_TOTAL_S < LLM_TIMEOUT`.
 
 Le message d'erreur ne cite **jamais la valeur refusée** (elle peut être une clé). Il est donc journalisable.
+
+`ConfigTTS` (US163) suit la même règle : `TTS_FOURNISSEUR=desactive` est le défaut et n'exige aucune clé ; une
+valeur de fournisseur inconnue ou un `TTS_LONGUEUR_MAX` supérieur à 500 empêche le démarrage. Le bloc est détaillé
+dans [`docs/ia/US163-socle-tts.md`](../ia/US163-socle-tts.md).
 
 ---
 
