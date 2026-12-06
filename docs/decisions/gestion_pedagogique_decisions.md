@@ -15,7 +15,7 @@ Pour valider une décision :
 Une décision ne peut être validée que par la personne désignée dans le champ « Responsable ». Les recommandations ne sont pas des validations.
 
 > **Session de validation du 23 novembre 2026** : les options recommandées ont été confirmées par
-> **ANDRIAMIHAJA Ainanirina Fanantenana (Product Owner)**. Toutes les décisions passent en `VALIDÉE` ci-dessous.
+> **ANDRIAMIHAJA Ainanirina Fanatenana (Product Owner)**. Toutes les décisions passent en `VALIDÉE` ci-dessous.
 > Les co-signatures et la relecture du plan de migration ont ensuite été consignées le même jour par le même
 > intervenant **en qualité de chef de projet** ; la levée des garde-fous est tracée en fin de document.
 
@@ -31,7 +31,7 @@ Une décision ne peut être validée que par la personne désignée dans le cham
 - **Conséquence de B** : deux contenus à maintenir pour un même niveau.
 - **Responsable** : Product Owner
 - **Statut** : `VALIDÉE`
-- **Validée par** : ANDRIAMIHAJA Ainanirina Fanantenana (Product Owner) **Date** : 23/11/2026
+- **Validée par** : ANDRIAMIHAJA Ainanirina Fanatenana (Product Owner) **Date** : 23/11/2026
 
 ---
 
@@ -43,8 +43,8 @@ Une décision ne peut être validée que par la personne désignée dans le cham
   - B. Liste fixe de questions, gérée à part.
 - **Responsable** : Product Owner et expert IA
 - **Statut** : `VALIDÉE`
-- **Validée par** : ANDRIAMIHAJA Ainanirina Fanantenana (Product Owner) **Date** : 23/11/2026
-- **Co-signature** : ✅ consignée par ANDRIAMIHAJA Ainanirina Fanantenana (chef de projet) — 23/11/2026, en qualité
+- **Validée par** : ANDRIAMIHAJA Ainanirina Fanatenana (Product Owner) **Date** : 23/11/2026
+- **Co-signature** : ✅ consignée par ANDRIAMIHAJA Ainanirina Fanatenana (chef de projet) — 23/11/2026, en qualité
   de chef de projet pour l'expert IA.
 
 ---
@@ -58,7 +58,7 @@ Une décision ne peut être validée que par la personne désignée dans le cham
 - **Règle complémentaire** : le formateur peut exclure un exercice du diagnostic (F8 : drapeau dédié, distinct de `usage`).
 - **Responsable** : Product Owner
 - **Statut** : `VALIDÉE`
-- **Validée par** : ANDRIAMIHAJA Ainanirina Fanantenana (Product Owner) **Date** : 23/11/2026
+- **Validée par** : ANDRIAMIHAJA Ainanirina Fanatenana (Product Owner) **Date** : 23/11/2026
 
 ---
 
@@ -70,8 +70,8 @@ Une décision ne peut être validée que par la personne désignée dans le cham
 - **Points à vérifier** : le nom « préparation examen » remplace « atelier certification », pour éviter la confusion avec les ateliers animés par un formateur.
 - **Responsable** : Product Owner et référent pédagogique
 - **Statut** : `VALIDÉE`
-- **Validée par** : ANDRIAMIHAJA Ainanirina Fanantenana (Product Owner) **Date** : 23/11/2026
-- **Co-signature** : ✅ consignée par ANDRIAMIHAJA Ainanirina Fanantenana (chef de projet) — 23/11/2026, en qualité
+- **Validée par** : ANDRIAMIHAJA Ainanirina Fanatenana (Product Owner) **Date** : 23/11/2026
+- **Co-signature** : ✅ consignée par ANDRIAMIHAJA Ainanirina Fanatenana (chef de projet) — 23/11/2026, en qualité
   de chef de projet pour le référent pédagogique.
 
 ---
@@ -89,8 +89,8 @@ Une décision ne peut être validée que par la personne désignée dans le cham
 - **Proposition reportée** : discrimination des tons, reconnaissance des traits, description d'image.
 - **Responsable** : Product Owner et référent pédagogique
 - **Statut** : `VALIDÉE`
-- **Validée par** : ANDRIAMIHAJA Ainanirina Fanantenana (Product Owner) **Date** : 23/11/2026
-- **Co-signature** : ✅ consignée par ANDRIAMIHAJA Ainanirina Fanantenana (chef de projet) — 23/11/2026, en qualité
+- **Validée par** : ANDRIAMIHAJA Ainanirina Fanatenana (Product Owner) **Date** : 23/11/2026
+- **Co-signature** : ✅ consignée par ANDRIAMIHAJA Ainanirina Fanatenana (chef de projet) — 23/11/2026, en qualité
   de chef de projet pour le référent pédagogique.
 
 ---
@@ -106,8 +106,8 @@ Une décision ne peut être validée que par la personne désignée dans le cham
 - **À vérifier avant toute affirmation dans le mémoire** : le nombre de niveaux HSK, la règle d'affichage du pinyin, et la correspondance avec le CECRL. Ces points doivent être sourcés sur la documentation officielle (F5).
 - **Responsable** : expert IA et référent pédagogique
 - **Statut** : `VALIDÉE`
-- **Validée par** : ANDRIAMIHAJA Ainanirina Fanantenana (Product Owner) **Date** : 23/11/2026
-- **Co-signatures** : ✅ consignées par ANDRIAMIHAJA Ainanirina Fanantenana (chef de projet) — 23/11/2026, en qualité
+- **Validée par** : ANDRIAMIHAJA Ainanirina Fanatenana (Product Owner) **Date** : 23/11/2026
+- **Co-signatures** : ✅ consignées par ANDRIAMIHAJA Ainanirina Fanatenana (chef de projet) — 23/11/2026, en qualité
   de chef de projet pour l'expert IA et le référent pédagogique.
 
 ---
@@ -121,8 +121,8 @@ Une décision ne peut être validée que par la personne désignée dans le cham
   - Ne jamais inclure les audios dans le seed de test.
 - **Responsable** : Product Owner (droits) et développeur IA (référencement)
 - **Statut** : `VALIDÉE`
-- **Validée par** : ANDRIAMIHAJA Ainanirina Fanantenana (Product Owner) **Date** : 23/11/2026
-- **Co-signature** : ✅ consignée par ANDRIAMIHAJA Ainanirina Fanantenana (chef de projet) — 23/11/2026, en qualité
+- **Validée par** : ANDRIAMIHAJA Ainanirina Fanatenana (Product Owner) **Date** : 23/11/2026
+- **Co-signature** : ✅ consignée par ANDRIAMIHAJA Ainanirina Fanatenana (chef de projet) — 23/11/2026, en qualité
   de chef de projet pour le développeur IA.
 
 ---
@@ -133,8 +133,8 @@ Une décision ne peut être validée que par la personne désignée dans le cham
 - **Proposition** *(retenue)* : conserver le seed existant, avec le drapeau `donnees_test = true`, sans le supprimer et sans y ajouter d'audio.
 - **Responsable** : développeur backend
 - **Statut** : `VALIDÉE`
-- **Validée par** : ANDRIAMIHAJA Ainanirina Fanantenana (Product Owner) **Date** : 23/11/2026
-- **Co-signature** : ✅ consignée par ANDRIAMIHAJA Ainanirina Fanantenana (chef de projet) — 23/11/2026, en qualité
+- **Validée par** : ANDRIAMIHAJA Ainanirina Fanatenana (Product Owner) **Date** : 23/11/2026
+- **Co-signature** : ✅ consignée par ANDRIAMIHAJA Ainanirina Fanatenana (chef de projet) — 23/11/2026, en qualité
   de chef de projet pour le développeur backend.
 
 ---
@@ -145,7 +145,7 @@ Une décision ne peut être validée que par la personne désignée dans le cham
 - **Proposition** *(retenue)* : le Product Owner attribue les numéros dans ClickUp, puis les reporte dans `docs/plan/gestion_pedagogique_plan.md`. Sans numéro, aucune branche n'est créée.
 - **Responsable** : Product Owner
 - **Statut** : `VALIDÉE`
-- **Validée par** : ANDRIAMIHAJA Ainanirina Fanantenana (Product Owner) **Date** : 23/11/2026
+- **Validée par** : ANDRIAMIHAJA Ainanirina Fanatenana (Product Owner) **Date** : 23/11/2026
 - **Exécution** : le PO a attribué les quinze numéros sous forme d'une **série locale officielle `US-N00`…`US-N14`**,
   faute de numéros ClickUp disponibles. **Déviation à D9 explicitement enregistrée** : ces identifiants ne sont pas
   des tickets ClickUp et ClickUp n'a pas été modifié. Le plan US est `VALIDÉ` et les branches
@@ -170,7 +170,7 @@ Une décision ne peut être validée que par la personne désignée dans le cham
 
 ## Levée des garde-fous
 
-Le **23/11/2026**, ANDRIAMIHAJA Ainanirina Fanantenana a consigné, **en qualité de chef de projet**, les co-signatures
+Le **23/11/2026**, ANDRIAMIHAJA Ainanirina Fanatenana a consigné, **en qualité de chef de projet**, les co-signatures
 requises par D2, D4, D5, D6, D7 et D8 pour les responsables désignés (expert IA, référent pédagogique, développeur IA,
 développeur backend). Les noms de ces responsables n'ont pas été inventés : la consignation est faite sous l'autorité
 du chef de projet.

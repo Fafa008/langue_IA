@@ -2,14 +2,14 @@
 
 > **Centre Langues IA · La Digithèque** · 23 novembre 2026
 >
-> **Validations enregistrées le 23/11/2026** par **ANDRIAMIHAJA Ainanirina Fanantenana (Product Owner)** : les options
+> **Validations enregistrées le 23/11/2026** par **ANDRIAMIHAJA Ainanirina Fanatenana (Product Owner)** : les options
 > recommandées pour D1–D9, T1–T5 et F1–F10 sont retenues et reportées ci-dessous. Le registre officiel reste
 > `docs/decisions/gestion_pedagogique_decisions.md`, où D1–D9 portent désormais `VALIDÉE`.
 >
 > **Numéros attribués** : série locale officielle **`US-N00`…`US-N14`** retenue par le PO le 23/11/2026 (déviation à
 > D9 consignée, aucun ticket ClickUp créé ni modifié). Le plan US est désormais `VALIDÉ`.
 >
-> **Garde-fous levés le 23/11/2026** : ANDRIAMIHAJA Ainanirina Fanantenana a consigné, en qualité de **chef de projet**,
+> **Garde-fous levés le 23/11/2026** : ANDRIAMIHAJA Ainanirina Fanatenana a consigné, en qualité de **chef de projet**,
 > les co-signatures requises par D2, D4, D5, D6, D7 et D8 et la relecture du plan de migration. Les noms des autres
 > responsables n'ont pas été inventés : la consignation est faite sous l'autorité du chef de projet. Seule la source
 > HSK (F5) reste à produire, pour le mémoire.
