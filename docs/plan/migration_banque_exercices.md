@@ -223,7 +223,7 @@ Points tranchés le 23/11/2026 par le Product Owner (reportés dans le
 | T4 | `difficulte` pour C2 (contrainte `1..5`) | **3 (neutre)** pour toutes les questions migrées ; `level` porte le niveau réel. |
 | T5 | Diagnostic en cours (§6.2) | **Fenêtre de maintenance courte + déploiement atomique** backend/IA/frontend ; double lecture uniquement si la disponibilité est exigée. |
 
-✅ **Relu et accepté le 23/11/2026** par ANDRIAMIHAJA Ainanirina Fanantenana, en qualité de chef de projet, qui a
+✅ **Relu et accepté le 23/11/2026** par ANDRIAMIHAJA Ainanirina Fanatenana, en qualité de chef de projet, qui a
 également consigné les co-signatures requises par D2, D4, D5, D6, D7 et D8 pour les responsables désignés. Les numéros
 US sont attribués (série locale `US-N00`…`US-N14`, D9). **La révision Alembic peut être écrite**, dans le respect de
 `down_revision = "dfbf0715302a"` et du déploiement atomique avec le contrat IA (T2, T5).
