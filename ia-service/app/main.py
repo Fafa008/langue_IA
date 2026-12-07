@@ -5,7 +5,8 @@ de correction et de traduction du chatbot, ``POST /diagnostic/evaluer`` (PRE-05)
 ``POST /correction/reponse-libre`` (US157) et ``POST /recommandation/actions``. Le client LLM unique, le Harness et
 ses agents Diagnostic, chatbot, correction, traduction, mémoire, exercice et recommandation sont enregistrés au
 démarrage : une configuration LLM invalide empêche le service de démarrer, et les ressources partagées sont fermées à
-l'arrêt. Le service ne persiste rien : c'est le
+l'arrêt. Le client de synthèse vocale (US163) suit la même règle et reste désactivé par défaut
+(``TTS_FOURNISSEUR=desactive``). Le service ne persiste rien : c'est le
 backend qui valide et enregistre l'analyse du diagnostic, le feedback des réponses libres et les propositions de
 recommandation.
 """
@@ -40,6 +41,8 @@ from app.memory.court import MemoireCourte, MemoireCourteVide
 from app.memory.redis import MemoireRedis
 from app.prompts import RegistrePrompts
 from app.rag import construire_recuperateur
+from app.tts.fabrique import obtenir_client as obtenir_client_tts
+from app.tts.fabrique import reinitialiser_client as reinitialiser_client_tts
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +55,8 @@ async def duree_vie(app: FastAPI) -> AsyncIterator[None]:
 
     registre_prompts = RegistrePrompts()
     client_llm = obtenir_client()
+    # Une configuration TTS invalide empêche aussi le démarrage : le défaut `desactive` reste toujours valide.
+    client_tts = obtenir_client_tts()
     registre_agents = RegistreAgents()
     recuperateur_rag = construire_recuperateur()
     # Une configuration Redis invalide n'empêche pas le service de démarrer : le chat continue sans cache.
@@ -78,6 +83,7 @@ async def duree_vie(app: FastAPI) -> AsyncIterator[None]:
     registre_agents.enregistrer(definir_agent_recommandation(registre_prompts))
 
     app.state.client_llm = client_llm
+    app.state.client_tts = client_tts
     app.state.registre_agents = registre_agents
     app.state.registre_prompts = registre_prompts
     app.state.recuperateur_rag = recuperateur_rag
@@ -94,9 +100,11 @@ async def duree_vie(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await client_llm.fermer()
+        await client_tts.fermer()
         await recuperateur_rag.fermer()
         await memoire.fermer()
         reinitialiser_client()
+        reinitialiser_client_tts()
 
 
 app = FastAPI(title="Centre de langues IA — Service IA", version="0.1.0", lifespan=duree_vie)

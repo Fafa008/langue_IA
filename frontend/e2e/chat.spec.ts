@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { handlePreflight, json, loginAs, type UtilisateurDto } from "./support/session";
 
 const APPRENANT: UtilisateurDto = {
@@ -113,30 +113,38 @@ async function intercepterChatbot(page: Page, requetes: RequetesChat, secondaire
   });
 }
 
+/**
+ * Boîte d'un élément exprimée dans le repère du document. Le fil défile automatiquement vers son dernier
+ * message (`scrollIntoView`) et `scroll-behavior: smooth` anime ce défilement : des mesures relatives à la
+ * fenêtre prises à la suite peuvent sembler se chevaucher alors que la mise en page est correcte.
+ */
+async function boiteDocument(locator: Locator) {
+  return locator.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return { x: rect.x + window.scrollX, y: rect.y + window.scrollY, width: rect.width, height: rect.height };
+  });
+}
+
 test.describe("Chat apprenant — routes séparées US-IA-CHAT-05", () => {
   test("affiche l'historique, le fil et les corrections sans chevauchement", async ({ page }, testInfo) => {
     await loginAs(page, APPRENANT);
     await intercepterParcours(page);
     await page.goto("/espace/apprenant/chat");
-
-    const main = await page.locator("main").boundingBox();
-    const historique = await page.getByRole("complementary", { name: "History" }).boundingBox();
-    const fil = await page.getByRole("log").boundingBox();
-    const corrections = await page.getByTestId("corrections-marge").boundingBox();
-    expect(main).not.toBeNull();
-    expect(historique).not.toBeNull();
-    expect(fil).not.toBeNull();
-    expect(corrections).not.toBeNull();
     await expect(page.getByRole("region", { name: "Conversation" })).toBeVisible();
 
-    expect(historique!.x).toBeGreaterThanOrEqual(main!.x);
-    expect(corrections!.x + corrections!.width).toBeLessThanOrEqual(main!.x + main!.width);
+    const main = await boiteDocument(page.locator("main"));
+    const historique = await boiteDocument(page.getByRole("complementary", { name: "History" }));
+    const fil = await boiteDocument(page.getByRole("log"));
+    const corrections = await boiteDocument(page.getByTestId("corrections-marge"));
+
+    expect(historique.x).toBeGreaterThanOrEqual(main.x);
+    expect(corrections.x + corrections.width).toBeLessThanOrEqual(main.x + main.width);
     if (testInfo.project.name === "desktop") {
-      expect(historique!.x + historique!.width).toBeLessThanOrEqual(fil!.x);
-      expect(fil!.x + fil!.width).toBeLessThanOrEqual(corrections!.x);
+      expect(historique.x + historique.width).toBeLessThanOrEqual(fil.x);
+      expect(fil.x + fil.width).toBeLessThanOrEqual(corrections.x);
     } else {
-      expect(historique!.y + historique!.height).toBeLessThanOrEqual(fil!.y);
-      expect(fil!.y + fil!.height).toBeLessThanOrEqual(corrections!.y);
+      expect(historique.y + historique.height).toBeLessThanOrEqual(fil.y);
+      expect(fil.y + fil.height).toBeLessThanOrEqual(corrections.y);
     }
   });
 
