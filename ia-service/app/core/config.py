@@ -23,8 +23,8 @@ Variables reconnues (préfixe ``LLM_``, sauf ``ENVIRONNEMENT``) :
 ``LLM_BUDGET_TOTAL_S``  budget total d'un appel, reprises comprises, de 0 exclu à 600 secondes
 ===================  ===========================================================
 
-Un second bloc, préfixé ``TTS_``, configure la synthèse vocale (US163) : fournisseur (``desactive`` par défaut),
-clé du fournisseur, délai maximal, longueur maximale du texte et voix fixe facultative.
+Un second bloc, préfixé ``TTS_``, configure la synthèse vocale (US163) : fournisseur (``desactive`` par défaut ou
+``google``), clé du fournisseur, délai maximal, longueur maximale du texte et voix fixe facultative.
 """
 
 from typing import Literal
@@ -38,8 +38,8 @@ from app.tts.constantes import LONGUEUR_TEXTE_TTS_MAX
 
 Environnement = Literal["dev", "test", "prod"]
 Fournisseur = Literal["factice", "compatible-openai", "gemini"]
-# US163 : seul l'adaptateur désactivé existe ; l'US164 ajoutera ``google``.
-FournisseurTTS = Literal["desactive"]
+# US163 : socle et adaptateur désactivé ; US164 : adaptateur Google Cloud TTS.
+FournisseurTTS = Literal["desactive", "google"]
 # Réponses du fournisseur factice sans scénario : « aucun » (erreur de configuration) ou « demonstration » (I-01).
 ScenarioFactice = Literal["aucun", "demonstration"]
 
@@ -150,10 +150,10 @@ class ConfigMemoire(BaseSettings):
 
 
 class ConfigTTS(BaseSettings):
-    """Paramètres de la synthèse vocale (US163).
+    """Paramètres de la synthèse vocale (US163/US164).
 
     ``TTS_FOURNISSEUR=desactive`` est le défaut : le service démarre sans clé ni réseau et le chat reste en texte
-    seul. La clé n'est lue que pour un fournisseur qui en a besoin (US164) et reste un ``SecretStr``. La longueur
+    seul. La clé n'est exigée que pour un fournisseur qui en a besoin (US164) et reste un ``SecretStr``. La longueur
     maximale ne peut pas dépasser 500 caractères : c'est une décision produit (D-TTS-3), pas un réglage libre.
     """
 
@@ -178,6 +178,16 @@ class ConfigTTS(BaseSettings):
         if isinstance(valeur, str) and not valeur.strip():
             return None
         return valeur
+
+    @model_validator(mode="after")
+    def cle_requise_pour_le_fournisseur(self) -> "ConfigTTS":
+        """Un fournisseur réel sans clé est une erreur de configuration, détectée au démarrage.
+
+        ``desactive`` reste utilisable sans clé (défaut) ; le message ne cite jamais la clé, seulement le champ.
+        """
+        if self.fournisseur != "desactive" and self.cle is None:
+            raise ValueError(f"le champ cle est obligatoire pour le fournisseur {self.fournisseur}")
+        return self
 
     @property
     def active(self) -> bool:
