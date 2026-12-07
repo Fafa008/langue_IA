@@ -118,7 +118,7 @@ conteneur qui ne démarre pas qu'un service qui échoue à la première requête
 | `LLM_MAX_RETRIES` | `1` | 0 à 3 reprises |
 | `LLM_REPRISE_DELAI_S` / `_MAX_S` | `0.5` / `4` | backoff entre deux tentatives |
 | `LLM_BUDGET_TOTAL_S` | `30` | budget d'un appel, reprises comprises |
-| `TTS_FOURNISSEUR` | `desactive` | synthèse vocale (US163) : `desactive` seul pour l'instant |
+| `TTS_FOURNISSEUR` | `desactive` | synthèse vocale (US163/US164) : `desactive` ou `google` |
 | `TTS_CLE` | vide | clé du fournisseur de synthèse |
 | `TTS_TIMEOUT_MS` | `8000` | délai d'un appel de synthèse (ms, provisoire) |
 | `TTS_LONGUEUR_MAX` | `500` | texte lu, 500 caractères au plus (D-TTS-3) |
@@ -143,8 +143,9 @@ d'exécution.
 Le message d'erreur ne cite **jamais la valeur refusée** (elle peut être une clé). Il est donc journalisable.
 
 `ConfigTTS` (US163) suit la même règle : `TTS_FOURNISSEUR=desactive` est le défaut et n'exige aucune clé ; une
-valeur de fournisseur inconnue ou un `TTS_LONGUEUR_MAX` supérieur à 500 empêche le démarrage. Le bloc est détaillé
-dans [`docs/ia/US163-socle-tts.md`](../ia/US163-socle-tts.md).
+valeur de fournisseur inconnue, un `TTS_LONGUEUR_MAX` supérieur à 500 ou `TTS_FOURNISSEUR=google` sans `TTS_CLE`
+empêche le démarrage. Le socle est détaillé dans [`docs/ia/US163-socle-tts.md`](../ia/US163-socle-tts.md) et
+l'adaptateur dans [`docs/ia/US164-adaptateur-google-tts.md`](../ia/US164-adaptateur-google-tts.md).
 
 ---
 
