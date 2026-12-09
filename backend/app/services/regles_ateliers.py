@@ -31,6 +31,17 @@ def fin_atelier(date_heure: datetime, duree_minutes: int) -> datetime:
     return date_heure + timedelta(minutes=duree_minutes)
 
 
+def statut_disponibilite(statut_enregistre: StatutAtelier, capacite_max: int, confirmees: int) -> StatutAtelier:
+    """US57 : statut de disponibilité calculé à partir des réservations confirmées, jamais saisi à la main.
+
+    ``ANNULE`` est définitif ; sinon l'atelier est ``COMPLET`` dès que les confirmées atteignent la capacité, et
+    ``OUVERT`` tant qu'il reste une place.
+    """
+    if statut_enregistre == StatutAtelier.ANNULE:
+        return StatutAtelier.ANNULE
+    return StatutAtelier.COMPLET if confirmees >= capacite_max else StatutAtelier.OUVERT
+
+
 def se_chevauchent(debut1: datetime, fin1: datetime, debut2: datetime, fin2: datetime) -> bool:
     """Deux intervalles semi-ouverts se chevauchent si début1 < fin2 et début2 < fin1 (bout à bout : non)."""
     return debut1 < fin2 and debut2 < fin1

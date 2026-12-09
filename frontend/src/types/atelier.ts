@@ -112,8 +112,8 @@ export interface AtelierDetail extends Atelier {
 
 export interface AnnulationReservation {
   reservation: Reservation;
-  /** Vrai si l'annulation a eu lieu au moins 24 h avant le début : l'atelier est recrédité sur l'abonnement. */
-  quotaRestitue: boolean;
+  /** Null si la réservation n'est pas associée à un abonnement. */
+  quotaRestitue: boolean | null;
 }
 
 /** Critères du catalogue : ateliers ouverts à venir, filtrés par langue et par niveau requis. */

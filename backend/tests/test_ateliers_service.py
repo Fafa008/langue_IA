@@ -152,7 +152,7 @@ class TestReservation:
         atelier = creer_atelier(db, creer_formateur(db))
         reservation = service.reserver(db, apprenant.id_user, atelier.id_atelier)
         assert reservation.statut == StatutReservation.CONFIRMEE
-        assert reservation.id_abonnement == db.scalar(select(Abonnement.id_abonnement))
+        assert reservation.id_abonnement is None
         assert service.nombre_confirmees(db, atelier.id_atelier) == 1
 
     def test_atelier_introuvable(self, db):
@@ -171,33 +171,40 @@ class TestReservation:
         une_seconde_avant = atelier.date_heure - timedelta(seconds=1)
         assert service.reserver(db, apprenant.id_user, atelier.id_atelier, instant=une_seconde_avant)
 
-    def test_sans_abonnement_actif(self, db):
+    def test_sans_abonnement(self, db):
+        apprenant = creer_utilisateur(db)
+        ajouter_diagnostic(db, apprenant, "en", "B2")
+        atelier = creer_atelier(db, creer_formateur(db))
+        reservation = service.reserver(db, apprenant.id_user, atelier.id_atelier)
+        assert reservation.id_abonnement is None
+        assert _nb_reservations(db) == 1
+
+    def test_abonnement_expire_ne_bloque_pas(self, db):
         apprenant = creer_utilisateur(db)
         ajouter_diagnostic(db, apprenant, "en", "B2")
         ajouter_abonnement(db, apprenant, statut=StatutAbonnement.EXPIRE)
         atelier = creer_atelier(db, creer_formateur(db))
-        _erreur(Code.ABONNEMENT_INACTIF, service.reserver, db, apprenant.id_user, atelier.id_atelier)
-        assert _nb_reservations(db) == 0
+        assert service.reserver(db, apprenant.id_user, atelier.id_atelier).id_abonnement is None
 
     def test_plusieurs_abonnements_actifs(self, db):
         apprenant = creer_apprenant_pret(db)
         ajouter_abonnement(db, apprenant)
         atelier = creer_atelier(db, creer_formateur(db))
-        _erreur(Code.ABONNEMENT_INACTIF, service.reserver, db, apprenant.id_user, atelier.id_atelier)
+        assert service.reserver(db, apprenant.id_user, atelier.id_atelier).id_abonnement is None
 
     def test_langue_non_incluse_dans_la_formule(self, db):
         apprenant = creer_utilisateur(db)
         ajouter_diagnostic(db, apprenant, "en", "B2")
         ajouter_abonnement(db, apprenant, langues=("fr",))
         atelier = creer_atelier(db, creer_formateur(db))
-        _erreur(Code.LANGUE_NON_INCLUSE, service.reserver, db, apprenant.id_user, atelier.id_atelier)
+        assert service.reserver(db, apprenant.id_user, atelier.id_atelier).id_abonnement is None
 
     def test_hors_periode_de_l_abonnement(self, db):
         apprenant = creer_utilisateur(db)
         ajouter_diagnostic(db, apprenant, "en", "B2")
         ajouter_abonnement(db, apprenant, fin=date.today() + timedelta(days=2))
         atelier = creer_atelier(db, creer_formateur(db), dans=timedelta(days=10))
-        _erreur(Code.HORS_PERIODE_ABONNEMENT, service.reserver, db, apprenant.id_user, atelier.id_atelier)
+        assert service.reserver(db, apprenant.id_user, atelier.id_atelier).id_abonnement is None
 
     def test_niveau_insuffisant(self, db):
         apprenant = creer_apprenant_pret(db, code_niveau="A2")
@@ -244,20 +251,23 @@ class TestReservation:
         assert atelier.statut == StatutAtelier.OUVERT
         assert service.reserver(db, apprenants[8].id_user, atelier.id_atelier)
 
-    def test_quota_epuise(self, db):
+    def test_quota_epuise_ne_bloque_pas(self, db):
         apprenant = creer_apprenant_pret(db, quota=1)
         formateur = creer_formateur(db)
         premier = creer_atelier(db, formateur, dans=timedelta(days=3))
         second = creer_atelier(db, formateur, dans=timedelta(days=4))
         service.reserver(db, apprenant.id_user, premier.id_atelier)
-        _erreur(Code.QUOTA_EPUISE, service.reserver, db, apprenant.id_user, second.id_atelier)
-        assert _nb_reservations(db) == 1
+        reservation = service.reserver(db, apprenant.id_user, second.id_atelier)
+        assert reservation.id_abonnement is None
+        assert _nb_reservations(db) == 2
 
     def test_reste_valide_apres_renouvellement(self, db):
         apprenant = creer_apprenant_pret(db)
         atelier = creer_atelier(db, creer_formateur(db))
         reservation = service.reserver(db, apprenant.id_user, atelier.id_atelier)
-        ancien = db.get(Abonnement, reservation.id_abonnement)
+        ancien = db.scalar(select(Abonnement).where(Abonnement.id_apprenant == apprenant.id_user))
+        reservation.id_abonnement = ancien.id_abonnement
+        db.commit()
         ancien.statut = StatutAbonnement.EXPIRE
         db.commit()
         ajouter_abonnement(db, apprenant)
@@ -277,7 +287,24 @@ class TestAnnulation:
     def _reserver(self, db, dans: timedelta):
         apprenant = creer_apprenant_pret(db, quota=1)
         atelier = creer_atelier(db, creer_formateur(db), dans=dans)
-        return apprenant, atelier, service.reserver(db, apprenant.id_user, atelier.id_atelier)
+        reservation = service.reserver(db, apprenant.id_user, atelier.id_atelier)
+        abonnement_id = db.scalar(select(Abonnement.id_abonnement).where(Abonnement.id_apprenant == apprenant.id_user))
+        reservation.id_abonnement = abonnement_id
+        db.commit()
+        return apprenant, atelier, reservation
+
+    def test_annulation_sans_abonnement_ne_signale_pas_de_restitution(self, db):
+        apprenant = creer_utilisateur(db)
+        ajouter_diagnostic(db, apprenant, "en", "B2")
+        atelier = creer_atelier(db, creer_formateur(db), dans=timedelta(days=3))
+        reservation = service.reserver(db, apprenant.id_user, atelier.id_atelier)
+
+        resultat = service.annuler_reservation(db, apprenant.id_user, reservation.id_reservation)
+
+        assert resultat.quota_restitue is None
+        # D-AT-4 : l'apprenant est l'auteur de sa propre annulation
+        assert resultat.reservation.annulee_par == apprenant.id_user
+        assert resultat.reservation.date_annulation is not None
 
     def _quota_restant(self, db, reservation):
         abonnement = db.get(Abonnement, reservation.id_abonnement)
@@ -368,6 +395,14 @@ class TestModification:
         _erreur(Code.CAPACITE_INVALIDE, service.modifier_atelier, db, atelier.id_atelier, {"capacite_max": 8})
         assert service.modifier_atelier(db, atelier.id_atelier, {"capacite_max": 9}).statut == StatutAtelier.COMPLET
 
+    def test_capacite_augmentee_rouvre_un_atelier_complet(self, db):
+        atelier = creer_atelier(db, creer_formateur(db), capacite=8)
+        for i in range(8):
+            service.reserver(db, creer_apprenant_pret(db, f"a{i}@exemple.com").id_user, atelier.id_atelier)
+        db.refresh(atelier)
+        assert atelier.statut == StatutAtelier.COMPLET
+        assert service.modifier_atelier(db, atelier.id_atelier, {"capacite_max": 10}).statut == StatutAtelier.OUVERT
+
     def test_chevauchement_formateur_a_la_modification(self, db):
         formateur = creer_formateur(db)
         premier = service.creer_atelier(db, **_donnees(formateur))
@@ -444,6 +479,34 @@ class TestConcurrence:
 
         assert sorted(resultats) == ["ATELIER_COMPLET", "ok"]
         assert service.nombre_confirmees(db, atelier.id_atelier) == 8
+
+    def test_deux_reservations_simultanees_d_un_apprenant_ne_chevauchent_pas(self, db):
+        apprenant = creer_utilisateur(db)
+        ajouter_diagnostic(db, apprenant, "en", "B2")
+        ateliers = [
+            creer_atelier(db, creer_formateur(db), dans=timedelta(days=5)),
+            creer_atelier(db, creer_formateur(db, "lova@exemple.com"), dans=timedelta(days=5)),
+        ]
+        depart = threading.Barrier(2)
+        resultats: list[str] = []
+
+        def tenter(id_atelier: int) -> None:
+            with SessionLocal() as session:
+                depart.wait()
+                try:
+                    service.reserver(session, apprenant.id_user, id_atelier)
+                    resultats.append("ok")
+                except ErreurAtelier as erreur:
+                    resultats.append(erreur.code.value)
+
+        fils = [threading.Thread(target=tenter, args=(atelier.id_atelier,)) for atelier in ateliers]
+        for fil in fils:
+            fil.start()
+        for fil in fils:
+            fil.join(timeout=30)
+
+        assert all(not fil.is_alive() for fil in fils)
+        assert sorted(resultats) == ["CHEVAUCHEMENT_APPRENANT", "ok"]
 
 
 def test_niveau_et_langue_des_fabriques(db):

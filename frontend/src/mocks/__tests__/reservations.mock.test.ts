@@ -2,7 +2,7 @@ import { ateliersMock } from "@/mocks/ateliers.mock";
 import { reservationsMock } from "@/mocks/reservations.mock";
 
 /*
- * Apprenant simulé : B1 en français, B2 en anglais, aucun test en mandarin ni en italien ; quota de 3 ateliers.
+ * Apprenant simulé : B1 en français, B2 en anglais, aucun test en mandarin ni en italien.
  * Ateliers du mock d'administration : 1 (fr A1, 8/10), 3 (zh HSK 1), 4 (fr B2), 6 (en A2, vide).
  */
 const TOUS = { codeLangue: null, codeNiveau: null, page: 1, taille: 50 };
@@ -22,7 +22,7 @@ describe("reservationsMock", () => {
     await expect(reservationsMock.detail(6)).resolves.toMatchObject({ reservable: true, raisonNonReservable: null, maReservation: null });
   });
 
-  it("réserve, refuse le doublon, met les places à jour puis annule avec restitution du quota", async () => {
+  it("réserve, refuse le doublon, met les places à jour puis annule sans abonnement associé", async () => {
     const reservation = await reservationsMock.reserver(6);
     expect(reservation).toMatchObject({ statut: "CONFIRMEE", atelier: { idAtelier: 6, formateur: { nom: "RAKOTO" } } });
     await expect(reservationsMock.reserver(6)).rejects.toMatchObject({ status: 409, detail: "Vous avez déjà réservé cet atelier." });
@@ -33,7 +33,7 @@ describe("reservationsMock", () => {
     expect(aVenir.map((r) => r.idAtelier)).toContain(6);
 
     const annulation = await reservationsMock.annuler(reservation.idReservation);
-    expect(annulation).toMatchObject({ quotaRestitue: true, reservation: { statut: "ANNULEE" } });
+    expect(annulation).toMatchObject({ quotaRestitue: null, reservation: { statut: "ANNULEE" } });
     expect((await reservationsMock.detail(6)).inscrits).toBe(0);
     await expect(reservationsMock.annuler(reservation.idReservation)).rejects.toMatchObject({ status: 409 });
 
