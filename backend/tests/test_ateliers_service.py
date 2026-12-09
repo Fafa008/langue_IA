@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.core.database import SessionLocal
-from app.models import Abonnement, Reservation, StatutAbonnement, StatutAtelier, StatutReservation
+from app.models import Abonnement, Reservation, Role, StatutAbonnement, StatutAtelier, StatutReservation
 from app.services import ateliers as service
 from app.services.ateliers import CodeErreurAtelier as Code
 from app.services.ateliers import ErreurAtelier
@@ -141,7 +141,8 @@ class TestCreationAtelier:
         premier = service.creer_atelier(db, **_donnees(formateur))
         fin = premier.date_heure + timedelta(minutes=premier.duree)
         assert service.creer_atelier(db, **_donnees(formateur, date_heure=fin))
-        service.annuler_atelier(db, premier.id_atelier)
+        admin = creer_utilisateur(db, role=Role.ADMINISTRATEUR, email="admin@exemple.com")
+        service.annuler_atelier(db, premier.id_atelier, id_auteur=admin.id_user)
         assert service.creer_atelier(db, **_donnees(formateur, date_heure=premier.date_heure))
 
 
@@ -296,6 +297,8 @@ class TestAnnulation:
         resultat = service.annuler_reservation(db, apprenant.id_user, reservation.id_reservation)
         assert resultat.quota_restitue is False
         assert self._quota_restant(db, reservation) == 0
+        # D-AT-4 : l'apprenant est l'auteur de sa propre annulation
+        assert resultat.reservation.annulee_par == apprenant.id_user
 
     def test_apres_le_debut_impossible(self, db):
         apprenant, atelier, reservation = self._reserver(db, timedelta(days=3))
@@ -324,14 +327,20 @@ class TestAnnulation:
 
     def test_annulation_de_l_atelier_par_le_centre(self, db):
         apprenant, atelier, reservation = self._reserver(db, timedelta(hours=2))
-        annule = service.annuler_atelier(db, atelier.id_atelier)
+        admin = creer_utilisateur(db, role=Role.ADMINISTRATEUR, email="admin@exemple.com")
+        annule = service.annuler_atelier(db, atelier.id_atelier, id_auteur=admin.id_user)
         assert annule.statut == StatutAtelier.ANNULE
         db.refresh(reservation)
         assert reservation.statut == StatutReservation.ANNULEE
         assert reservation.date_annulation is not None
+        # D-AT-4 : trace de l'auteur de l'annulation
+        assert reservation.annulee_par == admin.id_user
         # Moins de 24 h avant, mais annulée par le centre : le quota n'est pas consommé (R7)
         assert self._quota_restant(db, reservation) == 1
-        assert service.annuler_atelier(db, atelier.id_atelier).statut == StatutAtelier.ANNULE  # idempotent
+        idempotent = service.annuler_atelier(db, atelier.id_atelier, id_auteur=apprenant.id_user)
+        assert idempotent.statut == StatutAtelier.ANNULE
+        db.refresh(reservation)
+        assert reservation.annulee_par == admin.id_user  # la trace d'origine n'est pas écrasée
 
 
 class TestModification:
@@ -379,6 +388,35 @@ class TestModification:
 
 
 class TestConcurrence:
+    def test_deux_creations_concurrentes_ne_chevauchent_pas_pour_un_formateur(self, db):
+        formateur = creer_formateur(db)
+        debut = (datetime.now(UTC) + timedelta(days=5)).replace(microsecond=0)
+        donnees = [
+            _donnees(formateur, date_heure=debut),
+            _donnees(formateur, date_heure=debut + timedelta(minutes=30)),
+        ]
+        depart = threading.Barrier(2)
+        resultats: list[str] = []
+
+        def tenter(donnees_atelier: dict) -> None:
+            with SessionLocal() as session:
+                depart.wait()
+                try:
+                    service.creer_atelier(session, **donnees_atelier)
+                    resultats.append("ok")
+                except ErreurAtelier as erreur:
+                    resultats.append(erreur.code.value)
+
+        fils = [threading.Thread(target=tenter, args=(donnees_atelier,)) for donnees_atelier in donnees]
+        for fil in fils:
+            fil.start()
+        for fil in fils:
+            fil.join(timeout=30)
+
+        assert all(not fil.is_alive() for fil in fils)
+        assert sorted(resultats) == ["CHEVAUCHEMENT_FORMATEUR", "ok"]
+        assert service.lister_ateliers(db)[1] == 1
+
     def test_deux_reservations_pour_la_derniere_place(self, db):
         """Deux sessions réservent la dernière place en même temps : le verrou FOR UPDATE n'en laisse passer qu'une."""
         atelier = creer_atelier(db, creer_formateur(db), capacite=8)

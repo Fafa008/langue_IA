@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import AteliersView from "@/components/admin/ateliers/AteliersView";
 import { formatPlageHoraire, versSaisieCentre } from "@/lib/atelier";
+import { ApiError } from "@/lib/api-client";
 import { ateliersService } from "@/services/ateliers.service";
 import { afficher } from "@/test/rendu-avec-query";
 import type { Atelier } from "@/types/atelier";
@@ -164,17 +165,23 @@ describe("Gestion des ateliers (administrateur)", () => {
     await waitFor(() => expect(service.modifier).toHaveBeenCalledWith(1, { salle: "Salle 4" }));
   });
 
-  it("affiche le refus du backend dans le panneau", async () => {
-    service.modifier.mockRejectedValue(
-      Object.assign(new Error("conflit"), { status: 409, detail: "Ce formateur anime déjà un atelier sur ce créneau." }),
-    );
+  it("affiche le conflit de disponibilité et permet de réessayer après correction", async () => {
+    service.modifier
+      .mockRejectedValueOnce(
+        new ApiError(409, "Conflit de disponibilité", "Ce formateur anime déjà un atelier sur ce créneau."),
+      )
+      .mockResolvedValue({ ...OUVERT, duree: 120 });
     afficher(<AteliersView />);
     fireEvent.click(within(await waitFor(() => ligne("Débat"))).getByRole("button", { name: /Modifier/ }));
     const panneau = within(await screen.findByRole("dialog", { name: "Modifier l'atelier" }));
     fireEvent.change(panneau.getByLabelText("Durée (minutes) *"), { target: { value: "120" } });
     fireEvent.click(panneau.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(service.modifier).toHaveBeenCalledWith(2, { duree: 120 }));
-    expect(await panneau.findByRole("alert")).toBeInTheDocument();
+    expect(await panneau.findByText("Ce formateur anime déjà un atelier sur ce créneau.")).toBeInTheDocument();
+
+    fireEvent.change(panneau.getByLabelText("Durée (minutes) *"), { target: { value: "60" } });
+    fireEvent.click(panneau.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(service.modifier).toHaveBeenNthCalledWith(2, 2, { duree: 60 }));
   });
 
   it("annule un atelier après confirmation, en annonçant les réservations annulées", async () => {

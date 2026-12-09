@@ -71,6 +71,10 @@ class Reservation(Base):
     id_abonnement: Mapped[int] = mapped_column(ForeignKey("abonnement.id_abonnement", ondelete="RESTRICT"))
     date_reservation: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     date_annulation: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # D-AT-4 : auteur de l'annulation (l'apprenant lui-même, ou l'administrateur qui annule l'atelier)
+    annulee_par: Mapped[int | None] = mapped_column(
+        ForeignKey("utilisateur.id_user", ondelete="SET NULL"), nullable=True
+    )
     statut: Mapped[StatutReservation] = mapped_column(
         EnumEntier(StatutReservation), default=StatutReservation.CONFIRMEE
     )

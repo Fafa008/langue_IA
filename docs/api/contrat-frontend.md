@@ -1259,7 +1259,8 @@ Règles appliquées par le backend :
   on peut réserver jusqu'à l'heure de début ;
 - l'apprenant annule à tout moment avant le début : le quota est **restitué** si l'annulation a lieu au moins 24 h
   avant (24 h 00 min 00 s comprises), sinon il reste consommé. Un atelier annulé par le centre restitue toujours le
-  quota de ses inscrits ;
+  quota de ses inscrits. Dans les deux cas, le backend enregistre l'auteur (`annulee_par`, non exposé) et la date
+  (`date_annulation`) de l'annulation ;
 - l'atelier passe `COMPLET` quand toutes les places sont prises et redevient `OUVERT` quand une place se libère.
   `ANNULE` est définitif.
 

@@ -271,6 +271,7 @@ def annuler_reservation(
             raise ErreurAtelier(CodeErreurAtelier.ANNULATION_IMPOSSIBLE)
         reservation.statut = StatutReservation.ANNULEE
         reservation.date_annulation = instant
+        reservation.annulee_par = id_apprenant
         db.flush()
         _actualiser_statut(atelier, nombre_confirmees(db, atelier.id_atelier), instant)
         db.commit()
@@ -303,6 +304,7 @@ def _formateur_actif(db: Session, id_formateur: int) -> Formateur:
         select(Formateur)
         .join(Utilisateur, Utilisateur.id_user == Formateur.id_user)
         .where(Formateur.id_user == id_formateur, Utilisateur.statut == StatutUtilisateur.ACTIF)
+        .with_for_update(of=Formateur)
     )
     if formateur is None:
         raise ErreurAtelier(CodeErreurAtelier.FORMATEUR_INTROUVABLE)
@@ -421,8 +423,10 @@ def modifier_atelier(
     return atelier
 
 
-def annuler_atelier(db: Session, id_atelier: int, instant: datetime | None = None) -> Atelier:
+def annuler_atelier(db: Session, id_atelier: int, *, id_auteur: int, instant: datetime | None = None) -> Atelier:
     """R7 : l'atelier passe ANNULE (définitif) et ses réservations confirmées sont annulées par le centre.
+
+    D-AT-4 : chaque réservation annulée garde la trace de l'auteur (``annulee_par``) et de la date.
 
     Le quota de ces réservations est restitué quel que soit le délai (une réservation annulée sur un atelier
     annulé ne consomme jamais). Idempotent ; un atelier déjà commencé ne peut plus être annulé.
@@ -444,6 +448,7 @@ def annuler_atelier(db: Session, id_atelier: int, instant: datetime | None = Non
         for reservation in confirmees:
             reservation.statut = StatutReservation.ANNULEE
             reservation.date_annulation = max(instant, reservation.date_reservation)
+            reservation.annulee_par = id_auteur
         db.commit()
     except ErreurAtelier:
         db.rollback()
