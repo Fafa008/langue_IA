@@ -1,4 +1,5 @@
-"""Paquetage Ateliers : Atelier (« animé par » un Formateur, dans une Langue, à un Niveau requis) et Reservation.
+"""Paquetage Ateliers : Atelier (« animé par » un Formateur, dans une Langue, à un Niveau requis), Reservation et
+Presence (participation de l'apprenant à l'atelier réservé, US65).
 
 Ateliers de conversation en présentiel (8 à 10 places). Une réservation est imputée à l'abonnement actif de
 l'apprenant ; les règles de gestion (chevauchements, quota, niveau, 24 h) sont dans ``app.services.ateliers``.
@@ -10,7 +11,7 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, St
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
-from app.models.enums import CODES, EnumEntier, StatutAtelier, StatutReservation
+from app.models.enums import CODES, EnumEntier, StatutAtelier, StatutPresence, StatutReservation
 from app.models.pedagogie import Langue, Niveau
 
 _ANNULEE = CODES[StatutReservation][StatutReservation.ANNULEE]
@@ -80,3 +81,31 @@ class Reservation(Base):
     )
 
     atelier: Mapped[Atelier] = relationship(lazy="joined")
+
+
+class Presence(Base):
+    """Suivi de participation (US65) : au plus une présence par réservation, saisie par le formateur.
+
+    Sans ligne de présence, la participation est considérée comme ``NON_RENSEIGNE``. L'atelier s'obtient par la
+    réservation (``reservation.id_atelier``), sans duplication de clé.
+    """
+
+    __tablename__ = "presence"
+    __table_args__ = (CheckConstraint("statut_presence BETWEEN 1 AND 4", name="ck_presence_statut_connu"),)
+
+    id_presence: Mapped[int] = mapped_column(primary_key=True)
+    id_reservation: Mapped[int] = mapped_column(
+        ForeignKey("reservation.id_reservation", ondelete="CASCADE"), unique=True
+    )
+    statut_presence: Mapped[StatutPresence] = mapped_column(
+        EnumEntier(StatutPresence),
+        default=StatutPresence.NON_RENSEIGNE,
+        server_default=text(str(CODES[StatutPresence][StatutPresence.NON_RENSEIGNE])),
+    )
+    date_saisie_presence: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Formateur ayant enregistré la présence ; conservé à NULL si son compte est supprimé
+    saisi_par: Mapped[int | None] = mapped_column(
+        ForeignKey("utilisateur.id_user", ondelete="SET NULL"), nullable=True, index=True
+    )
+
+    reservation: Mapped[Reservation] = relationship(lazy="joined")

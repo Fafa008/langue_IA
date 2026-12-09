@@ -41,6 +41,15 @@ class StatutReservation(str, enum.Enum):
     EN_ATTENTE = "EN_ATTENTE"
 
 
+class StatutPresence(str, enum.Enum):
+    """Participation d'un apprenant à l'atelier réservé, saisie par le formateur (US65)."""
+
+    PRESENT = "PRESENT"
+    ABSENT = "ABSENT"
+    EXCUSE = "EXCUSE"
+    NON_RENSEIGNE = "NON_RENSEIGNE"
+
+
 class StatutDiagnostic(str, enum.Enum):
     EN_COURS = "EN_COURS"
     TERMINE = "TERMINE"
@@ -70,6 +79,12 @@ CODES: dict[type[enum.Enum], dict[enum.Enum, int]] = {
         StatutReservation.CONFIRMEE: 1,
         StatutReservation.ANNULEE: 2,
         StatutReservation.EN_ATTENTE: 3,
+    },
+    StatutPresence: {
+        StatutPresence.PRESENT: 1,
+        StatutPresence.ABSENT: 2,
+        StatutPresence.EXCUSE: 3,
+        StatutPresence.NON_RENSEIGNE: 4,
     },
     StatutDiagnostic: {StatutDiagnostic.EN_COURS: 1, StatutDiagnostic.TERMINE: 2, StatutDiagnostic.ANNULE: 3},
     StatutParcours: {StatutParcours.EN_COURS: 1, StatutParcours.TERMINE: 2, StatutParcours.ABANDONNE: 3},
