@@ -70,7 +70,8 @@ export const ENDPOINTS = {
     annuler: (idAtelier: number) => `${API}/ateliers/${idAtelier}/annuler`,
     inscrits: (idAtelier: number) => `${API}/ateliers/${idAtelier}/inscrits`,
     reserver: (idAtelier: number) => `${API}/ateliers/${idAtelier}/reservations`,
-    annulerReservation: (idReservation: number) => `${API}/reservations/${idReservation}/annuler`,
+    /** DELETE : annulation par l'apprenant (US59) ; POST `…/annuler` reste un alias côté backend. */
+    reservation: (idReservation: number) => `${API}/reservations/${idReservation}`,
     mesReservations: `${API}/reservations/mes`,
     duFormateur: `${API}/formateur/ateliers`,
   },

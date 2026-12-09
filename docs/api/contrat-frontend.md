@@ -1256,7 +1256,9 @@ Règles appliquées par le backend :
 - niveau de l'apprenant : niveau estimé de son dernier test de positionnement **terminé** dans la langue de
   l'atelier ; sans test terminé, la réservation est refusée (`NIVEAU_INCONNU`, « Passez le test de positionnement. ») ;
 - la réservation est confirmée immédiatement (pas de liste d'attente) ; on peut réserver jusqu'à l'heure de début ;
-- l'apprenant annule à tout moment avant le début. Quand le centre annule un atelier, toutes ses réservations
+- l'apprenant annule au plus tard **24 h avant le début** (24 h pile comprises, D-AT-6) ; au-delà, refus 409
+  `DELAI_ANNULATION_DEPASSE`. La place libérée redevient aussitôt réservable (pas de liste d'attente). Quand le
+  centre annule un atelier, toutes ses réservations
   confirmées passent `ANNULEE`. Dans les deux cas, le backend enregistre l'auteur (`annulee_par`, non exposé) et la
   date (`date_annulation`) de l'annulation ;
 - le statut et `places_restantes` sont **calculés** à partir des réservations confirmées (US57), jamais saisis :
@@ -1277,7 +1279,7 @@ Le frontend affiche `detail` (message en français, sans détail technique) et p
 | HTTP | `code` |
 | --- | --- |
 | 404 | `ATELIER_INTROUVABLE`, `RESERVATION_INTROUVABLE` (y compris la réservation d'un autre apprenant) |
-| 409 | `ATELIER_COMPLET`, `DOUBLE_RESERVATION`, `CHEVAUCHEMENT_APPRENANT`, `CHEVAUCHEMENT_FORMATEUR`, `ATELIER_AVEC_RESERVATIONS`, `ANNULATION_IMPOSSIBLE`, `ATELIER_NON_OUVERT` (atelier annulé), `ATELIER_PASSE` (déjà commencé ou passé) |
+| 409 | `ATELIER_COMPLET`, `DOUBLE_RESERVATION`, `CHEVAUCHEMENT_APPRENANT`, `CHEVAUCHEMENT_FORMATEUR`, `ATELIER_AVEC_RESERVATIONS`, `ANNULATION_IMPOSSIBLE`, `DELAI_ANNULATION_DEPASSE`, `ATELIER_NON_OUVERT` (atelier annulé), `ATELIER_PASSE` (déjà commencé ou passé) |
 | 422 | `ABONNEMENT_INACTIF`, `QUOTA_EPUISE`, `LANGUE_NON_INCLUSE`, `HORS_PERIODE_ABONNEMENT`, `NIVEAU_INSUFFISANT`, `NIVEAU_INCONNU`, `FORMATEUR_LANGUE`, `NIVEAU_HORS_REFERENTIEL`, `CAPACITE_INVALIDE`, `SALLE_OBLIGATOIRE`, `LANGUE_INCONNUE`, `FORMATEUR_INTROUVABLE` |
 
 Un rôle non autorisé reçoit **403** `{ "detail": "Droits insuffisants." }` (sans `code`) ; un champ inconnu ou mal
@@ -1351,11 +1353,15 @@ sont décidés par le serveur : le client ne les envoie jamais.
 
 Corps vide. **201** : `Reservation`. Erreurs : voir le tableau ci-dessus ; aucune réservation n'est créée en cas de refus.
 
-### `POST /reservations/{id_reservation}/annuler` — rôle `APPRENANT` (propriétaire)
+### `DELETE /reservations/{id_reservation}` — rôle `APPRENANT` (propriétaire)
+
+Alias conservé : `POST /reservations/{id_reservation}/annuler` (même comportement).
 
 Corps vide. **200** : `{ "reservation": Reservation, "quota_restitue": true | false | null }`.
 `quota_restitue` vaut `null` lorsqu'aucun abonnement n'est associé à la réservation. Erreurs : **404**
-`RESERVATION_INTROUVABLE`, **409** `ANNULATION_IMPOSSIBLE` (déjà annulée ou atelier commencé).
+`RESERVATION_INTROUVABLE` (y compris la réservation d'un autre apprenant), **409** `ANNULATION_IMPOSSIBLE` (déjà
+annulée), **409** `DELAI_ANNULATION_DEPASSE` à moins de 24 h du début, avec le `detail` exact « L'annulation n'est
+plus possible à moins de 24 h du début de l'atelier. ».
 
 ### `GET /reservations/mes` — rôle `APPRENANT`
 

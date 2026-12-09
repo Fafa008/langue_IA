@@ -60,6 +60,10 @@ _ERREURS_ATELIER_HTTP: dict[Code, tuple[int, str]] = {
         "Cet atelier a des inscrits : seuls le titre, la description, la salle et la capacité sont modifiables.",
     ),
     Code.ANNULATION_IMPOSSIBLE: (_409, "Cette réservation ne peut plus être annulée."),
+    Code.DELAI_ANNULATION_DEPASSE: (
+        _409,
+        "L'annulation n'est plus possible à moins de 24 h du début de l'atelier.",
+    ),
     Code.ATELIER_NON_OUVERT: (_409, "Cet atelier a été annulé."),
     Code.ATELIER_PASSE: (_409, "Cet atelier a déjà commencé ou est passé."),
     Code.ABONNEMENT_INACTIF: (_422, "Vous n'avez pas d'abonnement actif."),
@@ -148,6 +152,7 @@ def reserver(id_atelier: int, db: DbSession, utilisateur: UtilisateurConnecte) -
     return ReservationOut.depuis(service.reserver(db, utilisateur.id_user, id_atelier))
 
 
+@router.delete("/reservations/{id_reservation}", response_model=AnnulationOut)
 @router.post("/reservations/{id_reservation}/annuler", response_model=AnnulationOut)
 def annuler_reservation(id_reservation: int, db: DbSession, utilisateur: UtilisateurConnecte) -> AnnulationOut:
     _exiger_role(utilisateur, Role.APPRENANT)

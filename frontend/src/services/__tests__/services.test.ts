@@ -413,7 +413,7 @@ describe("reservationsService (apprenant)", () => {
     expect([url, init.method, init.body]).toEqual([`${API}/ateliers/3/reservations`, "POST", undefined]);
   });
 
-  it("annuler : POST /reservations/{id}/annuler, quota restitué ou non", async () => {
+  it("annuler : DELETE /reservations/{id}, quota restitué ou non", async () => {
     const fetchMock = mockFetch({
       body: {
         reservation: { ...RESERVATION_DTO, statut: "ANNULEE", date_annulation: "2026-11-27T08:00:00Z" },
@@ -421,7 +421,8 @@ describe("reservationsService (apprenant)", () => {
       },
     });
     const annulation = await httpReservationsService.annuler(41);
-    expect(fetchCall(fetchMock).url).toBe(`${API}/reservations/41/annuler`);
+    const { url, init } = fetchCall(fetchMock);
+    expect([url, init.method]).toEqual([`${API}/reservations/41`, "DELETE"]);
     expect(annulation).toMatchObject({ quotaRestitue: false, reservation: { statut: "ANNULEE", dateAnnulation: "2026-11-27T08:00:00Z" } });
   });
 

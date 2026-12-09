@@ -2,7 +2,7 @@ import { Ban, FileText } from "lucide-react";
 import ActionsLigne from "@/components/ui/ActionsLigne";
 import Avatar from "@/components/ui/Avatar";
 import { formatJourAtelier, formatPlageHoraire, nomPersonne } from "@/lib/atelier";
-import { peutAnnuler } from "@/lib/reservation";
+import { annulationHorsDelai, peutAnnuler } from "@/lib/reservation";
 import type { Reservation } from "@/types/atelier";
 import ReservationStatutBadge from "./ReservationStatutBadge";
 
@@ -63,6 +63,9 @@ export default function ReservationsTable({ reservations, onAction }: Reservatio
                   <ReservationStatutBadge statut={r.statut} />
                   {atelier.statut === "ANNULE" && (
                     <p className="mt-1 text-small text-content-secondary">Atelier annulé par le centre</p>
+                  )}
+                  {annulationHorsDelai(r) && (
+                    <p className="mt-1 text-small text-content-secondary">Annulation impossible à moins de 24 h</p>
                   )}
                 </td>
                 <td className="px-4 py-3">

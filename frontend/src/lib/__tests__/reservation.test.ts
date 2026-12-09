@@ -1,4 +1,4 @@
-import { estAVenir, historique, peutAnnuler, quotaSeraRestitue, raisonNonReservable } from "@/lib/reservation";
+import { annulationHorsDelai, estAVenir, historique, peutAnnuler, raisonNonReservable } from "@/lib/reservation";
 import { ROUTES } from "@/lib/routes";
 import type { Reservation } from "@/types/atelier";
 
@@ -43,17 +43,25 @@ describe("classement des réservations", () => {
     expect(historique([ANCIENNE, FUTURE, PASSEE, ANNULEE_FUTURE], MAINTENANT).map((r) => r.idReservation)).toEqual([3, 2, 4]);
   });
 
-  it("seule une réservation à venir peut être annulée", () => {
+  it("seule une réservation confirmée à plus de 24 h peut être annulée", () => {
     expect(peutAnnuler(FUTURE, MAINTENANT)).toBe(true);
     expect(peutAnnuler(ANNULEE_FUTURE, MAINTENANT)).toBe(false);
+    expect(peutAnnuler(PASSEE, MAINTENANT)).toBe(false);
   });
 });
 
-describe("restitution du quota (24 h)", () => {
-  const debut = "2026-11-27T10:00:00Z";
-  it("24 h pile : restitué ; une seconde de moins : non", () => {
-    expect(quotaSeraRestitue(debut, MAINTENANT)).toBe(true);
-    expect(quotaSeraRestitue(debut, MAINTENANT + 1000)).toBe(false);
+describe("délai d'annulation (D-AT-6 : 24 h)", () => {
+  const DEMAIN_MEME_HEURE = reservation(5, "2026-11-27T10:00:00Z");
+  it("24 h pile : encore annulable ; une seconde de moins : trop tard", () => {
+    expect(peutAnnuler(DEMAIN_MEME_HEURE, MAINTENANT)).toBe(true);
+    expect(peutAnnuler(DEMAIN_MEME_HEURE, MAINTENANT + 1000)).toBe(false);
+  });
+
+  it("hors délai : à venir mais à moins de 24 h ; jamais pour une réservation annulée ou passée", () => {
+    expect(annulationHorsDelai(DEMAIN_MEME_HEURE, MAINTENANT + 1000)).toBe(true);
+    expect(annulationHorsDelai(DEMAIN_MEME_HEURE, MAINTENANT)).toBe(false);
+    expect(annulationHorsDelai(ANNULEE_FUTURE, MAINTENANT)).toBe(false);
+    expect(annulationHorsDelai(PASSEE, MAINTENANT)).toBe(false);
   });
 });
 

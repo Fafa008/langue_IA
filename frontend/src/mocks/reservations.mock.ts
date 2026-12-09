@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api-client";
+import { DELAI_ANNULATION_MS } from "@/lib/reservation";
 import type {
   AnnulationReservation,
   Atelier,
@@ -22,6 +23,8 @@ const APPRENANT = { idUser: 1, prenom: "Rova", nom: "RAKOTO" };
 const NIVEAUX: Record<string, string> = { fr: "B1", en: "B2" };
 const ECHELLE = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const UNE_MINUTE = 60_000;
+
+const MESSAGE_DELAI_ANNULATION = "L'annulation n'est plus possible à moins de 24 h du début de l'atelier.";
 
 const RESERVATIONS: Reservation[] = [];
 let prochainId = 1;
@@ -122,8 +125,12 @@ export const reservationsMock = {
     await delay(500);
     const reservation = trouverReservation(idReservation);
     const maintenant = Date.now();
-    if (reservation.statut !== "CONFIRMEE" || Date.parse(reservation.atelier.dateHeure) <= maintenant) {
+    if (reservation.statut !== "CONFIRMEE") {
       throw new ApiError(409, "Cette réservation ne peut plus être annulée.", "Cette réservation ne peut plus être annulée.");
+    }
+    // D-AT-6 : même délai et même message que le backend
+    if (Date.parse(reservation.atelier.dateHeure) - maintenant < DELAI_ANNULATION_MS) {
+      throw new ApiError(409, MESSAGE_DELAI_ANNULATION, MESSAGE_DELAI_ANNULATION);
     }
     reservation.statut = "ANNULEE";
     reservation.dateAnnulation = new Date(maintenant).toISOString();
