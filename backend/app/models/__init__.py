@@ -1,6 +1,6 @@
 """Tous les modèles, importés ici pour qu'Alembic et SQLAlchemy connaissent chaque table."""
 
-from app.models.ateliers import Atelier, Reservation
+from app.models.ateliers import Atelier, Presence, Reservation
 from app.models.chatbot import (
     ErreurRecurrenteChatbot,
     JournalChatbot,
@@ -16,6 +16,7 @@ from app.models.enums import (
     StatutAtelier,
     StatutDiagnostic,
     StatutParcours,
+    StatutPresence,
     StatutReservation,
     StatutUtilisateur,
     TypeExercice,
@@ -58,6 +59,7 @@ __all__ = [
     "SessionMemoireChatbot",
     "Question",
     "Reponse",
+    "Presence",
     "Reservation",
     "Role",
     "RoleRBAC",
@@ -65,6 +67,7 @@ __all__ = [
     "StatutAtelier",
     "StatutDiagnostic",
     "StatutParcours",
+    "StatutPresence",
     "StatutReservation",
     "StatutUtilisateur",
     "TestDiagnostic",
