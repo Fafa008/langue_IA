@@ -1249,20 +1249,20 @@ reste conservé côté backend, sans texte brut.
 
 Règles appliquées par le backend :
 
-- l'apprenant réserve une place s'il a **un** abonnement actif (statut `ACTIF` et date du jour dans sa période),
-  si la langue de l'atelier fait partie de sa formule (une formule sans langue les couvre toutes), si l'atelier
-  a lieu pendant la période de l'abonnement, si son niveau atteint le niveau requis, s'il n'a pas déjà réservé ce
-  créneau ni un atelier qui le chevauche, s'il reste une place et s'il lui reste du quota d'ateliers ;
+- l'apprenant réserve une place si son niveau atteint le niveau requis, s'il n'a pas déjà réservé cet atelier ni un
+  atelier qui le chevauche, et s'il reste une place. Pour l'instant, la réservation ne dépend **ni d'un abonnement ni
+  d'un quota** : aucun abonnement n'est imputé et les codes `ABONNEMENT_INACTIF`, `QUOTA_EPUISE`, `LANGUE_NON_INCLUSE`
+  et `HORS_PERIODE_ABONNEMENT` ne sont plus renvoyés (réservés au retour de la gestion des abonnements) ;
 - niveau de l'apprenant : niveau estimé de son dernier test de positionnement **terminé** dans la langue de
   l'atelier ; sans test terminé, la réservation est refusée (`NIVEAU_INCONNU`, « Passez le test de positionnement. ») ;
-- la réservation est confirmée immédiatement (pas de liste d'attente) et consomme une unité du quota d'ateliers ;
-  on peut réserver jusqu'à l'heure de début ;
-- l'apprenant annule à tout moment avant le début : le quota est **restitué** si l'annulation a lieu au moins 24 h
-  avant (24 h 00 min 00 s comprises), sinon il reste consommé. Un atelier annulé par le centre restitue toujours le
-  quota de ses inscrits. Dans les deux cas, le backend enregistre l'auteur (`annulee_par`, non exposé) et la date
-  (`date_annulation`) de l'annulation ;
-- l'atelier passe `COMPLET` quand toutes les places sont prises et redevient `OUVERT` quand une place se libère.
-  `ANNULE` est définitif.
+- la réservation est confirmée immédiatement (pas de liste d'attente) ; on peut réserver jusqu'à l'heure de début ;
+- l'apprenant annule à tout moment avant le début. Quand le centre annule un atelier, toutes ses réservations
+  confirmées passent `ANNULEE`. Dans les deux cas, le backend enregistre l'auteur (`annulee_par`, non exposé) et la
+  date (`date_annulation`) de l'annulation ;
+- le statut et `places_restantes` sont **calculés** à partir des réservations confirmées (US57), jamais saisis :
+  l'atelier est `COMPLET` dès que toutes les places sont prises et redevient `OUVERT` quand une place se libère
+  (annulation ou capacité augmentée). Un atelier complet refuse toute réservation (409 `ATELIER_COMPLET`, pas de
+  liste d'attente). `ANNULE` est définitif.
 
 ### Erreurs métier
 
@@ -1344,8 +1344,8 @@ lointain.
 }
 ```
 
-`statut` : `CONFIRMEE` | `ANNULEE` (`EN_ATTENTE` est réservé à une future liste d'attente). L'abonnement imputé,
-le statut et les dates sont décidés par le serveur : le client ne les envoie jamais.
+`statut` : `CONFIRMEE` | `ANNULEE` (`EN_ATTENTE` est réservé à une future liste d'attente). Le statut et les dates
+sont décidés par le serveur : le client ne les envoie jamais.
 
 ### `POST /ateliers/{id_atelier}/reservations` — rôle `APPRENANT`
 
@@ -1353,7 +1353,8 @@ Corps vide. **201** : `Reservation`. Erreurs : voir le tableau ci-dessus ; aucun
 
 ### `POST /reservations/{id_reservation}/annuler` — rôle `APPRENANT` (propriétaire)
 
-Corps vide. **200** : `{ "reservation": Reservation, "quota_restitue": true }`. Erreurs : **404**
+Corps vide. **200** : `{ "reservation": Reservation, "quota_restitue": true | false | null }`.
+`quota_restitue` vaut `null` lorsqu'aucun abonnement n'est associé à la réservation. Erreurs : **404**
 `RESERVATION_INTROUVABLE`, **409** `ANNULATION_IMPOSSIBLE` (déjà annulée ou atelier commencé).
 
 ### `GET /reservations/mes` — rôle `APPRENANT`

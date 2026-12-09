@@ -9,7 +9,7 @@ from typing import Annotated
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
 from app.models import Atelier, Reservation, StatutAtelier, StatutReservation, Utilisateur
-from app.services.regles_ateliers import fin_atelier
+from app.services.regles_ateliers import fin_atelier, statut_disponibilite
 
 Titre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
 Description = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
@@ -78,8 +78,11 @@ class AtelierOut(AtelierResume):
 
     @classmethod
     def depuis(cls, atelier: Atelier, confirmees: int) -> "AtelierOut":
+        resume = AtelierResume.depuis(atelier).model_dump()
+        # US57 : statut et places recalculés depuis les réservations confirmées à chaque lecture
+        resume["statut"] = statut_disponibilite(atelier.statut, atelier.capacite_max, confirmees)
         return cls(
-            **AtelierResume.depuis(atelier).model_dump(),
+            **resume,
             description=atelier.description,
             capacite_max=atelier.capacite_max,
             places_restantes=max(atelier.capacite_max - confirmees, 0),
@@ -159,7 +162,7 @@ class ReservationOut(BaseModel):
 
 class AnnulationOut(BaseModel):
     reservation: ReservationOut
-    quota_restitue: bool
+    quota_restitue: bool | None
 
 
 class AtelierFormateurOut(AtelierOut):

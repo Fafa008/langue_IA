@@ -16,8 +16,8 @@ import {
 import { ENDPOINTS } from "./endpoints";
 
 /*
- * Ateliers côté apprenant : catalogue, détail, réservation et « Mes ateliers ». Le backend décide de tout
- * (abonnement actif, niveau, quota, chevauchement, places) : en cas de refus, son message est dans ApiError.detail.
+ * Ateliers côté apprenant : catalogue, détail, réservation et « Mes ateliers ». Le backend vérifie les règles
+ * pédagogiques et la disponibilité ; en cas de refus, son message est dans ApiError.detail.
  */
 
 interface PageDto<T> {

@@ -14,16 +14,14 @@ import { delay } from "./delay";
 /*
  * Réservations simulées de l'apprenant de démonstration (NEXT_PUBLIC_MODE=demo), en mémoire jusqu'au rechargement.
  * Les ateliers sont ceux du mock d'administration : réserver ou annuler y met les places à jour. Les règles du
- * backend sont reproduites avec les mêmes codes et messages (sauf la période d'abonnement, toujours valide ici).
+ * backend sont reproduites pour les règles pédagogiques et de capacité ; l'abonnement et le quota sont reportés.
  */
 
 const APPRENANT = { idUser: 1, prenom: "Rova", nom: "RAKOTO" };
 /** Niveau courant simulé par langue (dernier test de positionnement) ; aucune autre langue n'a été évaluée. */
 const NIVEAUX: Record<string, string> = { fr: "B1", en: "B2" };
 const ECHELLE = ["A1", "A2", "B1", "B2", "C1", "C2"];
-const QUOTA_ATELIERS = 3;
 const UNE_MINUTE = 60_000;
-const DELAI_RESTITUTION = 24 * 60 * UNE_MINUTE;
 
 const RESERVATIONS: Reservation[] = [];
 let prochainId = 1;
@@ -37,7 +35,6 @@ const REFUS: Record<string, [number, string]> = {
   DOUBLE_RESERVATION: [409, "Vous avez déjà réservé cet atelier."],
   CHEVAUCHEMENT_APPRENANT: [409, "Vous avez déjà un atelier réservé sur ce créneau."],
   ATELIER_COMPLET: [409, "Cet atelier est complet."],
-  QUOTA_EPUISE: [422, "Vous avez utilisé tous les ateliers inclus dans votre abonnement."],
 };
 
 const refus = (code: string) => {
@@ -49,13 +46,6 @@ const resume = ({ description: _d, capaciteMax: _c, placesRestantes: _p, inscrit
   atelier;
 
 const fin = (a: Pick<Atelier, "dateHeure" | "duree">) => Date.parse(a.dateHeure) + a.duree * UNE_MINUTE;
-
-/** Une réservation consomme le quota si elle est confirmée, ou annulée à moins de 24 h d'un atelier non annulé. */
-const consomme = (r: Reservation) =>
-  r.statut === "CONFIRMEE" ||
-  (r.statut === "ANNULEE" &&
-    r.atelier.statut !== "ANNULE" &&
-    Date.parse(r.atelier.dateHeure) - Date.parse(r.dateAnnulation!) < DELAI_RESTITUTION);
 
 /** Réservations à jour des ateliers (annulés par l'administration entre-temps : réservation annulée). */
 function actualiser(): Reservation[] {
@@ -82,7 +72,6 @@ function raisonNonReservable(atelier: Atelier): string | null {
     return "CHEVAUCHEMENT_APPRENANT";
   }
   if (atelier.placesRestantes <= 0) return "ATELIER_COMPLET";
-  if (RESERVATIONS.filter(consomme).length >= QUOTA_ATELIERS) return "QUOTA_EPUISE";
   return null;
 }
 
@@ -141,7 +130,7 @@ export const reservationsMock = {
     reservation.atelier = resume(desinscrireSimule(reservation.idAtelier, APPRENANT.idUser));
     return {
       reservation: { ...reservation },
-      quotaRestitue: Date.parse(reservation.atelier.dateHeure) - maintenant >= DELAI_RESTITUTION,
+      quotaRestitue: null,
     };
   },
 

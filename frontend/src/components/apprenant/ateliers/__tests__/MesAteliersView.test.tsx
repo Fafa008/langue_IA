@@ -43,17 +43,29 @@ describe("Mes ateliers (apprenant)", () => {
     expect(service.mesReservations).toHaveBeenCalledWith({ aVenir: false, limite: 50 });
   });
 
-  it("annulation à moins de 24 h : prévient que l'atelier reste décompté, puis confirme", async () => {
+  it("annulation à moins de 24 h : affiche le résultat de restitution renvoyé par le backend", async () => {
     service.annuler.mockResolvedValue({ reservation: { ...PROCHE, statut: "ANNULEE" }, quotaRestitue: false });
     afficher(<MesAteliersView />);
     fireEvent.click(within(await waitFor(() => ligne("Atelier 1"))).getByRole("button", { name: /Annuler/ }));
 
     const dialogue = within(await screen.findByRole("dialog", { name: "Annuler la réservation ?" }));
-    expect(dialogue.getByText(/il restera décompté de votre abonnement/)).toBeInTheDocument();
+    expect(dialogue.getByText(/Confirmez-vous l'annulation/)).toBeInTheDocument();
     fireEvent.click(dialogue.getByRole("button", { name: "Annuler la réservation" }));
 
     await waitFor(() => expect(service.annuler).toHaveBeenCalledWith(1, expect.anything()));
     expect(await screen.findByText(/L'atelier reste décompté de votre abonnement/)).toBeInTheDocument();
+  });
+
+  it("annulation sans abonnement : n'annonce aucune restitution de quota", async () => {
+    service.annuler.mockResolvedValue({ reservation: { ...LOIN, statut: "ANNULEE" }, quotaRestitue: null });
+    afficher(<MesAteliersView />);
+    fireEvent.click(within(await waitFor(() => ligne("Atelier 2"))).getByRole("button", { name: /Annuler/ }));
+    const dialogue = within(await screen.findByRole("dialog", { name: "Annuler la réservation ?" }));
+    expect(dialogue.getByText(/Confirmez-vous l'annulation/)).toBeInTheDocument();
+
+    fireEvent.click(dialogue.getByRole("button", { name: "Annuler la réservation" }));
+
+    expect(await screen.findByText("Réservation annulée.")).toBeInTheDocument();
   });
 
   it("annulation à plus de 24 h : l'atelier est recrédité", async () => {
@@ -61,7 +73,7 @@ describe("Mes ateliers (apprenant)", () => {
     afficher(<MesAteliersView />);
     fireEvent.click(within(await waitFor(() => ligne("Atelier 2"))).getByRole("button", { name: /Annuler/ }));
     const dialogue = within(await screen.findByRole("dialog", { name: "Annuler la réservation ?" }));
-    expect(dialogue.getByText(/L'atelier vous sera recrédité/)).toBeInTheDocument();
+    expect(dialogue.getByText(/Confirmez-vous l'annulation/)).toBeInTheDocument();
     fireEvent.click(dialogue.getByRole("button", { name: "Annuler la réservation" }));
     expect(await screen.findByText(/L'atelier vous est recrédité sur votre abonnement/)).toBeInTheDocument();
   });

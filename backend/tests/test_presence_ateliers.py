@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from alembic import command
 from alembic.config import Config
 from app.core.database import engine
-from app.models import Presence, Reservation, Role, StatutPresence, Utilisateur
+from app.models import Abonnement, Presence, Reservation, Role, StatutPresence, Utilisateur
 from app.models.enums import CODES
 from app.services import ateliers as service
 from tests.conftest import creer_utilisateur
@@ -132,6 +132,12 @@ class TestMigration:
     def test_migration_reversible(self, db: Session):
         """downgrade retire la table presence sans toucher aux réservations ; upgrade la recrée à l'identique."""
         _, reservation = _reservation(db)
+        # Rattachée à un abonnement : le downgrade traverse 20261209_res_abonnement_null (US57), qui refuse de
+        # rétablir NOT NULL tant qu'une réservation n'a pas d'abonnement
+        reservation.id_abonnement = db.scalar(
+            select(Abonnement.id_abonnement).where(Abonnement.id_apprenant == reservation.id_apprenant)
+        )
+        db.commit()
         id_reservation = reservation.id_reservation
         db.close()
         config = Config("alembic.ini")

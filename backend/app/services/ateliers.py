@@ -1,10 +1,8 @@
 """Ateliers et réservations : création, modification, annulation, réservation et lectures.
 
 Les décisions sont prises par les règles pures de ``app.services.regles_ateliers`` ; ce module lit la base,
-pose les verrous et écrit. Contre la sur-réservation (R3), la ligne de l'atelier est verrouillée (FOR UPDATE)
-pendant la réservation et l'annulation ; les abonnements de l'apprenant le sont aussi pendant la réservation,
-pour que deux réservations simultanées du même apprenant ne dépassent ni son quota (R10) ni R5.
-L'instant courant est un paramètre (``instant``) pour que les tests fixent les bornes exactes (24 h, début).
+pose les verrous et écrit. Pour éviter la sur-réservation, la ligne de l'atelier est verrouillée pendant
+réservation/annulation et celle de l'apprenant pendant ses réservations. L'instant est injectable pour les tests.
 """
 
 from collections.abc import Sequence
@@ -18,7 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import (
-    Abonnement,
+    Apprenant,
     Atelier,
     Formateur,
     Langue,
@@ -33,14 +31,9 @@ from app.models import (
 from app.services.parcours import referentiel_de_langue
 from app.services.regles_ateliers import (
     DiagnosticResume,
-    abonnement_actif,
-    atelier_dans_periode,
-    date_utc,
     fin_atelier,
-    langue_incluse,
     niveau_courant,
     niveau_suffisant,
-    quota_atelier_restant,
     quota_restitue,
     se_chevauchent,
 )
@@ -145,13 +138,13 @@ def _niveau_courant(db: Session, id_apprenant: int, id_langue: int) -> str | Non
     return niveau_courant(None, resumes)
 
 
-# --- Réservation (R3 à R6, R9 à R13, R37, R41) ------------------------------------------------------------------
+# --- Réservation (R3 à R6, R9, R37, R41) -----------------------------------------------------------------------
 
 
 def _verifier_reservation(
     db: Session, id_apprenant: int, atelier: Atelier, instant: datetime, verrou: bool = True
-) -> Abonnement:
-    """Applique toutes les règles d'une réservation dans l'ordre spécifié ; renvoie l'abonnement à imputer.
+) -> None:
+    """Vérifie les conditions pédagogiques et la capacité, sans dépendre d'un abonnement ou de son quota.
 
     Sert aussi, sans écriture, à indiquer à l'apprenant si un atelier lui est réservable (et pourquoi pas).
     """
@@ -160,18 +153,8 @@ def _verifier_reservation(
     if instant >= atelier.date_heure:
         raise ErreurAtelier(CodeErreurAtelier.ATELIER_PASSE)
 
-    requete_abonnements = select(Abonnement).where(Abonnement.id_apprenant == id_apprenant)
     if verrou:
-        requete_abonnements = requete_abonnements.with_for_update(of=Abonnement)
-    abonnements = db.scalars(requete_abonnements).all()
-    # R13 : seul un abonnement de l'apprenant qui réserve peut être imputé
-    abonnement = abonnement_actif(abonnements, date_utc(instant))
-    if abonnement is None:
-        raise ErreurAtelier(CodeErreurAtelier.ABONNEMENT_INACTIF)
-    if not langue_incluse((langue.code for langue in abonnement.formule.langues), atelier.langue.code):
-        raise ErreurAtelier(CodeErreurAtelier.LANGUE_NON_INCLUSE)
-    if not atelier_dans_periode(abonnement, atelier.date_heure):
-        raise ErreurAtelier(CodeErreurAtelier.HORS_PERIODE_ABONNEMENT)
+        db.scalar(select(Apprenant).where(Apprenant.id_user == id_apprenant).with_for_update(of=Apprenant))
 
     code_courant = _niveau_courant(db, id_apprenant, atelier.id_langue)
     if code_courant is None:
@@ -197,10 +180,6 @@ def _verifier_reservation(
 
     if nombre_confirmees(db, atelier.id_atelier) >= atelier.capacite_max:
         raise ErreurAtelier(CodeErreurAtelier.ATELIER_COMPLET)
-    imputees = db.scalars(select(Reservation).where(Reservation.id_abonnement == abonnement.id_abonnement)).all()
-    if quota_atelier_restant(abonnement, imputees) <= 0:
-        raise ErreurAtelier(CodeErreurAtelier.QUOTA_EPUISE)
-    return abonnement
 
 
 def reserver(db: Session, id_apprenant: int, id_atelier: int, instant: datetime | None = None) -> Reservation:
@@ -208,11 +187,11 @@ def reserver(db: Session, id_apprenant: int, id_atelier: int, instant: datetime 
     instant = instant or maintenant()
     try:
         atelier = _atelier(db, id_atelier, verrou=True)
-        abonnement = _verifier_reservation(db, id_apprenant, atelier, instant)
+        _verifier_reservation(db, id_apprenant, atelier, instant)
         reservation = Reservation(
             id_apprenant=id_apprenant,
             id_atelier=atelier.id_atelier,
-            id_abonnement=abonnement.id_abonnement,
+            id_abonnement=None,
             date_reservation=instant,
             statut=StatutReservation.CONFIRMEE,
         )
@@ -246,7 +225,7 @@ def raison_non_reservable(
 @dataclass
 class ResultatAnnulation:
     reservation: Reservation
-    quota_restitue: bool
+    quota_restitue: bool | None
 
 
 def annuler_reservation(
@@ -278,7 +257,8 @@ def annuler_reservation(
     except ErreurAtelier:
         db.rollback()
         raise
-    return ResultatAnnulation(reservation, quota_restitue(atelier.date_heure, instant))
+    quota = quota_restitue(atelier.date_heure, instant) if reservation.id_abonnement is not None else None
+    return ResultatAnnulation(reservation, quota)
 
 
 # --- Administration des ateliers (R1, R2, R7, R8, R14, R49, R52) ------------------------------------------------

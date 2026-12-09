@@ -8,7 +8,7 @@ import Toast from "@/components/ui/Toast";
 import { useAnnulerReservation, useMesReservations } from "@/hooks/useReservations";
 import { getErrorMessage } from "@/lib/api-client";
 import { formatJourAtelier, formatPlageHoraire } from "@/lib/atelier";
-import { historique, quotaSeraRestitue } from "@/lib/reservation";
+import { historique } from "@/lib/reservation";
 import { ROUTES } from "@/lib/routes";
 import type { Reservation } from "@/types/atelier";
 import AtelierDetailPanel from "./AtelierDetailPanel";
@@ -132,11 +132,13 @@ export default function MesAteliersView() {
             annuler.mutate(action.reservation.idReservation, {
               onSuccess: ({ quotaRestitue }) => {
                 setAction(null);
-                setToast(
-                  quotaRestitue
-                    ? "Réservation annulée. L'atelier vous est recrédité sur votre abonnement."
-                    : "Réservation annulée. L'atelier reste décompté de votre abonnement (annulation à moins de 24 h).",
-                );
+                let message = "Réservation annulée.";
+                if (quotaRestitue === true) {
+                  message = "Réservation annulée. L'atelier vous est recrédité sur votre abonnement.";
+                } else if (quotaRestitue === false) {
+                  message = "Réservation annulée. L'atelier reste décompté de votre abonnement (annulation à moins de 24 h).";
+                }
+                setToast(message);
               },
             })
           }
@@ -162,16 +164,13 @@ function ListeVide({ onglet }: { onglet: Onglet }) {
   );
 }
 
-/** Prévient avant d'annuler : à moins de 24 h du début, l'atelier reste décompté de l'abonnement. */
+/** Affiche le récapitulatif avant confirmation, sans présumer du rattachement à un abonnement. */
 function DescriptionAnnulation({ reservation }: { reservation: Reservation }) {
   const { atelier } = reservation;
   return (
     <>
       <strong className="text-content">{atelier.titre}</strong>, {formatJourAtelier(atelier.dateHeure)} (
-      {formatPlageHoraire(atelier.dateHeure, atelier.fin)}).{" "}
-      {quotaSeraRestitue(atelier.dateHeure)
-        ? "L'atelier vous sera recrédité sur votre abonnement."
-        : "L'atelier commence dans moins de 24 h : il restera décompté de votre abonnement."}
+      {formatPlageHoraire(atelier.dateHeure, atelier.fin)}). Confirmez-vous l&apos;annulation ?
     </>
   );
 }

@@ -163,3 +163,21 @@ class TestAbonnement:
         assert langue_incluse(["en", "fr"], "en")
         assert not langue_incluse(["fr"], "en")
         assert langue_incluse([], "zh")  # formule sans langue : toutes les langues
+
+
+class TestStatutDisponibilite:
+    """US57 : statut de disponibilité calculé depuis les réservations confirmées."""
+
+    @pytest.mark.parametrize(
+        ("enregistre", "capacite", "confirmees", "attendu"),
+        [
+            (StatutAtelier.OUVERT, 8, 0, StatutAtelier.OUVERT),
+            (StatutAtelier.OUVERT, 8, 7, StatutAtelier.OUVERT),
+            (StatutAtelier.OUVERT, 8, 8, StatutAtelier.COMPLET),  # resté OUVERT en base : recalculé
+            (StatutAtelier.COMPLET, 10, 9, StatutAtelier.OUVERT),  # capacité augmentée : une place libre
+            (StatutAtelier.ANNULE, 8, 8, StatutAtelier.ANNULE),  # définitif
+            (StatutAtelier.ANNULE, 8, 0, StatutAtelier.ANNULE),
+        ],
+    )
+    def test_statut(self, enregistre, capacite, confirmees, attendu):
+        assert regles_ateliers.statut_disponibilite(enregistre, capacite, confirmees) == attendu

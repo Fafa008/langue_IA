@@ -20,7 +20,7 @@ import AtelierDetailPanel from "./AtelierDetailPanel";
 
 /**
  * Catalogue des ateliers ouverts à venir. Le détail indique, d'après le backend, si l'apprenant peut réserver
- * (abonnement, niveau, quota, créneau…) et permet de confirmer la réservation.
+ * (niveau, créneau, capacité…) et permet de confirmer la réservation.
  */
 export default function CatalogueView() {
   const { filtres, setFiltres } = useCatalogueFiltres();

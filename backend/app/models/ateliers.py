@@ -68,8 +68,10 @@ class Reservation(Base):
     id_reservation: Mapped[int] = mapped_column(primary_key=True)
     id_apprenant: Mapped[int] = mapped_column(ForeignKey("apprenant.id_user", ondelete="CASCADE"), index=True)
     id_atelier: Mapped[int] = mapped_column(ForeignKey("atelier.id_atelier", ondelete="RESTRICT"), index=True)
-    # Abonnement auquel la place est imputée (déterminé par le serveur, jamais fourni par le client)
-    id_abonnement: Mapped[int] = mapped_column(ForeignKey("abonnement.id_abonnement", ondelete="RESTRICT"))
+    # Association optionnelle, en attente de la gestion des abonnements et de la facturation.
+    id_abonnement: Mapped[int | None] = mapped_column(
+        ForeignKey("abonnement.id_abonnement", ondelete="RESTRICT"), nullable=True
+    )
     date_reservation: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     date_annulation: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # D-AT-4 : auteur de l'annulation (l'apprenant lui-même, ou l'administrateur qui annule l'atelier)

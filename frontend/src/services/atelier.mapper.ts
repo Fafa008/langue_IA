@@ -99,7 +99,7 @@ export interface AtelierDetailDto extends AtelierDto {
 
 export interface AnnulationDto {
   reservation: ReservationDto;
-  quota_restitue: boolean;
+  quota_restitue: boolean | null;
 }
 
 export const toAtelierResume = (dto: AtelierResumeDto): AtelierResume => ({
