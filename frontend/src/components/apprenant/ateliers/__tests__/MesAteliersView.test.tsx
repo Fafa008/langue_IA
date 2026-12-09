@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import MesAteliersView from "@/components/apprenant/ateliers/MesAteliersView";
+import { ApiError } from "@/lib/api-client";
 import { reservationsService } from "@/services/reservations.service";
 import { afficher } from "@/test/rendu-avec-query";
 import { dansHeures, detail, reservation } from "@/test/reservations";
@@ -10,7 +11,7 @@ jest.mock("@/services/reservations.service", () => ({
 
 const service = reservationsService as jest.Mocked<typeof reservationsService>;
 
-const PROCHE = reservation(1, dansHeures(10)); // moins de 24 h : quota non restitué
+const PROCHE = reservation(1, dansHeures(10)); // moins de 24 h : trop tard pour annuler (D-AT-6)
 const LOIN = reservation(2, dansHeures(96));
 const PASSEE = reservation(3, dansHeures(-48));
 const ANNULEE = reservation(4, dansHeures(120), {
@@ -43,17 +44,26 @@ describe("Mes ateliers (apprenant)", () => {
     expect(service.mesReservations).toHaveBeenCalledWith({ aVenir: false, limite: 50 });
   });
 
-  it("annulation à moins de 24 h : affiche le résultat de restitution renvoyé par le backend", async () => {
-    service.annuler.mockResolvedValue({ reservation: { ...PROCHE, statut: "ANNULEE" }, quotaRestitue: false });
+  it("à moins de 24 h : pas d'action Annuler, le délai est expliqué (D-AT-6)", async () => {
     afficher(<MesAteliersView />);
-    fireEvent.click(within(await waitFor(() => ligne("Atelier 1"))).getByRole("button", { name: /Annuler/ }));
+    const proche = within(await waitFor(() => ligne("Atelier 1")));
+    expect(proche.getByText("Annulation impossible à moins de 24 h")).toBeInTheDocument();
+    expect(proche.queryByRole("button", { name: /Annuler/ })).not.toBeInTheDocument();
+    expect(within(ligne("Atelier 2")).queryByText("Annulation impossible à moins de 24 h")).not.toBeInTheDocument();
+  });
 
+  it("refus du backend (délai dépassé entre-temps) : le message s'affiche dans la confirmation", async () => {
+    service.annuler.mockRejectedValue(
+      new ApiError(409, "Conflit", "L'annulation n'est plus possible à moins de 24 h du début de l'atelier."),
+    );
+    afficher(<MesAteliersView />);
+    fireEvent.click(within(await waitFor(() => ligne("Atelier 2"))).getByRole("button", { name: /Annuler/ }));
     const dialogue = within(await screen.findByRole("dialog", { name: "Annuler la réservation ?" }));
-    expect(dialogue.getByText(/Confirmez-vous l'annulation/)).toBeInTheDocument();
     fireEvent.click(dialogue.getByRole("button", { name: "Annuler la réservation" }));
 
-    await waitFor(() => expect(service.annuler).toHaveBeenCalledWith(1, expect.anything()));
-    expect(await screen.findByText(/L'atelier reste décompté de votre abonnement/)).toBeInTheDocument();
+    expect(
+      await dialogue.findByText("L'annulation n'est plus possible à moins de 24 h du début de l'atelier."),
+    ).toBeInTheDocument();
   });
 
   it("annulation sans abonnement : n'annonce aucune restitution de quota", async () => {

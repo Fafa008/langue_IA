@@ -318,19 +318,26 @@ class TestAnnulation:
         assert resultat.quota_restitue is True
         assert resultat.reservation.statut == StatutReservation.ANNULEE
         assert self._quota_restant(db, reservation) == 1
-
-    def test_moins_de_24h_ne_restitue_pas(self, db):
-        apprenant, atelier, reservation = self._reserver(db, timedelta(hours=10))
-        resultat = service.annuler_reservation(db, apprenant.id_user, reservation.id_reservation)
-        assert resultat.quota_restitue is False
-        assert self._quota_restant(db, reservation) == 0
         # D-AT-4 : l'apprenant est l'auteur de sa propre annulation
         assert resultat.reservation.annulee_par == apprenant.id_user
+
+    def test_moins_de_24h_refusee(self, db):
+        """D-AT-6 : à moins de 24 h du début, l'annulation est refusée et la réservation reste confirmée."""
+        apprenant, _, reservation = self._reserver(db, timedelta(hours=10))
+        _erreur(
+            Code.DELAI_ANNULATION_DEPASSE,
+            service.annuler_reservation,
+            db,
+            apprenant.id_user,
+            reservation.id_reservation,
+        )
+        db.refresh(reservation)
+        assert (reservation.statut, reservation.date_annulation) == (StatutReservation.CONFIRMEE, None)
 
     def test_apres_le_debut_impossible(self, db):
         apprenant, atelier, reservation = self._reserver(db, timedelta(days=3))
         _erreur(
-            Code.ANNULATION_IMPOSSIBLE,
+            Code.DELAI_ANNULATION_DEPASSE,
             service.annuler_reservation,
             db,
             apprenant.id_user,

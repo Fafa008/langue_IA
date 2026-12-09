@@ -12,8 +12,8 @@ export const STATUT_RESERVATION_LABELS: Record<StatutReservation, string> = {
   EN_ATTENTE: "En attente",
 };
 
-/** Délai au-delà duquel une annulation recrédite l'atelier sur l'abonnement (R11). */
-export const DELAI_RESTITUTION_MS = 24 * 60 * 60 * 1000;
+/** D-AT-6 : une réservation s'annule au plus tard 24 h avant le début de l'atelier (24 h pile comprises). */
+export const DELAI_ANNULATION_MS = 24 * 60 * 60 * 1000;
 
 const debut = (r: Reservation) => Date.parse(r.atelier.dateHeure);
 
@@ -25,12 +25,13 @@ export const estAVenir = (r: Reservation, maintenant = Date.now()): boolean =>
 export const historique = (reservations: Reservation[], maintenant = Date.now()): Reservation[] =>
   reservations.filter((r) => !estAVenir(r, maintenant)).sort((a, b) => debut(b) - debut(a));
 
-/** Seule une réservation confirmée d'un atelier qui n'a pas commencé peut être annulée (AT2). */
-export const peutAnnuler = estAVenir;
+/** Seule une réservation confirmée peut être annulée, au plus tard 24 h avant le début de l'atelier (D-AT-6). */
+export const peutAnnuler = (r: Reservation, maintenant = Date.now()): boolean =>
+  r.statut === "CONFIRMEE" && debut(r) - maintenant >= DELAI_ANNULATION_MS;
 
-/** Vrai si une annulation maintenant recréditerait l'atelier (au moins 24 h avant le début, 24 h pile comprises). */
-export const quotaSeraRestitue = (dateHeure: string, maintenant = Date.now()): boolean =>
-  Date.parse(dateHeure) - maintenant >= DELAI_RESTITUTION_MS;
+/** Réservation à venir qu'il est trop tard pour annuler (moins de 24 h avant le début). */
+export const annulationHorsDelai = (r: Reservation, maintenant = Date.now()): boolean =>
+  estAVenir(r, maintenant) && !peutAnnuler(r, maintenant);
 
 /** Explication d'un refus de réservation, et le lien qui permet d'y remédier quand il existe. */
 export interface RaisonNonReservable {

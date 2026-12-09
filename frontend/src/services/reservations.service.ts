@@ -53,9 +53,10 @@ export const httpReservationsService = {
     return toReservation(await apiRequest<ReservationDto>(ENDPOINTS.ateliers.reserver(idAtelier), { method: "POST" }));
   },
 
+  /** Annulation au plus tard 24 h avant le début (D-AT-6) ; au-delà, refus 409 avec le message du backend. */
   async annuler(idReservation: number): Promise<AnnulationReservation> {
     return toAnnulation(
-      await apiRequest<AnnulationDto>(ENDPOINTS.ateliers.annulerReservation(idReservation), { method: "POST" }),
+      await apiRequest<AnnulationDto>(ENDPOINTS.ateliers.reservation(idReservation), { method: "DELETE" }),
     );
   },
 

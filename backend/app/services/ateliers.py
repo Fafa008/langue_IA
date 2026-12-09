@@ -7,7 +7,7 @@ réservation/annulation et celle de l'apprenant pendant ses réservations. L'ins
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 from typing import Any
 
@@ -39,6 +39,8 @@ from app.services.regles_ateliers import (
 )
 
 CAPACITE_MIN, CAPACITE_MAX = 8, 10
+# D-AT-6 : l'apprenant annule sa réservation au plus tard 24 h avant le début de l'atelier (24 h pile comprises)
+DELAI_ANNULATION = timedelta(hours=24)
 # Champs modifiables d'un atelier qui a déjà des réservations confirmées (la capacité reste modifiable
 # sans descendre sous le nombre de confirmées)
 CHAMPS_LIBRES_AVEC_RESERVATIONS = frozenset({"titre", "description", "salle", "capacite_max"})
@@ -53,6 +55,7 @@ class CodeErreurAtelier(str, Enum):
     CHEVAUCHEMENT_FORMATEUR = "CHEVAUCHEMENT_FORMATEUR"
     ATELIER_AVEC_RESERVATIONS = "ATELIER_AVEC_RESERVATIONS"
     ANNULATION_IMPOSSIBLE = "ANNULATION_IMPOSSIBLE"
+    DELAI_ANNULATION_DEPASSE = "DELAI_ANNULATION_DEPASSE"
     ATELIER_NON_OUVERT = "ATELIER_NON_OUVERT"
     ATELIER_PASSE = "ATELIER_PASSE"
     ABONNEMENT_INACTIF = "ABONNEMENT_INACTIF"
@@ -231,7 +234,10 @@ class ResultatAnnulation:
 def annuler_reservation(
     db: Session, id_apprenant: int, id_reservation: int, instant: datetime | None = None
 ) -> ResultatAnnulation:
-    """Annulation par l'apprenant (AT2), jusqu'au début de l'atelier ; quota restitué à 24 h ou plus (R11)."""
+    """Annulation par l'apprenant (AT2) d'une réservation confirmée, au plus tard 24 h avant le début (D-AT-6).
+
+    La réservation passe ANNULEE avec sa date et son auteur ; la place est libérée aussitôt (statut recalculé).
+    """
     instant = instant or maintenant()
     try:
         id_atelier = db.scalar(
@@ -246,8 +252,10 @@ def annuler_reservation(
         reservation = db.scalar(
             select(Reservation).where(Reservation.id_reservation == id_reservation).with_for_update(of=Reservation)
         )
-        if reservation.statut != StatutReservation.CONFIRMEE or instant >= atelier.date_heure:
+        if reservation.statut != StatutReservation.CONFIRMEE:
             raise ErreurAtelier(CodeErreurAtelier.ANNULATION_IMPOSSIBLE)
+        if instant > atelier.date_heure - DELAI_ANNULATION:
+            raise ErreurAtelier(CodeErreurAtelier.DELAI_ANNULATION_DEPASSE)
         reservation.statut = StatutReservation.ANNULEE
         reservation.date_annulation = instant
         reservation.annulee_par = id_apprenant
