@@ -2,7 +2,9 @@
 
 from datetime import UTC, datetime, timedelta
 
-from app.models import StatutAtelier
+from sqlalchemy import select
+
+from app.models import Permission, Reservation, RoleRBAC, StatutAtelier, StatutReservation, role_permission
 from tests.conftest import creer_utilisateur, entete
 from tests.fabriques_ateliers import creer_apprenant_pret, creer_atelier, creer_formateur
 
@@ -41,6 +43,22 @@ class TestDroits:
         for en_tete in (apprenant, entete_formateur):
             assert client.patch(f"{API}/ateliers/{id_atelier}", json={"titre": "X"}, headers=en_tete).status_code == 403
             assert client.post(f"{API}/ateliers/{id_atelier}/annuler", headers=en_tete).status_code == 403
+
+    def test_formateur_avec_permission_ne_peut_pas_gerer_les_ateliers(self, client, db):
+        formateur = creer_formateur(db)
+        atelier = creer_atelier(db, formateur)
+        id_role = db.scalar(select(RoleRBAC.id_role).where(RoleRBAC.code == "FORMATEUR"))
+        id_permission = db.scalar(select(Permission.id_permission).where(Permission.code == "workshops:manage"))
+        db.execute(role_permission.insert().values(id_role=id_role, id_permission=id_permission))
+        db.commit()
+        headers = entete(formateur)
+
+        assert client.post(f"{API}/ateliers", json=_corps_creation(formateur), headers=headers).status_code == 403
+        assert (
+            client.patch(f"{API}/ateliers/{atelier.id_atelier}", json={"titre": "X"}, headers=headers).status_code
+            == 403
+        )
+        assert client.post(f"{API}/ateliers/{atelier.id_atelier}/annuler", headers=headers).status_code == 403
 
     def test_seul_l_apprenant_reserve(self, client, db, admin_entete):
         atelier = creer_atelier(db, creer_formateur(db))
@@ -92,6 +110,28 @@ class TestDroits:
 
 
 class TestContrat:
+    def test_conflit_formateur_retourne_un_message_explicite(self, client, db, admin_entete):
+        formateur = creer_formateur(db)
+        debut = (datetime.now(UTC) + timedelta(days=5)).replace(microsecond=0)
+        premier = client.post(
+            f"{API}/ateliers",
+            json=_corps_creation(formateur, date_heure=debut.isoformat()),
+            headers=admin_entete,
+        )
+        assert premier.status_code == 201
+
+        conflit = client.post(
+            f"{API}/ateliers",
+            json=_corps_creation(formateur, date_heure=(debut + timedelta(minutes=30)).isoformat()),
+            headers=admin_entete,
+        )
+        assert conflit.status_code == 409
+        assert conflit.json() == {
+            "detail": "Ce formateur anime déjà un atelier sur ce créneau.",
+            "code": "CHEVAUCHEMENT_FORMATEUR",
+        }
+        assert client.get(f"{API}/ateliers", headers=admin_entete).json()["total"] == 1
+
     def test_creation_et_liste(self, client, db, admin_entete):
         formateur = creer_formateur(db)
         cree = client.post(f"{API}/ateliers", json=_corps_creation(formateur), headers=admin_entete).json()
@@ -145,7 +185,7 @@ class TestContrat:
         assert reponse.status_code == 200
         assert (reponse.json()["salle"], reponse.json()["titre"]) == ("Salle 4", "Conversation")
 
-    def test_annulation_par_l_admin(self, client, db, admin_entete):
+    def test_annulation_par_l_admin(self, client, db, admin, admin_entete):
         atelier = creer_atelier(db, creer_formateur(db))
         apprenant = creer_apprenant_pret(db)
         client.post(f"{API}/ateliers/{atelier.id_atelier}/reservations", headers=entete(apprenant))
@@ -153,6 +193,11 @@ class TestContrat:
         assert reponse.status_code == 200
         assert reponse.json()["statut"] == "ANNULE"
         assert client.get(f"{API}/reservations/mes", headers=entete(apprenant)).json() == []
+        # D-AT-4 : trace persistée en base (auteur = l'administrateur connecté, date)
+        reservation = db.scalar(select(Reservation).where(Reservation.id_atelier == atelier.id_atelier))
+        db.refresh(reservation)
+        assert reservation.statut == StatutReservation.ANNULEE
+        assert (reservation.annulee_par, reservation.date_annulation is not None) == (admin.id_user, True)
 
 
 class TestParcoursApprenant:

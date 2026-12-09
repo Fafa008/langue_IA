@@ -36,7 +36,15 @@ from app.services.ateliers import ErreurAtelier
 
 router = APIRouter(tags=["ateliers"])
 
-GestionAteliers = Annotated[Utilisateur, Depends(permission_requise("workshops:manage"))]
+
+def _administrateur_ateliers(
+    utilisateur: Annotated[Utilisateur, Depends(permission_requise("workshops:manage"))],
+) -> Utilisateur:
+    _exiger_role(utilisateur, Role.ADMINISTRATEUR)
+    return utilisateur
+
+
+GestionAteliers = Annotated[Utilisateur, Depends(_administrateur_ateliers)]
 
 _404, _409, _422 = status.HTTP_404_NOT_FOUND, status.HTTP_409_CONFLICT, status.HTTP_422_UNPROCESSABLE_ENTITY
 
@@ -184,8 +192,8 @@ def modifier_atelier(id_atelier: int, donnees: AtelierUpdate, db: DbSession, _ad
 
 
 @router.post("/ateliers/{id_atelier}/annuler", response_model=AtelierOut)
-def annuler_atelier(id_atelier: int, db: DbSession, _admin: GestionAteliers) -> AtelierOut:
-    service.annuler_atelier(db, id_atelier)
+def annuler_atelier(id_atelier: int, db: DbSession, admin: GestionAteliers) -> AtelierOut:
+    service.annuler_atelier(db, id_atelier, id_auteur=admin.id_user)
     return _atelier_out(db, id_atelier)
 
 
