@@ -43,7 +43,7 @@ export default function SyntheseErreursView({ erreurs = ERREURS_SIMULEES }: { er
         </ol>
       </section>
 
-      <section aria-labelledby="titre-bilan-reel" className="space-y-4">
+      <section aria-labelledby="titre-bilan-reel" data-testid="bilan-reel" className="space-y-4">
         <h2 id="titre-bilan-reel" className="text-h3 text-content">Bilan réel des sessions</h2>
         <p className="text-small text-content-secondary">
           Erreurs récurrentes relevées par le professeur IA à la fin des sessions de conversation, pour la langue

@@ -268,11 +268,16 @@ test.describe("Démonstration générale — scénarios 1 à 15", () => {
     await expect(page.getByPlaceholder("Rechercher un apprenant…")).toBeVisible();
   });
 
-  test("12. Formateur : synthèse des erreurs simulée et bilan réel annoncé", async ({ page }) => {
+  test("12. Formateur : synthèse des erreurs simulée et bilan réel des sessions", async ({ page }) => {
     await loginAs(page, FORMATEUR);
+    await page.route("**/api/v1/formateurs/bilans", async (route: Route) => {
+      if (await handlePreflight(route)) return;
+      await json(route, 200, []);
+    });
     await aller(page, "/espace/formateur/synthese-erreurs");
     await expect(page.getByTestId("synthese-simulee")).toHaveText("Synthèse simulée");
-    await expect(page.getByTestId("bilan-reel")).toContainText("Bientôt");
+    await expect(page.getByTestId("bilan-reel")).toContainText("Bilan réel des sessions");
+    await expect(page.getByText("Aucun bilan de session pour le moment.")).toBeVisible();
   });
 
   test("13. Administrateur : tableau de bord alimenté par l'API", async ({ page }) => {
