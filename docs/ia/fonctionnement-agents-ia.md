@@ -29,7 +29,7 @@ frontend/  →  backend/  →  ia-service/  →  LLM (Groq / Gemini / factice)
 
 Les **quatre** chaînes sont maintenant câblées : diagnostic, correction, recommandation et chatbot. Le navigateur ne parle qu'au backend : les quatre routes IA sont internes et protégées par `X-IA-Token` (`ia-service/app/core/securite.py`).
 
-Deux limites restent à garder en tête : en `npm run dev`, `NEXT_PUBLIC_API_MOCK=true` désactive tous les appels réels, et le seed de démonstration ne permet pas d'atteindre la phase active de la correction (§11).
+Deux limites restent à garder en tête : en `npm run dev`, `NEXT_PUBLIC_API_MOCK=true` désactive tous les appels réels, et la phase active de la correction n'est atteignable en démo réelle que via le compte actif semé à la leçon 50 (§11).
 
 ---
 
@@ -169,7 +169,7 @@ But : un feedback adapté à la phase du parcours, sans inventer d'extrait ni re
 7. Le backend refait son contrôle (`verifier_feedback`) puis persiste score, réponse, `feedback_ia`, date et progression. Réponse publique : `REUSSI`/`A_REVOIR`, `mode_correction="IA"`, erreurs, conseil, phase, leçon, `reformulation`.
 8. Échec IA → 504 (timeout), 503 (indisponible) ou 502 (réponse invalide), aucun feedback enregistré.
 9. **Les routes GET du parcours existent** (`routes/parcours.py:76-115`) : contrairement à l'ancienne analyse, l'écran de retour est atteignable en API réelle dès que l'apprenant a un parcours avec exercices. Un 404 signifie « aucun parcours en cours », pas une route manquante.
-10. La « Version corrigée » (`RetourCorrection.tsx:79-87`) exige la phase active, donc la leçon 50. Le seed ne va pas au-delà de la leçon 7 (§11) : avec l'API réelle de démo, cette version n'est pas affichable. Seul le mock « actif » (leçon 56) la montre.
+10. La « Version corrigée » (`RetourCorrection.tsx:79-87`) exige la phase active, donc la leçon 50. Le seed crée un compte de démonstration actif à la leçon 50 (`apprenant.actif@digitheque.mg`, US155, §11) : avec l'API réelle de démo, cette version est affichable avec ce compte ; le mock « actif » (leçon 56) la montre aussi.
 
 ---
 
@@ -240,9 +240,9 @@ Limites constatées dans la configuration de démonstration :
 
 1. **Mode mock en local** : `frontend/.env.development` pose `NEXT_PUBLIC_API_MOCK=true`, donc `PARCOURS_MOCK=true` (`src/lib/env.ts`) : aucun `fetch`, y compris pour le chat. Docker et la CI forcent `false`.
 2. **Parcours requis** : sans diagnostic terminé, `GET /parcours/en-cours` répond 404 (« Passez le test de positionnement ») et le chat répond 404 (`PARCOURS_INCONNU`).
-3. **Seed limité** : `backend/app/seed_parcours.py:67-252` fournit 7 leçons × 3 exercices = 21 exercices dans la table `exercice`, uniquement en **anglais A1**. Les lignes `parcours_exercice` sont créées à la génération du parcours (`services/parcours.py`), au plus 8 par leçon. Seuls les parcours anglais A1 reçoivent 3 exercices ; les autres niveaux n'en reçoivent aucun.
-4. **« Version corrigée » hors d'atteinte en réel** : phase active à partir de la leçon 50 (`phase_parcours.py:17`), alors que le seed s'arrête à la leçon 7 et que la leçon de départ calculée plafonne à 36. Le mock actif est nécessaire pour cette démonstration.
-5. **Progression plafonnée** : aucun exercice semé pour la leçon 8 (`progression_lecon.py:61-65`).
+3. **Seed limité** : `backend/app/seed_parcours.py` fournit les leçons 1 à 7, 12 et 50 × 3 exercices = 27 exercices dans la table `exercice`, uniquement en **anglais A1**. Les lignes `parcours_exercice` sont créées à la génération du parcours (`services/parcours.py`), au plus 8 par leçon, ou par le seed des phases (`app/seed_phase_demo.py`) pour les parcours déjà avancés des comptes de démonstration. Seuls les parcours anglais A1 reçoivent 3 exercices ; les autres niveaux n'en reçoivent aucun.
+4. **« Version corrigée » atteignable avec le compte actif semé** : la génération plafonne à la leçon 36, mais le seed crée un parcours à la leçon 50 pour `apprenant.actif@digitheque.mg` (US155) et un parcours à la leçon 12 (passive) pour `apprenant@digitheque.mg` ; le mock « actif » (leçon 56) reste l'autre voie de démonstration.
+5. **Progression plafonnée** : aucun exercice semé pour les leçons 8 à 11 et 13 à 49 (`progression_lecon.py:61-65`) : valider la leçon 7, 12 ou 50 fait avancer la leçon atteinte, sans exercices à la suivante.
 6. **Routes encore absentes** : reprise et abandon du diagnostic (`GET /diagnostic/tentatives/en-cours`, `POST /.../abandonner`) ; voir `docs/demo-general-etat.md:26`.
 7. **Écrans simulés** : progression complémentaire, apprenants et synthèse d'erreurs formateur portent un badge ; le suivi formateur réel est bloqué par le backend (`demo-general-etat.md:46-47`).
 

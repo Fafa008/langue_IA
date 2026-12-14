@@ -1,4 +1,9 @@
-"""Contenu de démonstration du parcours : leçons 1 à 7 (anglais, A1), chargées par `app.seed` si SEED_DEMO=true.
+"""Contenu de démonstration du parcours : leçons 1 à 7, 12 et 50 (anglais, A1).
+
+Chargées par `app.seed` si SEED_DEMO=true.
+
+Les leçons 12 (phase passive) et 50 (phase active) servent aux comptes de démonstration US155
+(`app/seed_phase_demo.py`) : elles rendent les deux phases atteignables dès le seed.
 
 Chaque leçon compte trois exercices. Leur rang fixe la pondération du score de leçon (docs/api/contrat-frontend.md,
 « Avancement de la leçon ») : rang 1 compréhension QCM (30), rang 2 grammaire QCM (30), rang 3 rédaction (40). La
@@ -247,6 +252,63 @@ EXERCICES_DEMO_PAR_LECON: dict[int, tuple[ExerciceDemo, ...]] = {
             "Parler de ses loisirs",
             "Écrivez un paragraphe sur un loisir que vous aimez et pourquoi.",
             "Write about one hobby you enjoy and why.",
+        ),
+    ),
+    # US155 : leçon 12, phase passive — ma routine (la suite des leçons 1 à 7).
+    12: (
+        _qcm(
+            TypeExercice.COMPREHENSION,
+            1,
+            "L'heure d'arrivée",
+            "« Mina arrives at the language centre at nine o'clock. » When does Mina arrive?",
+            ["at nine o'clock", "at noon", "at seven o'clock"],
+            "at nine o'clock",
+            "« At nine o'clock » : Mina arrive à neuf heures.",
+            consigne="Lisez la phrase et choisissez la bonne réponse.",
+        ),
+        _qcm(
+            TypeExercice.GRAMMAIRE,
+            2,
+            "La troisième personne (2)",
+            "She ___ English on Tuesdays.",
+            ["study", "studies", "studying"],
+            "studies",
+            "Avec « she », la forme du présent à la troisième personne prend « -ies » : « studies ».",
+        ),
+        _redaction(
+            3,
+            "Votre matinée",
+            "Écrivez trois phrases sur votre matinée : l'heure du réveil, le petit-déjeuner et le départ.",
+            "What do you usually do in the morning?",
+        ),
+    ),
+    # US155 : leçon 50, première leçon de la phase active — passé et projets.
+    50: (
+        _qcm(
+            TypeExercice.COMPREHENSION,
+            1,
+            "Le marché d'abord",
+            "« Last Saturday, we went to the market first and bought some fruit. » Where did we go first?",
+            ["to the market", "to the museum", "to the beach"],
+            "to the market",
+            "« Went to the market first » : le marché était la première étape.",
+            consigne="Lisez la phrase et choisissez la bonne réponse.",
+        ),
+        _qcm(
+            TypeExercice.GRAMMAIRE,
+            2,
+            "Le passé de acheter",
+            "Yesterday, I ___ a new notebook before the walk.",
+            ["buy", "bought", "buyed"],
+            "bought",
+            "« Buy » est irrégulier : son passé est « bought ».",
+        ),
+        _redaction(
+            3,
+            "Votre dernier week-end",
+            "Écrivez au moins quatre phrases sur votre dernier week-end (où, avec qui, quoi).",
+            "What did you do last weekend?",
+            mots_minimum=20,
         ),
     ),
 }
