@@ -14,7 +14,7 @@ from app.rag.vide import RecuperateurVide
 from tests.donnees_corpus import corpus_synthetique, ecrire
 
 
-def test_configuration_par_defaut_desactivee() -> None:
+def test_configuration_par_defaut_desactivee(env_propre: pytest.MonkeyPatch) -> None:
     configuration = ConfigRAG()
 
     assert configuration.corpus_actif is False
@@ -40,6 +40,15 @@ def test_configuration_lue_dans_l_environnement(monkeypatch: pytest.MonkeyPatch,
     assert configuration.corpus_chemin == tmp_path
     assert configuration.verifier_empreinte is False
     assert configuration.dossier == tmp_path
+
+
+def test_parametre_explicite_prime_sur_l_environnement(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Un paramètre passé à ConfigRAG prime sur la variable d'environnement (régression AliasChoices)."""
+    monkeypatch.setenv("RAG_CORPUS_VERIFIER_EMPREINTE", "true")
+    assert ConfigRAG(verifier_empreinte=False).verifier_empreinte is False
+
+    monkeypatch.setenv("RAG_CORPUS_VERIFIER_EMPREINTE", "false")
+    assert ConfigRAG(verifier_empreinte=True).verifier_empreinte is True
 
 
 def test_chemin_vide_vaut_non_renseigne(monkeypatch: pytest.MonkeyPatch) -> None:
