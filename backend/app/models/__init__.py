@@ -1,6 +1,7 @@
 """Tous les modèles, importés ici pour qu'Alembic et SQLAlchemy connaissent chaque table."""
 
 from app.models.ateliers import Atelier, Presence, Reservation
+from app.models.bilan import BilanSession
 from app.models.chatbot import (
     ErreurRecurrenteChatbot,
     JournalChatbot,
@@ -41,6 +42,7 @@ __all__ = [
     "Administrateur",
     "Apprenant",
     "Atelier",
+    "BilanSession",
     "Certification",
     "Formateur",
     "Formule",

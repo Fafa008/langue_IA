@@ -26,6 +26,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.llm.base import MessageLLM
 from app.prompts.variables import VariablesEvaluationDiagnostic, VariablesEvaluationPositionnement
+from app.schemas.bilan import ErreurRecurrente, ResultatBilan
 from app.schemas.chatbot import (
     CORRECTIONS_CHATBOT_MAX,
     EXPLICATION_CORRECTION_MAX,
@@ -55,6 +56,7 @@ from app.schemas.regles import niveaux_du_referentiel
 BALISE_OUVRANTE = "<donnees_diagnostic_non_fiables>"
 BALISE_FERMANTE = "</donnees_diagnostic_non_fiables>"
 BALISE_CORRECTION = "donnees_correction_non_fiables"
+BALISE_BILAN = "donnees_bilan_non_fiables"
 BALISE_RECOMMANDATION = "donnees_recommandation_non_fiables"
 BALISE_CONVERSATION = "donnees_conversation_non_fiables"
 
@@ -286,6 +288,37 @@ def resultat_correction_demonstration(messages: Sequence[MessageLLM]) -> Resulta
     )
 
 
+def resultat_bilan_demonstration(messages: Sequence[MessageLLM]) -> ResultatBilan | None:
+    """Bilan de démonstration d'une session, ou ``None`` s'il ne s'agit pas d'un bilan (US158).
+
+    La démonstration ne prétend pas analyser la langue : elle reprend un message de l'apprenant et le signale
+    comme « à revoir », pour que le parcours reste utilisable sans fournisseur LLM réel.
+    """
+    donnees = _donnees_diagnostic(messages, f"<{BALISE_BILAN}>", f"</{BALISE_BILAN}>")
+    if donnees is None:
+        return None
+
+    apprenant = [tour for tour in donnees.get("historique", []) if tour.get("role") == "apprenant"]
+    if not apprenant:
+        return ResultatBilan(erreurs=[])
+    extrait = " ".join(str(apprenant[-1].get("contenu", "")).split())[:300]
+    if not extrait:
+        return ResultatBilan(erreurs=[])
+    return ResultatBilan(
+        erreurs=[
+            ErreurRecurrente(
+                titre="Formulation à revoir (démonstration)",
+                domaine="Expression",
+                exemple=extrait,
+                conseil=(
+                    "Relisez ce message à voix haute et reformulez-le à l'aide du professeur. "
+                    "Bilan de démonstration : aucune analyse de langue n'a été effectuée."
+                ),
+            )
+        ]
+    )
+
+
 # Le fournisseur factice n'a pas de modèle : il annonce son origine dans la langue du parcours (US73). La
 # traduction et l'explication restent en français, conformément au contrat 1.2.0.
 CHATBOT_DEMONSTRATION_PAR_LANGUE = {
@@ -433,13 +466,15 @@ def resultat_chatbot_demonstration(messages: Sequence[MessageLLM]) -> ResultatCh
 
 
 def repondre_demonstration(messages: Sequence[MessageLLM], schema: type[BaseModel]) -> BaseModel | None:
-    """Répondeur du faux client : diagnostic, correction, recommandation et chat ont une démonstration."""
+    """Répondeur du faux client : diagnostic, correction, bilan, recommandation et chat ont une démonstration."""
     if schema is ResultatDiagnostic:
         return resultat_diagnostic_demonstration(messages)
     if schema is ResultatDiagnosticPositionnement:
         return resultat_positionnement_demonstration(messages)
     if schema is ResultatCorrection:
         return resultat_correction_demonstration(messages)
+    if schema is ResultatBilan:
+        return resultat_bilan_demonstration(messages)
     if schema is ResultatRecommandation:
         return resultat_recommandation_demonstration(messages)
     if schema is ResultatChatbot:

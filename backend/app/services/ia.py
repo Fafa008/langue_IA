@@ -13,6 +13,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.core.config import get_settings
 from app.schemas.ia import (
+    ReponseBilanIA,
     ReponseChatbotIA,
     ReponseClotureIA,
     ReponseCorrectionChatbotIA,
@@ -22,6 +23,7 @@ from app.schemas.ia import (
     ReponsePositionnementIA,
     ReponseRecommandationIA,
     ReponseTraductionChatbotIA,
+    RequeteBilanIA,
     RequeteChatbotIA,
     RequeteClotureIA,
     RequeteCorrectionChatbotIA,
@@ -37,6 +39,7 @@ logger = logging.getLogger(__name__)
 
 CHEMIN_EVALUATION = "/diagnostic/evaluer"
 CHEMIN_CORRECTION = "/correction/reponse-libre"
+CHEMIN_BILAN = "/bilan/session"
 CHEMIN_CHATBOT = "/chatbot/message"
 CHEMIN_CORRECTION_CHATBOT = "/chatbot/correction"
 CHEMIN_TRADUCTION_CHATBOT = "/chatbot/traduction"
@@ -120,6 +123,15 @@ def corriger_reponse_libre(
 ) -> ReponseCorrectionIA:
     """Appeler l'agent de correction (US157) et retourner son feedback v2 validé."""
     return _poster(CHEMIN_CORRECTION, requete, ReponseCorrectionIA, transport)
+
+
+def analyser_bilan_session(
+    requete: RequeteBilanIA,
+    *,
+    transport: httpx.BaseTransport | None = None,
+) -> ReponseBilanIA:
+    """Appeler l'agent de bilan (US158) et retourner ses erreurs récurrentes validées."""
+    return _poster(CHEMIN_BILAN, requete, ReponseBilanIA, transport)
 
 
 def envoyer_message_chatbot(

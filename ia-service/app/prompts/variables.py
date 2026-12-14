@@ -215,6 +215,13 @@ class VariablesConversationChatbot(ModeleStrict):
     message: str = Field(min_length=1, max_length=MESSAGE_CHATBOT_MAX)
 
 
+class VariablesBilanSession(ModeleStrict):
+    """Variables du prompt du bilan de fin de session (US158) : contexte et historique récent."""
+
+    contexte_apprenant: ContexteApprenant
+    historique: list[MessageHistorique] = Field(min_length=1, max_length=HISTORIQUE_CHATBOT_MAX)
+
+
 class VariablesConversationChatbotV2(ModeleStrict):
     """Variables du prompt 1.3.0 : descripteur CECRL, niveau effectif et phase Assimil."""
 

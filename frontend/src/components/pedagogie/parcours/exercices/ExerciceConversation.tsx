@@ -2,6 +2,7 @@
 
 import { Bot, Send, Sparkles, UserRound, Volume2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useBilanSession } from "@/hooks/useBilan";
 import {
   useChatbot,
   useCorrigerChatbot,
@@ -44,6 +45,7 @@ export type MessageEnChat = MessageChatbot & {
 export default function ExerciceConversation({
   contenu,
   langue,
+  idParcours,
   enCours,
   verrouille,
   onSoumettre,
@@ -55,6 +57,8 @@ export default function ExerciceConversation({
 }: {
   contenu: Extract<ContenuExercice, { format: "conversation" }>;
   langue: string;
+  /** Parcours d'où vient la session ; absent pour la démonstration de chat hors parcours. */
+  idParcours?: number;
   enCours: boolean;
   verrouille: boolean;
   onSoumettre: (reponse: ReponseExercice) => void;
@@ -71,6 +75,7 @@ export default function ExerciceConversation({
   const [quotaRestant, setQuotaRestant] = useState<number | null>(null);
   const [exerciceCible, setExerciceCible] = useState<ExerciceCibleChatbot | null>(null);
   const chatbot = useChatbot();
+  const bilan = useBilanSession(idParcours ?? 0);
   const correction = useCorrigerChatbot();
   const traduction = useTraduireChatbot();
   const exercice = useExerciceChatbot();
@@ -256,7 +261,11 @@ export default function ExerciceConversation({
         {!lectureSeule && !verrouille && (
           <button
             type="button"
-            onClick={() => onSoumettre({ format: "conversation", messages: messages.map(({ role, contenu }) => ({ role, contenu })) })}
+            onClick={() => {
+              // Fin de session : le bilan est demandé en parallèle de l'évaluation, sans la bloquer.
+              if (idParcours !== undefined) bilan.mutate(messages);
+              onSoumettre({ format: "conversation", messages: messages.map(({ role, contenu }) => ({ role, contenu })) });
+            }}
             disabled={echanges === 0 || enCours || chatbot.isPending || correction.isPending || traduction.isPending}
             className="btn-primary mt-4 w-full px-5 py-3 disabled:opacity-50 sm:w-auto"
           >

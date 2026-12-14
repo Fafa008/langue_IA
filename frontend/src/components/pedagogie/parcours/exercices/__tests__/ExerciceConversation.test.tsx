@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import ExerciceConversation from "@/components/pedagogie/parcours/exercices/ExerciceConversation";
+import { mockBilanService } from "@/services/bilan.service";
 import { mockParcoursPersonnaliseService } from "@/services/parcours-personnalise.service";
 import { mockFetch } from "@/test/fetch-mock";
 import { afficher } from "@/test/rendu-avec-query";
@@ -68,15 +69,24 @@ function installerSyntheseVocale() {
   return { parler };
 }
 
-function rendre(modeVocalParTours = false) {
+type OptionsRendu = { onSoumettre?: () => void; modeVocalParTours?: boolean };
+
+function rendre(options: OptionsRendu | boolean | (() => void) = {}) {
+  const opts: OptionsRendu =
+    typeof options === "boolean"
+      ? { modeVocalParTours: options }
+      : typeof options === "function"
+        ? { onSoumettre: options }
+        : options;
   return afficher(
     <ExerciceConversation
       contenu={contenu}
       langue="fr"
+      idParcours={3}
       enCours={false}
       verrouille={false}
-      modeVocalParTours={modeVocalParTours}
-      onSoumettre={jest.fn()}
+      modeVocalParTours={opts.modeVocalParTours}
+      onSoumettre={opts.onSoumettre ?? jest.fn()}
     />,
   );
 }
@@ -145,6 +155,20 @@ describe("US72/US74-FE — chat avec le tuteur IA", () => {
     fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
     await waitFor(() => expect(chatbot).toHaveBeenCalled());
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("demande le bilan de fin de session en terminant la conversation (US158)", async () => {
+    const onSoumettre = jest.fn();
+    const creerBilan = jest.spyOn(mockBilanService, "creer");
+    rendre(onSoumettre);
+    fireEvent.change(screen.getByPlaceholderText(/Écrivez ou dictez/), { target: { value: "Bonjour" } });
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer" }));
+    await waitFor(() => expect(screen.getByText(/1\/3 échanges/)).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole("button", { name: "Terminer et évaluer la conversation" }));
+
+    await waitFor(() => expect(creerBilan).toHaveBeenCalledWith(3, expect.any(Array)));
+    expect(onSoumettre).toHaveBeenCalledWith({ format: "conversation", messages: expect.any(Array) });
   });
 
   it("affiche une icône micro compacte et envoie la transcription avant de lire la réponse", async () => {

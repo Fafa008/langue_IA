@@ -45,6 +45,8 @@ export const ENDPOINTS = {
     lecon: (idParcours: number, numeroLecon: number) => `${API}/parcours/${idParcours}/lecons/${numeroLecon}`,
     reponse: (idParcours: number, idParcoursExercice: number) =>
       `${API}/parcours/${idParcours}/exercices/${idParcoursExercice}/reponse`,
+    /** Bilan de fin de session de l'apprenant (US158). */
+    bilan: (idParcours: number) => `${API}/parcours/${idParcours}/bilan`,
     /** Recommandations pédagogiques (REC-03) : appel explicite, idempotent, jamais d'erreur visible. */
     recommandations: (idParcours: number) => `${API}/parcours/${idParcours}/recommandations`,
   },
@@ -59,6 +61,8 @@ export const ENDPOINTS = {
   },
   formateurs: `${API}/formateurs`,
   formateur: (idUser: number) => `${API}/formateurs/${idUser}`,
+  /** Bilans de fin de session de la langue enseignée par le formateur connecté (US158). */
+  formateursBilans: `${API}/formateurs/bilans`,
   /**
    * Ateliers et réservations (backend/app/api/routes/ateliers.py). Toutes branchées : administration (liste,
    * création, modification, annulation, inscrits), apprenant (catalogue, réservation, annulation, mes réservations)

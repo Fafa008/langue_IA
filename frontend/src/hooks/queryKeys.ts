@@ -28,6 +28,8 @@ export const queryKeys = {
   leconParcours: (idParcours: number, numeroLecon: number) => ["parcours", idParcours, "lecon", numeroLecon] as const,
   /** Préfixe commun : tout le parcours est relu après une réponse (statuts, leçon atteinte, phase). */
   parcoursTout: ["parcours"] as const,
+  /** Bilans de fin de session des langues du formateur connecté (US158). */
+  bilansFormateur: ["bilans-formateur"] as const,
   statistiquesAdmin: ["statistiques-admin"] as const,
   /** Contenus pédagogiques du formateur (USPxx) : préfixe commun, relu en entier après chaque modification. */
   contenusTout: ["contenus"] as const,

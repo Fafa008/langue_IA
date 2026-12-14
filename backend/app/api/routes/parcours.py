@@ -1,4 +1,5 @@
-"""Routes du parcours personnalisé (rôle APPRENANT) : lecture du parcours et correction (US41 à US44).
+"""Routes du parcours personnalisé (rôle APPRENANT) : lecture du parcours, correction (US41 à US44, US157-BE) et
+bilan de fin de session (US158-BE).
 
 Lecture : ``GET /parcours/en-cours``, ``GET /parcours/{id}/exercices``, ``GET /parcours/{id}/lecons/{n}``
 (logique dans ``services/lecture_parcours.py``). Correction : ``POST .../reponse``, réponses courtes sans IA
@@ -12,6 +13,7 @@ from fastapi import APIRouter, HTTPException, Path, status
 
 from app.api.deps import DbSession, UtilisateurConnecte
 from app.models import Role, Utilisateur
+from app.schemas.bilan import BilanSessionCreate, BilanSessionOut
 from app.schemas.parcours import (
     CorrectionExerciceOut,
     ExerciceParcoursOut,
@@ -20,6 +22,7 @@ from app.schemas.parcours import (
     RecommandationParcoursOut,
     ReponseExerciceIn,
 )
+from app.services.bilan_session import CodeErreurBilan, ErreurBilan, creer_bilan_session
 from app.services.correction_exercice import CodeErreurCorrection, ErreurCorrection, corriger_exercice
 from app.services.lecture_parcours import (
     LeconNonAtteinte,
@@ -66,6 +69,47 @@ _ERREURS_HTTP = {
         "La correction n'a pas pu être obtenue. Réessayez dans un instant.",
     ),
 }
+
+
+_ERREURS_BILAN_HTTP = {
+    CodeErreurBilan.PARCOURS_INCONNU: (status.HTTP_404_NOT_FOUND, "Parcours introuvable."),
+    CodeErreurBilan.IA_NON_DISPONIBLE_POUR_LANGUE: (
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        "Le professeur IA ne prépare pas encore le bilan pour cette langue ou ce niveau.",
+    ),
+    CodeErreurBilan.IA_TIMEOUT: (
+        status.HTTP_504_GATEWAY_TIMEOUT,
+        "Le bilan de votre session prend plus de temps que prévu. Réessayez dans un instant.",
+    ),
+    CodeErreurBilan.IA_INDISPONIBLE: (
+        status.HTTP_503_SERVICE_UNAVAILABLE,
+        "Le professeur IA est momentanément indisponible. Réessayez dans un instant.",
+    ),
+    CodeErreurBilan.IA_REPONSE_INVALIDE: (
+        status.HTTP_502_BAD_GATEWAY,
+        "Le bilan n'a pas pu être obtenu. Réessayez dans un instant.",
+    ),
+}
+
+
+@router.post("/{id_parcours}/bilan", response_model=BilanSessionOut, status_code=status.HTTP_201_CREATED)
+def creer_bilan(
+    id_parcours: Annotated[int, Path(gt=0)],
+    corps: BilanSessionCreate,
+    db: DbSession,
+    utilisateur: UtilisateurConnecte,
+) -> BilanSessionOut:
+    """Synthétiser puis enregistrer le bilan de fin de session d'un parcours de l'apprenant."""
+    if utilisateur.role != Role.APPRENANT:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Seul un apprenant peut clôturer une session de son parcours.")
+    id_user = utilisateur.id_user
+    # Libérer la connexion PostgreSQL avant l'appel HTTP : le service IA peut prendre plusieurs dizaines de secondes.
+    db.close()
+    try:
+        return creer_bilan_session(id_user, id_parcours, corps)
+    except ErreurBilan as erreur:
+        statut_http, message = _ERREURS_BILAN_HTTP[erreur.code]
+        raise HTTPException(statut_http, message) from None
 
 
 def _exiger_apprenant(utilisateur: Utilisateur) -> None:
