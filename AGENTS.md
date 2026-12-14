@@ -44,4 +44,5 @@ Monorepo Docker : racine = configuration Compose, Makefile, docs et `contrats/` 
 
 ## Process
 
+- **Validation avant tout push (règle du mainteneur)** : ne jamais `git push` (ni merge, ni création de PR, ni suppression de branche distante) sans que l'utilisateur ait pu valider le travail. Avant tout push : présenter le diff ou un résumé fidèle des changements et le résultat des tests, puis attendre son accord explicite (« push », « ok push »…). Vaut pour tous les remotes (`origin` = HasinaManjaka/langue_IA, `upstream` = Fafa008/langue_IA). À défaut d'accord explicite, s'arrêter après le commit local (ou laisser les changements non commités) et indiquer clairement que rien n'a été poussé. Commits locaux, tests et vérifications restent libres.
 - Voir `CONTRIBUTING.md` : base de PR `develop`, titre `[US-XX] ...`, commits `type(scope): ...`, 1 reviewer (2 pour l'IA), CI verte avant merge. Release : un tag `vX.Y.Z` publie les images sur GHCR ; le déploiement serveur n'est pas automatisé.
