@@ -8,6 +8,7 @@ from app.models.chatbot import (
     ProfilMemoireChatbot,
     QuotaChatbot,
     SessionMemoireChatbot,
+    SyntheseErreursApprenant,
 )
 from app.models.diagnostic import Reponse, TestDiagnostic
 from app.models.enums import (
@@ -57,6 +58,7 @@ __all__ = [
     "ProfilMemoireChatbot",
     "QuotaChatbot",
     "SessionMemoireChatbot",
+    "SyntheseErreursApprenant",
     "Question",
     "Reponse",
     "Presence",
