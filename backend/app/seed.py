@@ -10,7 +10,10 @@
   (`app/seed_facturation.py`), de façon idempotente.
 - Banque de démonstration du diagnostic (5 langues, 20 questions chacune), seulement si
   SEED_DEMO=true (`app/seed_diagnostic.py`).
-- Exercices de la leçon 1 du parcours (anglais, A1), seulement si SEED_DEMO=true (app/seed_parcours.py).
+- Exercices de démonstration du parcours (leçons 1 à 7, 12 et 50 ; anglais, A1), seulement si
+  SEED_DEMO=true (app/seed_parcours.py), et parcours déjà avancés des deux phases US155 : leçon 12
+  (passive) pour l'apprenant de démonstration, leçon 50 (active) pour `apprenant.actif@digitheque.mg`
+  (app/seed_phase_demo.py).
 - 6 ateliers à venir (anglais et français, B1 et B2), un second formateur qui en anime la moitié et un
   diagnostic terminé (anglais, B2) pour que l'apprenant de démonstration puisse réserver, seulement si
   SEED_DEMO=true (app/seed_ateliers.py).
@@ -50,6 +53,7 @@ from app.seed_ateliers import charger_ateliers_demo, charger_niveau_apprenant_de
 from app.seed_diagnostic import charger_questions_demo
 from app.seed_facturation import charger_facturation_demo
 from app.seed_parcours import charger_parcours_demo
+from app.seed_phase_demo import charger_comptes_phase_demo
 
 logger = logging.getLogger(__name__)
 
@@ -220,7 +224,7 @@ def main() -> None:
             creees = charger_questions_demo(db)
             logger.info("Questions de diagnostic de démonstration : %d ajoutée(s).", creees)
             exercices = charger_parcours_demo(db)
-            logger.info("Exercices de démonstration du parcours (leçon 1) : %d ajouté(s).", exercices)
+            logger.info("Exercices de démonstration du parcours : %d ajouté(s).", exercices)
             factures = charger_facturation_demo(db)
             logger.info("Facturation de démonstration : %d facture(s) payée(s) ajoutée(s).", factures)
             charger_second_formateur(db, MOT_DE_PASSE_DEMO)
@@ -228,6 +232,11 @@ def main() -> None:
             logger.info("Ateliers de démonstration : %d ajouté(s).", ateliers)
             if charger_niveau_apprenant_demo(db):
                 logger.info("Apprenant de démonstration : niveau B2 en anglais enregistré (diagnostic terminé).")
+            parcours_phases = charger_comptes_phase_demo(db, MOT_DE_PASSE_DEMO)
+            logger.info(
+                "Comptes de démonstration des phases (US155) : %d parcours créé(s) (leçons 12 passive et 50 active).",
+                parcours_phases,
+            )
 
 
 if __name__ == "__main__":
