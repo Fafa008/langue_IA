@@ -128,12 +128,22 @@ export interface AnnulationReservation {
   quotaRestitue: boolean | null;
 }
 
-/** Critères du catalogue : ateliers ouverts à venir, filtrés par langue et par niveau requis. */
+/** Critères du catalogue : ateliers à venir, filtrés par langue, par niveau requis et par date. */
 export interface CatalogueFiltres {
   codeLangue: string | null;
   codeNiveau: string | null;
+  /** Premier jour affiché (« 2026-12-14 », heure du centre) ; null : dès maintenant. */
+  aPartirDu: string | null;
   page: number;
   taille: number;
+}
+
+/** Critères du calendrier : toutes les séances à venir entre deux jours du centre, le dernier compris. */
+export interface CalendrierFiltres {
+  codeLangue: string | null;
+  codeNiveau: string | null;
+  premierJour: string;
+  dernierJour: string;
 }
 
 /* Côté formateur : ses ateliers, à venir et passés (le backend les renvoie tous, sans pagination). */

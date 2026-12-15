@@ -54,10 +54,16 @@ export default function MesAteliersView() {
             <p className="mt-1 text-base text-content-secondary">Les ateliers que vous avez réservés et leur statut.</p>
           </div>
         </div>
-        <Link href={ROUTES.apprenant.reserverAtelier} className="btn-primary whitespace-nowrap">
-          <Plus size={18} aria-hidden />
-          Réserver un atelier
-        </Link>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Link href={`${ROUTES.apprenant.reserverAtelier}?vue=mois`} className="btn-secondary whitespace-nowrap">
+            <CalendarDays size={18} aria-hidden />
+            Voir le calendrier
+          </Link>
+          <Link href={ROUTES.apprenant.reserverAtelier} className="btn-primary whitespace-nowrap">
+            <Plus size={18} aria-hidden />
+            Réserver un atelier
+          </Link>
+        </div>
       </div>
 
       <p className="flex items-start gap-2 rounded-btn border border-border bg-surface px-4 py-3 text-content-secondary">

@@ -1,5 +1,5 @@
 import type { FiltresContenus, TypeEntite } from "@/lib/contenus/types";
-import type { AteliersFiltres, CatalogueFiltres } from "@/types/atelier";
+import type { AteliersFiltres, CalendrierFiltres, CatalogueFiltres } from "@/types/atelier";
 import type { FormateursFiltres } from "@/types/formateur";
 import type { LanguesFiltres } from "@/types/langue";
 import type { PeriodeInscriptions } from "@/types/tableau-de-bord";
@@ -44,6 +44,7 @@ export const queryKeys = {
   inscritsAtelier: (idAtelier: number) => ["ateliers", idAtelier, "inscrits"] as const,
   /** Côté apprenant : sous le préfixe « ateliers », pour que les places soient relues après une réservation. */
   catalogueAteliers: (filtres: CatalogueFiltres) => ["ateliers", "catalogue", filtres] as const,
+  calendrierAteliers: (filtres: CalendrierFiltres) => ["ateliers", "calendrier", filtres] as const,
   detailAtelier: (idAtelier: number) => ["ateliers", idAtelier, "detail"] as const,
   /** Ateliers du formateur connecté (sous le préfixe « ateliers »). */
   ateliersFormateur: ["ateliers", "formateur"] as const,

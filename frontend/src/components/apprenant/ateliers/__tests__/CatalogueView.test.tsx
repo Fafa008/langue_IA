@@ -14,7 +14,7 @@ jest.mock("next/navigation", () => ({
 }));
 
 jest.mock("@/services/reservations.service", () => ({
-  reservationsService: { catalogue: jest.fn(), detail: jest.fn(), reserver: jest.fn(), annuler: jest.fn(), mesReservations: jest.fn() },
+  reservationsService: { catalogue: jest.fn(), calendrier: jest.fn(), detail: jest.fn(), reserver: jest.fn(), annuler: jest.fn(), mesReservations: jest.fn() },
 }));
 
 jest.mock("@/services/test-diagnostic.service", () => ({
@@ -39,13 +39,36 @@ describe("Réserver un atelier (apprenant)", () => {
     afficher(<CatalogueView />);
     const ligne = within((await screen.findByText(ATELIER.titre)).closest("tr")!);
     expect(ligne.getByText("5 places sur 8")).toBeInTheDocument();
-    expect(service.catalogue).toHaveBeenCalledWith({ codeLangue: "en", codeNiveau: null, page: 1, taille: 10 });
+    expect(service.catalogue).toHaveBeenCalledWith({ codeLangue: "en", codeNiveau: null, aPartirDu: null, page: 1, taille: 10 });
+    expect(ligne.getByText("Ouvert")).toBeInTheDocument();
 
     const niveau = screen.getByLabelText("Filtrer par niveau requis");
     await waitFor(() => expect(within(niveau).getByRole("option", { name: "B2" })).toBeInTheDocument());
     expect(within(niveau).queryByRole("option", { name: "HSK 1" })).not.toBeInTheDocument();
     fireEvent.change(niveau, { target: { value: "B1" } });
     expect(replace).toHaveBeenCalledWith("/espace/apprenant/ateliers/reserver?langue=en&niveau=B1", { scroll: false });
+  });
+
+  it("atelier complet : affiché avec son statut, sans proposer de réserver", async () => {
+    service.catalogue.mockResolvedValue({ items: [detail({ statut: "COMPLET", placesRestantes: 0 })], total: 1, page: 1, taille: 10 });
+    afficher(<CatalogueView />);
+    expect(await screen.findByText("Complet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Voir le détail/ })).toBeInTheDocument();
+  });
+
+  it("la vue et la date rejoignent les autres filtres dans l'URL ; une année incomplète est ignorée", async () => {
+    afficher(<CatalogueView />);
+    const date = screen.getByLabelText("Filtrer par date");
+    fireEvent.change(date, { target: { value: "0002-12-20" } });
+    expect(replace).not.toHaveBeenCalled();
+    fireEvent.change(date, { target: { value: "2099-12-20" } });
+    expect(replace).toHaveBeenLastCalledWith("/espace/apprenant/ateliers/reserver?langue=en&date=2099-12-20", { scroll: false });
+    fireEvent.click(screen.getByRole("button", { name: "Mois" }));
+    expect(replace).toHaveBeenLastCalledWith(
+      "/espace/apprenant/ateliers/reserver?langue=en&vue=mois&date=2099-12-20",
+      { scroll: false },
+    );
+    expect(screen.getByRole("button", { name: "Liste" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("réserve depuis le détail et confirme la réservation", async () => {
@@ -82,9 +105,9 @@ describe("Réserver un atelier (apprenant)", () => {
     expect(await panneau.findByRole("alert")).toBeInTheDocument();
   });
 
-  it("aucun atelier ouvert pour ces filtres", async () => {
+  it("aucun atelier pour ces filtres", async () => {
     service.catalogue.mockResolvedValue({ items: [], total: 0, page: 1, taille: 10 });
     afficher(<CatalogueView />);
-    expect(await screen.findByText("Aucun atelier ouvert ne correspond à ces filtres.")).toBeInTheDocument();
+    expect(await screen.findByText("Aucun atelier à venir ne correspond à ces filtres.")).toBeInTheDocument();
   });
 });
