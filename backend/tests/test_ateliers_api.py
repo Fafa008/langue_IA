@@ -192,7 +192,9 @@ class TestContrat:
         atelier = creer_atelier(db, creer_formateur(db))
         apprenant = creer_apprenant_pret(db)
         client.post(f"{API}/ateliers/{atelier.id_atelier}/reservations", headers=entete(apprenant))
-        reponse = client.post(f"{API}/ateliers/{atelier.id_atelier}/annuler", headers=admin_entete)
+        reponse = client.post(
+            f"{API}/ateliers/{atelier.id_atelier}/annuler", json={"motif": "Formateur absent"}, headers=admin_entete
+        )
         assert reponse.status_code == 200
         assert reponse.json()["statut"] == "ANNULE"
         assert client.get(f"{API}/reservations/mes", headers=entete(apprenant)).json() == []

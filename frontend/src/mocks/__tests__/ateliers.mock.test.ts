@@ -81,9 +81,9 @@ describe("ateliersMock", () => {
   });
 
   it("annule un atelier (idempotent) et libère ses inscrits", async () => {
-    const annule = await ateliersMock.annuler(4);
+    const annule = await ateliersMock.annuler(4, "Formateur absent");
     expect(annule).toMatchObject({ statut: "ANNULE", inscrits: 0 });
-    await expect(ateliersMock.annuler(4)).resolves.toMatchObject({ statut: "ANNULE" });
+    await expect(ateliersMock.annuler(4, "Formateur absent")).resolves.toMatchObject({ statut: "ANNULE" });
     await expect(ateliersMock.inscrits(4)).resolves.toEqual([]);
     await expect(ateliersMock.modifier(4, { titre: "X" })).rejects.toMatchObject({ status: 409, detail: "Cet atelier a été annulé." });
   });

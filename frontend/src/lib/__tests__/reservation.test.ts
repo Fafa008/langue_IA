@@ -19,6 +19,7 @@ function reservation(id: number, dateHeure: string, statut: Reservation["statut"
       duree: 60,
       salle: "Salle 1",
       statut: "OUVERT",
+      motifAnnulation: null,
       langue: { code: "en", libelle: "Anglais" },
       niveau: { code: "B1", libelle: "Intermédiaire" },
       formateur: { idUser: 12, prenom: "Hery", nom: "RANDRIA" },

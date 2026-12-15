@@ -67,6 +67,7 @@ function atelier(champs: Partial<Atelier>): Atelier {
     duree: 90,
     salle: "Salle Ivato",
     statut: "OUVERT",
+    motifAnnulation: null,
     capaciteMax: 10,
     placesRestantes: 2,
     inscrits: 8,
@@ -184,16 +185,23 @@ describe("Gestion des ateliers (administrateur)", () => {
     await waitFor(() => expect(service.modifier).toHaveBeenNthCalledWith(2, 2, { duree: 60 }));
   });
 
-  it("annule un atelier après confirmation, en annonçant les réservations annulées", async () => {
+  it("annule un atelier après confirmation, avec un motif obligatoire transmis aux inscrits", async () => {
     service.annuler.mockResolvedValue({ ...OUVERT, statut: "ANNULE" });
     afficher(<AteliersView />);
     fireEvent.click(within(await waitFor(() => ligne("Small talk"))).getByRole("button", { name: /Annuler/ }));
 
     const dialogue = within(await screen.findByRole("dialog", { name: "Annuler l'atelier ?" }));
-    expect(dialogue.getByText(/Les 8 réservations confirmées seront annulées/)).toBeInTheDocument();
-    fireEvent.click(dialogue.getByRole("button", { name: "Annuler l'atelier" }));
+    expect(
+      dialogue.getByText(/Les 8 réservations confirmées seront annulées et les apprenants prévenus par e-mail/),
+    ).toBeInTheDocument();
+    const confirmer = dialogue.getByRole("button", { name: "Annuler l'atelier" });
+    fireEvent.click(confirmer);
+    expect(await dialogue.findByText(/Indiquez la raison de l'annulation/)).toBeInTheDocument();
+    expect(service.annuler).not.toHaveBeenCalled();
 
-    await waitFor(() => expect(service.annuler).toHaveBeenCalledWith(1, expect.anything()));
+    fireEvent.change(dialogue.getByLabelText("Motif de l'annulation *"), { target: { value: "  Formateur absent " } });
+    fireEvent.click(confirmer);
+    await waitFor(() => expect(service.annuler).toHaveBeenCalledWith(1, "Formateur absent"));
     expect(await screen.findByText("L'atelier « Small talk » a été annulé.")).toBeInTheDocument();
   });
 

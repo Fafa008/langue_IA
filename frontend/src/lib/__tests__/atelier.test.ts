@@ -23,6 +23,7 @@ const ATELIER: Atelier = {
   duree: 120,
   salle: "Salle Ivato",
   statut: "OUVERT",
+  motifAnnulation: null,
   capaciteMax: 10,
   placesRestantes: 10,
   inscrits: 0,

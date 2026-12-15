@@ -36,6 +36,8 @@ class Atelier(Base):
     capacite_max: Mapped[int] = mapped_column(Integer)
     salle: Mapped[str] = mapped_column(String(100))
     statut: Mapped[StatutAtelier] = mapped_column(EnumEntier(StatutAtelier), default=StatutAtelier.OUVERT)
+    # US60 : raison donnée par l'administrateur à l'annulation, montrée aux inscrits et reprise dans l'e-mail
+    motif_annulation: Mapped[str | None] = mapped_column(Text)
     id_langue: Mapped[int] = mapped_column(ForeignKey("langue.id_langue", ondelete="RESTRICT"))
     id_formateur: Mapped[int] = mapped_column(ForeignKey("formateur.id_user", ondelete="RESTRICT"))
     # Niveau minimal requis, dans le référentiel de la langue (langue_niveau)
@@ -74,6 +76,8 @@ class Reservation(Base):
     )
     date_reservation: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     date_annulation: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # US60 : rappel e-mail envoyé (J-1) ; renseigné une seule fois, ce qui empêche tout doublon
+    rappel_envoye_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # D-AT-4 : auteur de l'annulation (l'apprenant lui-même, ou l'administrateur qui annule l'atelier)
     annulee_par: Mapped[int | None] = mapped_column(
         ForeignKey("utilisateur.id_user", ondelete="SET NULL"), nullable=True

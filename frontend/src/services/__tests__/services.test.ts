@@ -238,6 +238,7 @@ describe("ateliersService", () => {
     duree: 90,
     salle: "Salle Ivato",
     statut: "OUVERT",
+    motif_annulation: null,
     capacite_max: 8,
     places_restantes: 5,
     langue: { code: "en", libelle: "Anglais" },
@@ -253,6 +254,7 @@ describe("ateliersService", () => {
     duree: 90,
     salle: "Salle Ivato",
     statut: "OUVERT",
+    motifAnnulation: null,
     capaciteMax: 8,
     placesRestantes: 5,
     inscrits: 3,
@@ -311,11 +313,16 @@ describe("ateliersService", () => {
     expect([url, init.method, body]).toEqual([`${API}/ateliers/3`, "PATCH", { salle: "Salle 4" }]);
   });
 
-  it("annuler : POST /ateliers/{id}/annuler", async () => {
-    const fetchMock = mockFetch({ body: { ...ATELIER_DTO, statut: "ANNULE", places_restantes: 8 } });
-    await expect(httpAteliersService.annuler(3)).resolves.toMatchObject({ statut: "ANNULE", inscrits: 0 });
-    const { url, init } = fetchCall(fetchMock);
-    expect([url, init.method]).toEqual([`${API}/ateliers/3/annuler`, "POST"]);
+  it("annuler : POST /ateliers/{id}/annuler avec le motif", async () => {
+    const motif = "Formateur absent";
+    const fetchMock = mockFetch({ body: { ...ATELIER_DTO, statut: "ANNULE", places_restantes: 8, motif_annulation: motif } });
+    await expect(httpAteliersService.annuler(3, motif)).resolves.toMatchObject({
+      statut: "ANNULE",
+      inscrits: 0,
+      motifAnnulation: motif,
+    });
+    const { url, init, body } = fetchCall(fetchMock);
+    expect([url, init.method, body]).toEqual([`${API}/ateliers/3/annuler`, "POST", { motif }]);
   });
 
   it("inscrits : GET /ateliers/{id}/inscrits, identité sans e-mail", async () => {
@@ -341,6 +348,7 @@ describe("reservationsService (apprenant)", () => {
     duree: 90,
     salle: "Salle Ivato",
     statut: "OUVERT",
+    motif_annulation: null,
     langue: { code: "en", libelle: "Anglais" },
     niveau: { code: "B1", libelle: "Intermédiaire" },
     formateur: { id_user: 12, nom: "RANDRIA", prenom: "Hery" },
@@ -367,6 +375,7 @@ describe("reservationsService (apprenant)", () => {
       duree: 90,
       salle: "Salle Ivato",
       statut: "OUVERT",
+      motifAnnulation: null,
       langue: { code: "en", libelle: "Anglais" },
       niveau: { code: "B1", libelle: "Intermédiaire" },
       formateur: { idUser: 12, nom: "RANDRIA", prenom: "Hery" },

@@ -15,7 +15,9 @@ import { languesMock } from "./langues.mock";
 const UNE_MINUTE = 60_000;
 const UN_JOUR = 24 * 60 * UNE_MINUTE;
 
-interface LigneAtelier extends Omit<Atelier, "fin" | "placesRestantes" | "inscrits"> {
+interface LigneAtelier extends Omit<Atelier, "fin" | "placesRestantes" | "inscrits" | "motifAnnulation"> {
+  /** Absent tant que l'atelier n'est pas annulé. */
+  motifAnnulation?: string;
   inscrits: PersonneAtelier[];
 }
 
@@ -70,7 +72,7 @@ const ATELIERS: LigneAtelier[] = [
   },
   {
     idAtelier: 5, titre: "Cinéma italien", description: "Discuter d'extraits de films et de leurs personnages.",
-    dateHeure: dateRelative(5, 13), duree: 120, salle: "S005", statut: "ANNULE", capaciteMax: 10,
+    dateHeure: dateRelative(5, 13), duree: 120, salle: "S005", statut: "ANNULE", motifAnnulation: "Formateur indisponible.", capaciteMax: 10,
     langue: ITALIEN, niveau: { code: "B2", libelle: "Intermédiaire avancé" }, formateur: TIANA, inscrits: [],
   },
   {
@@ -92,6 +94,7 @@ const enAtelier = ({ inscrits, ...ligne }: LigneAtelier): Atelier => ({
   fin: new Date(Date.parse(ligne.dateHeure) + ligne.duree * UNE_MINUTE).toISOString(),
   placesRestantes: Math.max(ligne.capaciteMax - inscrits.length, 0),
   inscrits: inscrits.length,
+  motifAnnulation: ligne.motifAnnulation ?? null,
 });
 
 const refus = (status: number, detail: string) => new ApiError(status, detail, detail);
@@ -215,13 +218,14 @@ export const ateliersMock = {
     return enAtelier(candidat);
   },
 
-  /** Annulation définitive et idempotente ; les inscrits sont libérés (leur quota est restitué). */
-  async annuler(idAtelier: number): Promise<Atelier> {
+  /** Annulation définitive et idempotente ; le premier motif est conservé. */
+  async annuler(idAtelier: number, motif: string): Promise<Atelier> {
     await delay(500);
     const atelier = trouver(idAtelier);
     if (atelier.statut !== "ANNULE") {
       if (debut(atelier) <= Date.now()) throw refus(HTTP_STATUS.CONFLICT, "Cet atelier a déjà commencé ou est passé.");
       atelier.statut = "ANNULE";
+      atelier.motifAnnulation = motif;
       atelier.inscrits = [];
     }
     return enAtelier(atelier);

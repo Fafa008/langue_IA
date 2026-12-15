@@ -11,12 +11,13 @@ Les erreurs métier (``ErreurAtelier``) sont rendues par ``gerer_erreur_atelier`
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse
 
 from app.api.deps import DbSession, Pagination, UtilisateurConnecte, permission_requise
 from app.models import Role, StatutAtelier, Utilisateur
 from app.schemas.ateliers import (
+    AnnulationAtelierIn,
     AnnulationOut,
     AtelierCreate,
     AtelierDetailOut,
@@ -31,6 +32,7 @@ from app.schemas.ateliers import (
     personne,
 )
 from app.services import ateliers as service
+from app.services import notifications_ateliers as notifications
 from app.services.ateliers import CodeErreurAtelier as Code
 from app.services.ateliers import ErreurAtelier
 
@@ -197,8 +199,18 @@ def modifier_atelier(id_atelier: int, donnees: AtelierUpdate, db: DbSession, _ad
 
 
 @router.post("/ateliers/{id_atelier}/annuler", response_model=AtelierOut)
-def annuler_atelier(id_atelier: int, db: DbSession, admin: GestionAteliers) -> AtelierOut:
-    service.annuler_atelier(db, id_atelier, id_auteur=admin.id_user)
+def annuler_atelier(
+    id_atelier: int, donnees: AnnulationAtelierIn, db: DbSession, admin: GestionAteliers, taches: BackgroundTasks
+) -> AtelierOut:
+    resultat = service.annuler_atelier(db, id_atelier, id_auteur=admin.id_user, motif=donnees.motif)
+    if resultat.ids_apprenants:
+        taches.add_task(
+            notifications.notifier_annulation,
+            notifications.destinataires(db, resultat.ids_apprenants),
+            resultat.atelier.titre,
+            resultat.atelier.date_heure,
+            donnees.motif,
+        )
     return _atelier_out(db, id_atelier)
 
 

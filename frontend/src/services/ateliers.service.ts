@@ -41,9 +41,11 @@ export const httpAteliersService = {
     );
   },
 
-  /** Annule l'atelier (définitif) ; ses réservations confirmées sont annulées et leur quota restitué. */
-  async annuler(idAtelier: number): Promise<Atelier> {
-    return toAtelier(await apiRequest<AtelierDto>(ENDPOINTS.ateliers.annuler(idAtelier), { method: "POST" }));
+  /** Annule l'atelier (définitif) ; ses réservations confirmées sont annulées et les inscrits prévenus par e-mail avec le motif. */
+  async annuler(idAtelier: number, motif: string): Promise<Atelier> {
+    return toAtelier(
+      await apiRequest<AtelierDto>(ENDPOINTS.ateliers.annuler(idAtelier), { method: "POST", body: { motif } }),
+    );
   },
 
   /** Apprenants dont la réservation est confirmée (nom et prénom seulement). */

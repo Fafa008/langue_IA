@@ -15,6 +15,7 @@ Titre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, ma
 Description = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
 # Salle : longueur seulement ; une salle vide est refusée par le service (SALLE_OBLIGATOIRE)
 Salle = Annotated[str, StringConstraints(max_length=100)]
+Motif = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=500)]
 Duree = Annotated[int, Field(gt=0, le=600, description="Durée en minutes")]
 Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20)]
 
@@ -51,6 +52,8 @@ class AtelierResume(BaseModel):
     duree: int
     salle: str
     statut: StatutAtelier
+    # Raison donnée par le centre ; null tant que l'atelier n'est pas annulé
+    motif_annulation: str | None
     langue: LangueResume
     niveau: NiveauResume
     formateur: PersonneResume
@@ -65,6 +68,7 @@ class AtelierResume(BaseModel):
             duree=atelier.duree,
             salle=atelier.salle,
             statut=atelier.statut,
+            motif_annulation=atelier.motif_annulation,
             langue=LangueResume.model_validate(atelier.langue),
             niveau=NiveauResume.model_validate(atelier.niveau),
             formateur=PersonneResume.model_validate(atelier.formateur.utilisateur),
@@ -138,6 +142,14 @@ class AtelierUpdate(BaseModel):
     id_formateur: int | None = None
     code_langue: Code | None = None
     code_niveau: Code | None = None
+
+
+class AnnulationAtelierIn(BaseModel):
+    """US60 : la raison est obligatoire, car elle est transmise aux inscrits."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    motif: Motif
 
 
 class ReservationOut(BaseModel):

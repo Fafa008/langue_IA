@@ -411,10 +411,20 @@ def modifier_atelier(
     return atelier
 
 
-def annuler_atelier(db: Session, id_atelier: int, *, id_auteur: int, instant: datetime | None = None) -> Atelier:
+@dataclass
+class ResultatAnnulationAtelier:
+    atelier: Atelier
+    # Apprenants dont la réservation vient d'être annulée, à prévenir (vide si l'atelier l'était déjà)
+    ids_apprenants: list[int]
+
+
+def annuler_atelier(
+    db: Session, id_atelier: int, *, id_auteur: int, motif: str, instant: datetime | None = None
+) -> ResultatAnnulationAtelier:
     """R7 : l'atelier passe ANNULE (définitif) et ses réservations confirmées sont annulées par le centre.
 
     D-AT-4 : chaque réservation annulée garde la trace de l'auteur (``annulee_par``) et de la date.
+    US60 : le motif est enregistré sur l'atelier ; une nouvelle annulation ne le remplace pas.
 
     Le quota de ces réservations est restitué quel que soit le délai (une réservation annulée sur un atelier
     annulé ne consomme jamais). Idempotent ; un atelier déjà commencé ne peut plus être annulé.
@@ -424,10 +434,11 @@ def annuler_atelier(db: Session, id_atelier: int, *, id_auteur: int, instant: da
         atelier = _atelier(db, id_atelier, verrou=True)
         if atelier.statut == StatutAtelier.ANNULE:
             db.rollback()
-            return atelier
+            return ResultatAnnulationAtelier(atelier, [])
         if instant >= atelier.date_heure:
             raise ErreurAtelier(CodeErreurAtelier.ATELIER_PASSE)
         atelier.statut = StatutAtelier.ANNULE
+        atelier.motif_annulation = motif
         confirmees = db.scalars(
             select(Reservation)
             .where(Reservation.id_atelier == id_atelier, Reservation.statut == StatutReservation.CONFIRMEE)
@@ -437,12 +448,13 @@ def annuler_atelier(db: Session, id_atelier: int, *, id_auteur: int, instant: da
             reservation.statut = StatutReservation.ANNULEE
             reservation.date_annulation = max(instant, reservation.date_reservation)
             reservation.annulee_par = id_auteur
+        ids_apprenants = [reservation.id_apprenant for reservation in confirmees]
         db.commit()
     except ErreurAtelier:
         db.rollback()
         raise
     db.refresh(atelier)
-    return atelier
+    return ResultatAnnulationAtelier(atelier, ids_apprenants)
 
 
 # --- Lectures pour les routes -----------------------------------------------------------------------------------

@@ -62,7 +62,10 @@ export default function ReservationsTable({ reservations, onAction }: Reservatio
                 <td className="px-4 py-3">
                   <ReservationStatutBadge statut={r.statut} />
                   {atelier.statut === "ANNULE" && (
-                    <p className="mt-1 text-small text-content-secondary">Atelier annulé par le centre</p>
+                    <p className="mt-1 max-w-xs text-small text-content-secondary">
+                      Atelier annulé par le centre
+                      {atelier.motifAnnulation && ` : ${atelier.motifAnnulation}`}
+                    </p>
                   )}
                   {annulationHorsDelai(r) && (
                     <p className="mt-1 text-small text-content-secondary">Annulation impossible à moins de 24 h</p>

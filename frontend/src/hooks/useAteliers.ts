@@ -64,7 +64,10 @@ export function useModifierAtelier() {
 
 export function useAnnulerAtelier() {
   const recharger = useRechargerAteliers();
-  return useMutation({ mutationFn: ateliersService.annuler, onSuccess: recharger });
+  return useMutation({
+    mutationFn: ({ idAtelier, motif }: { idAtelier: number; motif: string }) => ateliersService.annuler(idAtelier, motif),
+    onSuccess: recharger,
+  });
 }
 
 /** Inscrits confirmés d'un atelier (administrateur, ou formateur de l'atelier) ; aucune requête sans atelier choisi. */
