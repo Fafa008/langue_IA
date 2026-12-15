@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import CatalogueView from "@/components/apprenant/ateliers/CatalogueView";
+import { ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/routes";
 import { reservationsService } from "@/services/reservations.service";
 import { afficher } from "@/test/rendu-avec-query";
@@ -95,14 +96,44 @@ describe("Réserver un atelier (apprenant)", () => {
     expect(panneau.queryByRole("button", { name: /Réserver ma place/ })).not.toBeInTheDocument();
   });
 
-  it("refus du backend au moment de réserver : message affiché dans le panneau", async () => {
+  it("409 : message du backend, fiche et liste relues pour montrer l'état réel", async () => {
+    const complet = detail({ statut: "COMPLET", placesRestantes: 0, reservable: false, raisonNonReservable: "ATELIER_COMPLET" });
+    service.detail.mockResolvedValueOnce(ATELIER).mockResolvedValue(complet);
+    service.reserver.mockRejectedValue(new ApiError(409, "Cet atelier est complet.", "Cet atelier est complet."));
+    afficher(<CatalogueView />);
+    fireEvent.click(await screen.findByRole("button", { name: /Voir et réserver/ }));
+    const panneau = within(await screen.findByRole("dialog", { name: "Détail de l'atelier" }));
+    expect(await panneau.findByText("5 sur 8")).toBeInTheDocument();
+    fireEvent.click(panneau.getByRole("button", { name: /Réserver ma place/ }));
+
+    expect(await panneau.findByRole("alert")).toHaveTextContent("Cet atelier est complet.");
+    expect(await panneau.findByText("0 sur 8")).toBeInTheDocument();
+    expect(panneau.queryByRole("button", { name: /Réserver ma place/ })).not.toBeInTheDocument();
+    expect(panneau.getAllByText("Cet atelier est complet.")).toHaveLength(1);
+    expect(service.catalogue).toHaveBeenCalledTimes(2);
+  });
+
+  it("panne du serveur : la fiche reste affichée et la réservation peut être retentée", async () => {
     service.detail.mockResolvedValue(ATELIER);
-    service.reserver.mockRejectedValue(Object.assign(new Error("complet"), { status: 409, detail: "Cet atelier est complet." }));
+    service.reserver.mockRejectedValue(new ApiError(500, "Erreur"));
     afficher(<CatalogueView />);
     fireEvent.click(await screen.findByRole("button", { name: /Voir et réserver/ }));
     const panneau = within(await screen.findByRole("dialog", { name: "Détail de l'atelier" }));
     fireEvent.click(await panneau.findByRole("button", { name: /Réserver ma place/ }));
     expect(await panneau.findByRole("alert")).toBeInTheDocument();
+    expect(panneau.getByRole("button", { name: /Réserver ma place/ })).toBeEnabled();
+    expect(service.detail).toHaveBeenCalledTimes(1);
+  });
+
+  it("atelier annulé : motif affiché, pas de places à proposer", async () => {
+    service.detail.mockResolvedValue(
+      detail({ statut: "ANNULE", motifAnnulation: "Formateur absent", reservable: false, raisonNonReservable: "ATELIER_NON_OUVERT" }),
+    );
+    afficher(<CatalogueView />);
+    fireEvent.click(await screen.findByRole("button", { name: /Voir et réserver/ }));
+    const panneau = within(await screen.findByRole("dialog", { name: "Détail de l'atelier" }));
+    expect(await panneau.findByText("Motif : Formateur absent")).toBeInTheDocument();
+    expect(panneau.queryByText("Places restantes")).not.toBeInTheDocument();
   });
 
   it("aucun atelier pour ces filtres", async () => {

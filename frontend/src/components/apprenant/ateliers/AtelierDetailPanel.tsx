@@ -1,13 +1,13 @@
 "use client";
 import { CalendarCheck, CalendarDays, Loader2 } from "lucide-react";
 import Link from "next/link";
+import AtelierStatutBadge from "@/components/ateliers/AtelierStatutBadge";
 import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
 import SidePanel from "@/components/ui/SidePanel";
 import { useDetailAtelier, useReserverAtelier } from "@/hooks/useReservations";
 import { getErrorMessage } from "@/lib/api-client";
 import { formatJourAtelier, formatPlageHoraire, nomPersonne } from "@/lib/atelier";
-import { pluriel } from "@/lib/format";
 import { raisonNonReservable } from "@/lib/reservation";
 import type { AtelierDetail, Reservation } from "@/types/atelier";
 import ReservationStatutBadge from "./ReservationStatutBadge";
@@ -26,21 +26,26 @@ interface AtelierDetailPanelProps {
 export default function AtelierDetailPanel({ idAtelier, onClose, onReserve }: AtelierDetailPanelProps) {
   const detail = useDetailAtelier(idAtelier);
   const reserver = useReserverAtelier();
+  const refus = reserver.isError ? getErrorMessage(reserver.error) : null;
 
   return (
     <SidePanel title="Détail de l'atelier" icon={CalendarDays} onClose={onClose} locked={reserver.isPending}>
-      {detail.isError ? (
-        <Alert>{getErrorMessage(detail.error)}</Alert>
-      ) : !detail.data ? (
-        <div className="flex justify-center py-10 text-content-secondary">
-          <Loader2 className="animate-spin" aria-label="Chargement de l'atelier" />
-        </div>
+      {!detail.data ? (
+        // Une relecture qui échoue ne fait pas disparaître une fiche déjà affichée
+        detail.isError ? (
+          <Alert>{getErrorMessage(detail.error)}</Alert>
+        ) : (
+          <div className="flex justify-center py-10 text-content-secondary">
+            <Loader2 className="animate-spin" aria-label="Chargement de l'atelier" />
+          </div>
+        )
       ) : (
         <>
           <Informations atelier={detail.data} />
-          {reserver.isError && <Alert className="mt-4">{getErrorMessage(reserver.error)}</Alert>}
+          {refus && <Alert className="mt-4">{refus}</Alert>}
           <Reservabilite
             atelier={detail.data}
+            refus={refus}
             pending={reserver.isPending}
             onReserver={() => reserver.mutate(idAtelier, { onSuccess: onReserve })}
           />
@@ -54,15 +59,22 @@ function Informations({ atelier }: { atelier: AtelierDetail }) {
   const lignes: [string, string][] = [
     ["Date", formatJourAtelier(atelier.dateHeure)],
     ["Horaire", `${formatPlageHoraire(atelier.dateHeure, atelier.fin)} (heure d'Antananarivo)`],
-    ["Salle", atelier.salle],
+    ["Durée", `${atelier.duree} min`],
+    ["Lieu", atelier.salle],
     ["Langue", atelier.langue.libelle],
     ["Niveau requis", `${atelier.niveau.code} – ${atelier.niveau.libelle}`],
     ["Formateur", nomPersonne(atelier.formateur)],
-    ["Places", atelier.placesRestantes > 0 ? `${pluriel(atelier.placesRestantes, "place")} sur ${atelier.capaciteMax}` : "Complet"],
   ];
+  // Un atelier annulé n'a plus de places à proposer
+  if (atelier.statut !== "ANNULE") {
+    lignes.push(["Places restantes", `${atelier.placesRestantes} sur ${atelier.capaciteMax}`]);
+  }
   return (
     <>
-      <h3 className="text-h4 font-semibold text-content">{atelier.titre}</h3>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="text-h4 font-semibold text-content">{atelier.titre}</h3>
+        <AtelierStatutBadge statut={atelier.statut} />
+      </div>
       <p className="mt-2 whitespace-pre-line text-content-secondary">{atelier.description}</p>
       <dl className="mt-4 divide-y divide-border rounded-btn border border-border">
         {lignes.map(([terme, valeur]) => (
@@ -78,12 +90,14 @@ function Informations({ atelier }: { atelier: AtelierDetail }) {
 
 interface ReservabiliteProps {
   atelier: AtelierDetail;
+  /** Refus affiché juste au-dessus : la même raison n'est pas répétée. */
+  refus: string | null;
   pending: boolean;
   onReserver: () => void;
 }
 
 /** Sa réservation, le bouton de réservation, ou la raison pour laquelle il ne peut pas réserver. */
-function Reservabilite({ atelier, pending, onReserver }: ReservabiliteProps) {
+function Reservabilite({ atelier, refus, pending, onReserver }: ReservabiliteProps) {
   if (atelier.maReservation) {
     return (
       <p className="mt-6 flex items-center gap-2 text-content">
@@ -100,6 +114,7 @@ function Reservabilite({ atelier, pending, onReserver }: ReservabiliteProps) {
     );
   }
   const raison = raisonNonReservable(atelier.raisonNonReservable ?? "");
+  if (raison.message === refus && !raison.action && !atelier.motifAnnulation) return null;
   return (
     <div className="mt-6 rounded-btn border border-border bg-background px-4 py-3 text-content">
       <p>{raison.message}</p>
