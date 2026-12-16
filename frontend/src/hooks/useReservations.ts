@@ -1,6 +1,7 @@
 "use client";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
+import { isRetryable } from "@/lib/api-client";
 import { estJour, VUES_CALENDRIER, type VueCalendrier } from "@/lib/calendrier";
 import { reservationsService } from "@/services/reservations.service";
 import type { CalendrierFiltres, CatalogueFiltres } from "@/types/atelier";
@@ -87,7 +88,13 @@ function useRechargerReservations() {
 
 export function useReserverAtelier() {
   const recharger = useRechargerReservations();
-  return useMutation({ mutationFn: reservationsService.reserver, onSuccess: recharger });
+  return useMutation({
+    mutationFn: reservationsService.reserver,
+    onSuccess: recharger,
+    // Refus (4xx) : l'atelier a changé depuis l'affichage (complet, annulé, déjà réservé dans un autre onglet…).
+    // La fiche, la liste et le calendrier sont relus pour montrer l'état réel sous le message d'erreur.
+    onError: (erreur) => (isRetryable(erreur) ? undefined : recharger()),
+  });
 }
 
 export function useAnnulerReservation() {
