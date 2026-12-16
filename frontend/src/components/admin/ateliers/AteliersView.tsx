@@ -2,14 +2,14 @@
 import { CalendarDays, Loader2, SearchX } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import Alert from "@/components/ui/Alert";
-import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import PaginationFooter from "@/components/ui/PaginationFooter";
 import Toast from "@/components/ui/Toast";
-import { useAnnulerAtelier, useAteliers, useAteliersFiltres } from "@/hooks/useAteliers";
+import { useAteliers, useAteliersFiltres } from "@/hooks/useAteliers";
 import { getErrorMessage } from "@/lib/api-client";
 import { formatJourAtelier } from "@/lib/atelier";
 import { nombreDePages } from "@/lib/pagination";
 import type { Atelier } from "@/types/atelier";
+import AnnulerAtelierDialog from "./AnnulerAtelierDialog";
 import AtelierPanel from "./AtelierPanel";
 import AteliersFilters from "./AteliersFilters";
 import AteliersTable, { type ActionAtelier } from "./AteliersTable";
@@ -31,17 +31,11 @@ export default function AteliersView() {
   const [toast, setToast] = useState<string | null>(null);
   const fermerToast = useCallback(() => setToast(null), []);
   const fermer = useCallback(() => setAction(null), []);
-  const annuler = useAnnulerAtelier();
 
   // Page demandée au-delà de la dernière (lien ancien, filtre…) : retour à la dernière page
   useEffect(() => {
     if (data && !liste.isPlaceholderData && filtres.page > totalPages) setFiltres({ page: totalPages });
   }, [data, liste.isPlaceholderData, filtres.page, totalPages, setFiltres]);
-
-  function ouvrir(next: ActionEnCours) {
-    annuler.reset();
-    setAction(next);
-  }
 
   function confirmer(message: string) {
     setAction(null);
@@ -66,7 +60,7 @@ export default function AteliersView() {
 
       <div className={panneau ? "lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start lg:gap-6" : ""}>
         <div className="min-w-0">
-          <AteliersFilters filtres={filtres} onChange={setFiltres} onCreer={() => ouvrir({ type: "creer" })} />
+          <AteliersFilters filtres={filtres} onChange={setFiltres} onCreer={() => setAction({ type: "creer" })} />
 
           <section aria-label="Liste des ateliers" aria-busy={liste.isFetching} className="card mt-6 p-0">
             {liste.isError ? (
@@ -85,7 +79,7 @@ export default function AteliersView() {
               </div>
             ) : (
               <div className={`transition-opacity ${liste.isPlaceholderData ? "opacity-60" : ""}`}>
-                <AteliersTable ateliers={data.items} onAction={(type, atelier) => ouvrir({ type, atelier })} />
+                <AteliersTable ateliers={data.items} onAction={(type, atelier) => setAction({ type, atelier })} />
               </div>
             )}
 
@@ -120,33 +114,12 @@ export default function AteliersView() {
       </div>
 
       {action?.type === "annuler" && (
-        <ConfirmDialog
-          title="Annuler l'atelier ?"
-          description={
-            <>
-              <strong className="text-content">{action.atelier.titre}</strong> ({formatJourAtelier(action.atelier.dateHeure)}) sera
-              annulé définitivement.{" "}
-              {messageInscrits(action.atelier.inscrits)}
-            </>
-          }
-          confirmLabel="Annuler l'atelier"
-          pending={annuler.isPending}
-          error={annuler.isError ? getErrorMessage(annuler.error) : null}
+        <AnnulerAtelierDialog
+          atelier={action.atelier}
           onClose={fermer}
-          onConfirm={() =>
-            annuler.mutate(action.atelier.idAtelier, {
-              onSuccess: (a) => confirmer(`L'atelier « ${a.titre} » a été annulé.`),
-            })
-          }
+          onAnnule={(a) => confirmer(`L'atelier « ${a.titre} » a été annulé.`)}
         />
       )}
     </div>
   );
-}
-
-/** Conséquence de l'annulation pour les inscrits (R7 : quota restitué quel que soit le délai). */
-function messageInscrits(inscrits: number): string {
-  if (inscrits === 0) return "Aucun apprenant n'est inscrit.";
-  if (inscrits === 1) return "La réservation confirmée sera annulée et le quota d'atelier restitué à l'apprenant.";
-  return `Les ${inscrits} réservations confirmées seront annulées et le quota d'atelier restitué aux apprenants.`;
 }

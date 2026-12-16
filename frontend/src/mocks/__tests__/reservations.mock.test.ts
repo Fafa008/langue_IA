@@ -43,7 +43,7 @@ describe("reservationsMock", () => {
 
   it("une réservation sur un atelier annulé par l'administration devient annulée", async () => {
     const reservation = await reservationsMock.reserver(1);
-    await ateliersMock.annuler(1);
+    await ateliersMock.annuler(1, "Formateur absent");
     const historique = await reservationsMock.mesReservations({ aVenir: false, limite: 20 });
     expect(historique.find((r) => r.idReservation === reservation.idReservation)).toMatchObject({
       statut: "ANNULEE",

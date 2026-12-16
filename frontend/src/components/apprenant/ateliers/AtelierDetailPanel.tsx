@@ -103,6 +103,7 @@ function Reservabilite({ atelier, pending, onReserver }: ReservabiliteProps) {
   return (
     <div className="mt-6 rounded-btn border border-border bg-background px-4 py-3 text-content">
       <p>{raison.message}</p>
+      {atelier.motifAnnulation && <p className="mt-1 text-content-secondary">Motif : {atelier.motifAnnulation}</p>}
       {raison.action && (
         <Link href={raison.action.href} className="mt-2 inline-block font-semibold text-primary hover:underline">
           {raison.action.libelle}

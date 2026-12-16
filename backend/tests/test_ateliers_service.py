@@ -142,7 +142,7 @@ class TestCreationAtelier:
         fin = premier.date_heure + timedelta(minutes=premier.duree)
         assert service.creer_atelier(db, **_donnees(formateur, date_heure=fin))
         admin = creer_utilisateur(db, role=Role.ADMINISTRATEUR, email="admin@exemple.com")
-        service.annuler_atelier(db, premier.id_atelier, id_auteur=admin.id_user)
+        service.annuler_atelier(db, premier.id_atelier, id_auteur=admin.id_user, motif="Formateur absent")
         assert service.creer_atelier(db, **_donnees(formateur, date_heure=premier.date_heure))
 
 
@@ -362,8 +362,9 @@ class TestAnnulation:
     def test_annulation_de_l_atelier_par_le_centre(self, db):
         apprenant, atelier, reservation = self._reserver(db, timedelta(hours=2))
         admin = creer_utilisateur(db, role=Role.ADMINISTRATEUR, email="admin@exemple.com")
-        annule = service.annuler_atelier(db, atelier.id_atelier, id_auteur=admin.id_user)
-        assert annule.statut == StatutAtelier.ANNULE
+        resultat = service.annuler_atelier(db, atelier.id_atelier, id_auteur=admin.id_user, motif="Formateur absent")
+        assert resultat.atelier.statut == StatutAtelier.ANNULE
+        assert resultat.ids_apprenants == [apprenant.id_user]
         db.refresh(reservation)
         assert reservation.statut == StatutReservation.ANNULEE
         assert reservation.date_annulation is not None
@@ -371,8 +372,10 @@ class TestAnnulation:
         assert reservation.annulee_par == admin.id_user
         # Moins de 24 h avant, mais annulée par le centre : le quota n'est pas consommé (R7)
         assert self._quota_restant(db, reservation) == 1
-        idempotent = service.annuler_atelier(db, atelier.id_atelier, id_auteur=apprenant.id_user)
-        assert idempotent.statut == StatutAtelier.ANNULE
+        idempotent = service.annuler_atelier(db, atelier.id_atelier, id_auteur=apprenant.id_user, motif="Autre raison")
+        assert idempotent.atelier.statut == StatutAtelier.ANNULE
+        assert idempotent.atelier.motif_annulation == "Formateur absent"
+        assert idempotent.ids_apprenants == []  # personne n'est prévenu une seconde fois
         db.refresh(reservation)
         assert reservation.annulee_par == admin.id_user  # la trace d'origine n'est pas écrasée
 

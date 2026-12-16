@@ -31,6 +31,8 @@ export interface Atelier {
   duree: number;
   salle: string;
   statut: StatutAtelier;
+  /** Raison donnée par le centre à l'annulation ; null tant que l'atelier est maintenu. */
+  motifAnnulation: string | null;
   capaciteMax: number;
   placesRestantes: number;
   /** Réservations confirmées : capaciteMax − placesRestantes. */
@@ -88,7 +90,17 @@ export type StatutReservation = "CONFIRMEE" | "ANNULEE" | "EN_ATTENTE";
 /** Atelier tel que résumé dans une réservation (sans description ni places). */
 export type AtelierResume = Pick<
   Atelier,
-  "idAtelier" | "titre" | "dateHeure" | "fin" | "duree" | "salle" | "statut" | "langue" | "niveau" | "formateur"
+  | "idAtelier"
+  | "titre"
+  | "dateHeure"
+  | "fin"
+  | "duree"
+  | "salle"
+  | "statut"
+  | "motifAnnulation"
+  | "langue"
+  | "niveau"
+  | "formateur"
 >;
 
 export interface Reservation {

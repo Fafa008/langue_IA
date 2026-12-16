@@ -53,6 +53,10 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = "noreply@centre-langues.mg"
 
+    # US60 : rappel par e-mail des ateliers 24 h avant la séance (tâche de fond du backend, désactivée par défaut)
+    rappel_ateliers_actif: bool = False
+    rappel_ateliers_intervalle_minutes: int = Field(default=15, ge=1)
+
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.backend_cors_origins.split(",") if o.strip()]

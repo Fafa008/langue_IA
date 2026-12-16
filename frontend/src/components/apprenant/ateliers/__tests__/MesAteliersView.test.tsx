@@ -44,6 +44,14 @@ describe("Mes ateliers (apprenant)", () => {
     expect(service.mesReservations).toHaveBeenCalledWith({ aVenir: false, limite: 50 });
   });
 
+  it("atelier annulé par le centre : le motif est affiché dans l'historique (US60)", async () => {
+    const annulee = { ...ANNULEE, atelier: { ...ANNULEE.atelier, statut: "ANNULE" as const, motifAnnulation: "Formateur absent" } };
+    service.mesReservations.mockImplementation(async ({ aVenir }) => (aVenir ? [] : [annulee]));
+    afficher(<MesAteliersView />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Historique (1)" }));
+    expect(within(ligne("Atelier 4")).getByText("Atelier annulé par le centre : Formateur absent")).toBeInTheDocument();
+  });
+
   it("à moins de 24 h : pas d'action Annuler, le délai est expliqué (D-AT-6)", async () => {
     afficher(<MesAteliersView />);
     const proche = within(await waitFor(() => ligne("Atelier 1")));

@@ -28,6 +28,7 @@ export interface AtelierDto {
   duree: number;
   salle: string;
   statut: StatutAtelier;
+  motif_annulation: string | null;
   capacite_max: number;
   places_restantes: number;
   langue: { code: string; libelle: string };
@@ -50,6 +51,7 @@ export const toAtelier = (dto: AtelierDto): Atelier => ({
   duree: dto.duree,
   salle: dto.salle,
   statut: dto.statut,
+  motifAnnulation: dto.motif_annulation,
   capaciteMax: dto.capacite_max,
   placesRestantes: dto.places_restantes,
   inscrits: Math.max(dto.capacite_max - dto.places_restantes, 0),
@@ -78,7 +80,17 @@ export const toAtelierBody = (payload: AtelierPayload): Record<string, unknown> 
 
 export type AtelierResumeDto = Pick<
   AtelierDto,
-  "id_atelier" | "titre" | "date_heure" | "fin" | "duree" | "salle" | "statut" | "langue" | "niveau" | "formateur"
+  | "id_atelier"
+  | "titre"
+  | "date_heure"
+  | "fin"
+  | "duree"
+  | "salle"
+  | "statut"
+  | "motif_annulation"
+  | "langue"
+  | "niveau"
+  | "formateur"
 >;
 
 export interface ReservationDto {
@@ -110,6 +122,7 @@ export const toAtelierResume = (dto: AtelierResumeDto): AtelierResume => ({
   duree: dto.duree,
   salle: dto.salle,
   statut: dto.statut,
+  motifAnnulation: dto.motif_annulation,
   langue: { code: dto.langue.code, libelle: dto.langue.libelle },
   niveau: { code: dto.niveau.code, libelle: dto.niveau.libelle },
   formateur: toPersonneAtelier(dto.formateur),

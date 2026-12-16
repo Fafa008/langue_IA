@@ -19,6 +19,7 @@ export function reservation(id: number, debut: string, champs: Partial<Reservati
       duree: 90,
       salle: "Salle Ivato",
       statut: "OUVERT",
+      motifAnnulation: null,
       langue: { code: "en", libelle: "Anglais" },
       niveau: { code: "B1", libelle: "Intermédiaire" },
       formateur: { idUser: 12, prenom: "Hery", nom: "RANDRIA" },

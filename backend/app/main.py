@@ -1,5 +1,9 @@
 """Point d'entrée du backend FastAPI : routes /api/v1, photos sous /media, santé sous /health."""
 
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, suppress
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -8,13 +12,31 @@ from app.api.router import api_router
 from app.api.routes.ateliers import gerer_erreur_atelier
 from app.core.config import get_settings
 from app.services.ateliers import ErreurAtelier
+from app.services.notifications_ateliers import boucle_rappels
 
 settings = get_settings()
+
+
+@asynccontextmanager
+async def cycle_de_vie(_app: FastAPI) -> AsyncIterator[None]:
+    """Lance les rappels d'ateliers (US60) avec l'application, s'ils sont activés, et les arrête avec elle."""
+    if not get_settings().rappel_ateliers_actif:
+        yield
+        return
+    tache = asyncio.create_task(boucle_rappels())
+    try:
+        yield
+    finally:
+        tache.cancel()
+        with suppress(asyncio.CancelledError):
+            await tache
+
 
 app = FastAPI(
     title="Centre de langues IA — API",
     version="0.1.0",
     description="API du centre de langues La Digithèque (contrat : docs/api/contrat-frontend.md).",
+    lifespan=cycle_de_vie,
 )
 
 app.add_middleware(

@@ -1306,8 +1306,8 @@ Règles appliquées par le backend :
 - l'apprenant annule au plus tard **24 h avant le début** (24 h pile comprises, D-AT-6) ; au-delà, refus 409
   `DELAI_ANNULATION_DEPASSE`. La place libérée redevient aussitôt réservable (pas de liste d'attente). Quand le
   centre annule un atelier, toutes ses réservations
-  confirmées passent `ANNULEE`. Dans les deux cas, le backend enregistre l'auteur (`annulee_par`, non exposé) et la
-  date (`date_annulation`) de l'annulation ;
+  confirmées passent `ANNULEE` et les inscrits reçoivent un e-mail avec le motif (US60). Dans les deux cas, le
+  backend enregistre l'auteur (`annulee_par`, non exposé) et la date (`date_annulation`) de l'annulation ;
 - le statut et `places_restantes` sont **calculés** à partir des réservations confirmées (US57), jamais saisis :
   l'atelier est `COMPLET` dès que toutes les places sont prises et redevient `OUVERT` quand une place se libère
   (annulation ou capacité augmentée). Un atelier complet refuse toute réservation (409 `ATELIER_COMPLET`, pas de
@@ -1344,6 +1344,7 @@ formé dans le corps reçoit la **422** de validation par défaut.
   "duree": 90,
   "salle": "S001",
   "statut": "OUVERT",
+  "motif_annulation": null,
   "capacite_max": 8,
   "places_restantes": 5,
   "langue": { "code": "en", "libelle": "Anglais" },
@@ -1353,6 +1354,7 @@ formé dans le corps reçoit la **422** de validation par défaut.
 ```
 
 - `fin` = `date_heure` + `duree` minutes (calculée) ; `statut` : `OUVERT` | `COMPLET` | `ANNULE` ;
+- `motif_annulation` : raison donnée par l'administrateur quand l'atelier est `ANNULE`, sinon `null` (US60) ;
 - `niveau` est le **niveau minimal requis** ; `places_restantes` = `capacite_max` − réservations confirmées.
 
 ### `GET /ateliers` — tout utilisateur connecté
@@ -1387,6 +1389,7 @@ lointain.
   "atelier": {
     "id_atelier": 3, "titre": "Small talk au quotidien", "date_heure": "2026-12-03T13:00:00Z",
     "fin": "2026-12-03T14:30:00Z", "duree": 90, "salle": "S001", "statut": "OUVERT",
+    "motif_annulation": null,
     "langue": { "code": "en", "libelle": "Anglais" }, "niveau": { "code": "B1", "libelle": "Intermédiaire" },
     "formateur": { "id_user": 12, "nom": "RANDRIA", "prenom": "Hery" }
   }
@@ -1394,7 +1397,8 @@ lointain.
 ```
 
 `statut` : `CONFIRMEE` | `ANNULEE` (`EN_ATTENTE` est réservé à une future liste d'attente). Le statut et les dates
-sont décidés par le serveur : le client ne les envoie jamais.
+sont décidés par le serveur : le client ne les envoie jamais. Pour un atelier annulé par le centre, la réservation est
+`ANNULEE` (avec `date_annulation`), `atelier.statut` vaut `ANNULE` et `atelier.motif_annulation` en donne la raison.
 
 ### `POST /ateliers/{id_atelier}/reservations` — rôle `APPRENANT`
 
@@ -1450,8 +1454,10 @@ Un champ verrouillé est refusé même si sa valeur est inchangée : le frontend
 
 ### `POST /ateliers/{id_atelier}/annuler` — rôle `ADMINISTRATEUR`
 
-Corps vide. **200** : `Atelier` au statut `ANNULE` ; ses réservations confirmées sont annulées et leur quota restitué.
-Rejouer l'appel ne change rien. **409** `ATELIER_PASSE` si l'atelier a déjà commencé.
+Corps : `{ "motif": "Le formateur est souffrant." }`, obligatoire (5 à 500 caractères, **422** sinon). **200** : `Atelier`
+au statut `ANNULE` avec son `motif_annulation` ; ses réservations confirmées sont annulées et chaque inscrit est prévenu
+par e-mail, après la réponse. Rejouer l'appel ne change rien (premier motif conservé, aucun nouvel e-mail).
+**409** `ATELIER_PASSE` si l'atelier a déjà commencé.
 
 ### `GET /formateur/ateliers` — rôle `FORMATEUR`
 
