@@ -1,8 +1,9 @@
 "use client";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
+import { estJour, VUES_CALENDRIER, type VueCalendrier } from "@/lib/calendrier";
 import { reservationsService } from "@/services/reservations.service";
-import type { CatalogueFiltres } from "@/types/atelier";
+import type { CalendrierFiltres, CatalogueFiltres } from "@/types/atelier";
 import { queryKeys } from "./queryKeys";
 import { useFiltresUrl } from "./useFiltresUrl";
 
@@ -27,26 +28,42 @@ export function useCatalogueAteliers(filtres: CatalogueFiltres) {
   });
 }
 
-// Langue et niveau sont des codes gérés par l'administrateur (critères libres)
-const CRITERES = { langue: null, niveau: null };
+/** Séances à venir de la semaine ou du mois affiché. */
+export function useCalendrierAteliers(filtres: CalendrierFiltres) {
+  return useQuery({
+    queryKey: queryKeys.calendrierAteliers(filtres),
+    queryFn: () => reservationsService.calendrier(filtres),
+  });
+}
 
-/** Filtres du catalogue, gardés dans l'URL (?langue=&niveau=&page=&taille=). */
+// Langue et niveau sont des codes gérés par l'administrateur (critères libres)
+const CRITERES = { langue: null, niveau: null, vue: VUES_CALENDRIER, date: null };
+
+interface ChangementsCatalogue extends Partial<CatalogueFiltres> {
+  vue?: VueCalendrier | null;
+}
+
+/**
+ * Filtres du catalogue, gardés dans l'URL (?langue=&niveau=&vue=&date=&page=&taille=). Sans vue : la liste.
+ * La date est partagée : premier jour de la liste, ou jour contenu dans la semaine ou le mois affiché.
+ */
 export function useCatalogueFiltres() {
   const { filtres, setFiltres } = useFiltresUrl(CRITERES);
   const catalogueFiltres = useMemo<CatalogueFiltres>(
-    () => ({ codeLangue: filtres.langue, codeNiveau: filtres.niveau, page: filtres.page, taille: filtres.taille }),
+    () => ({ codeLangue: filtres.langue, codeNiveau: filtres.niveau, aPartirDu: estJour(filtres.date) ? filtres.date : null, page: filtres.page, taille: filtres.taille }),
     [filtres],
   );
   const setCatalogueFiltres = useCallback(
-    ({ codeLangue, codeNiveau, ...autres }: Partial<CatalogueFiltres>) =>
+    ({ codeLangue, codeNiveau, aPartirDu, ...autres }: ChangementsCatalogue) =>
       setFiltres({
         ...autres,
         ...(codeLangue !== undefined && { langue: codeLangue }),
         ...(codeNiveau !== undefined && { niveau: codeNiveau }),
+        ...(aPartirDu !== undefined && { date: aPartirDu }),
       }),
     [setFiltres],
   );
-  return { filtres: catalogueFiltres, setFiltres: setCatalogueFiltres };
+  return { filtres: catalogueFiltres, vue: filtres.vue as VueCalendrier | null, setFiltres: setCatalogueFiltres };
 }
 
 /** Détail d'un atelier pour l'apprenant ; aucune requête tant qu'aucun atelier n'est choisi. */

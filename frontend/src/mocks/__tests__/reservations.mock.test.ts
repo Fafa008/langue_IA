@@ -1,3 +1,4 @@
+import { jourDuCentre } from "@/lib/calendrier";
 import { ateliersMock } from "@/mocks/ateliers.mock";
 import { reservationsMock } from "@/mocks/reservations.mock";
 
@@ -5,15 +6,24 @@ import { reservationsMock } from "@/mocks/reservations.mock";
  * Apprenant simulé : B1 en français, B2 en anglais, aucun test en mandarin ni en italien.
  * Ateliers du mock d'administration : 1 (fr A1, 8/10), 3 (zh HSK 1), 4 (fr B2), 6 (en A2, vide).
  */
-const TOUS = { codeLangue: null, codeNiveau: null, page: 1, taille: 50 };
+const TOUS = { codeLangue: null, codeNiveau: null, aPartirDu: null, page: 1, taille: 50 };
 
 describe("reservationsMock", () => {
-  it("catalogue : seulement les ateliers ouverts à venir, filtrables par niveau", async () => {
+  it("catalogue : ateliers à venir avec leur statut, filtrables par niveau", async () => {
     const { items } = await reservationsMock.catalogue(TOUS);
     expect(items.length).toBeGreaterThan(0);
-    expect(items.every((a) => a.statut === "OUVERT" && Date.parse(a.dateHeure) > Date.now())).toBe(true);
+    expect(items.every((a) => Date.parse(a.dateHeure) > Date.now())).toBe(true);
+    expect(new Set(items.map((a) => a.statut))).toEqual(new Set(["OUVERT", "COMPLET", "ANNULE"]));
     const a2 = await reservationsMock.catalogue({ ...TOUS, codeNiveau: "A2" });
     expect(a2.items.every((a) => a.niveau.code === "A2")).toBe(true);
+  });
+
+  it("calendrier : séances de la période seulement", async () => {
+    const { items } = await reservationsMock.catalogue(TOUS);
+    const jour = jourDuCentre(items[0].dateHeure);
+    const seances = await reservationsMock.calendrier({ codeLangue: null, codeNiveau: null, premierJour: jour, dernierJour: jour });
+    expect(seances.length).toBeGreaterThan(0);
+    expect(seances.every((a) => jourDuCentre(a.dateHeure) === jour)).toBe(true);
   });
 
   it("détail : raison de non-réservation selon le niveau", async () => {

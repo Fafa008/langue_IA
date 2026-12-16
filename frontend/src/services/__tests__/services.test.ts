@@ -384,13 +384,49 @@ describe("reservationsService (apprenant)", () => {
 
   afterEach(() => jest.useRealTimers());
 
-  it("catalogue : ateliers OUVERTS à partir de maintenant, filtrés par langue et niveau", async () => {
+  it("catalogue : ateliers à venir, tous statuts, filtrés par langue et niveau", async () => {
     jest.useFakeTimers().setSystemTime(new Date("2026-11-26T10:00:00Z"));
     const fetchMock = mockFetch({ body: { items: [], total: 0, page: 1, page_size: 10 } });
-    await httpReservationsService.catalogue({ codeLangue: "en", codeNiveau: "B1", page: 1, taille: 10 });
+    await httpReservationsService.catalogue({ codeLangue: "en", codeNiveau: "B1", aPartirDu: null, page: 1, taille: 10 });
     expect(fetchCall(fetchMock).url).toBe(
-      `${API}/ateliers?page=1&page_size=10&statut=OUVERT&a_partir_du=2026-11-26T10%3A00%3A00.000Z&code_langue=en&code_niveau=B1`,
+      `${API}/ateliers?page=1&page_size=10&a_partir_du=2026-11-26T10%3A00%3A00.000Z&code_langue=en&code_niveau=B1`,
     );
+  });
+
+  it("catalogue : à partir du jour choisi (minuit au centre), jamais avant maintenant", async () => {
+    jest.useFakeTimers().setSystemTime(new Date("2026-11-26T10:00:00Z"));
+    const fetchMock = mockFetch({ body: { items: [], total: 0, page: 1, page_size: 10 } });
+    const filtres = { codeLangue: null, codeNiveau: null, page: 1, taille: 10 };
+    await httpReservationsService.catalogue({ ...filtres, aPartirDu: "2026-12-01" });
+    await httpReservationsService.catalogue({ ...filtres, aPartirDu: "2026-11-26" });
+    const debuts = [0, 1].map((i) => new URL(fetchCall(fetchMock, i).url).searchParams.get("a_partir_du"));
+    expect(debuts).toEqual(["2026-11-30T21:00:00.000Z", "2026-11-26T10:00:00.000Z"]);
+  });
+
+  it("calendrier : lit les pages suivantes jusqu'à la fin de la période, dernier jour compris", async () => {
+    jest.useFakeTimers().setSystemTime(new Date("2026-11-26T10:00:00Z"));
+    const seance = (id: number, date_heure: string) => ({
+      ...RESUME_DTO,
+      id_atelier: id,
+      date_heure,
+      description: "Conversation.",
+      capacite_max: 8,
+      places_restantes: 7,
+    });
+    const fetchMock = mockFetch(
+      { body: { items: Array.from({ length: 50 }, (_, i) => seance(i + 1, "2026-12-01T06:00:00Z")), total: 150, page: 1, page_size: 50 } },
+      // Dimanche 6 décembre à 23 h au centre, puis lundi 7 à minuit
+      { body: { items: [seance(51, "2026-12-06T20:00:00Z"), seance(52, "2026-12-06T21:00:00Z")], total: 150, page: 2, page_size: 50 } },
+    );
+    const seances = await httpReservationsService.calendrier({
+      codeLangue: null,
+      codeNiveau: null,
+      premierJour: "2026-11-30",
+      dernierJour: "2026-12-06",
+    });
+    expect(seances).toHaveLength(51);
+    expect(seances[50].idAtelier).toBe(51);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("detail : réservation de l'apprenant et raison de non-réservation", async () => {

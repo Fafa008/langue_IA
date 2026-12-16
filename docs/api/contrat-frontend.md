@@ -1284,9 +1284,11 @@ reste conservé côté backend, sans texte brut.
 > **Branché**, conversions dans `src/services/atelier.mapper.ts` :
 > - administration : page `/espace/admin/ateliers`, `src/services/ateliers.service.ts` ;
 > - apprenant : pages `/espace/apprenant/ateliers` (« Mes ateliers ») et `/espace/apprenant/ateliers/reserver`
->   (catalogue), `src/services/reservations.service.ts`. Le catalogue appelle `GET /ateliers?statut=OUVERT&a_partir_du=<maintenant>`
->   (un atelier complet n'y figure pas) ; ses filtres de langue et de niveau viennent de `GET /diagnostic/langues`,
->   car `GET /langues` est réservé à l'administrateur.
+>   (catalogue en liste, semaine ou mois, US61), `src/services/reservations.service.ts`. Le catalogue appelle
+>   `GET /ateliers?a_partir_du=<maintenant ou jour choisi>` sans `statut` : les ateliers complets et annulés y figurent
+>   avec leur badge. Le calendrier lit les pages de 50 jusqu'à la fin de la période (pas de date de fin dans l'API).
+>   Les filtres de langue et de niveau viennent de `GET /diagnostic/langues`, car `GET /langues` est réservé à
+>   l'administrateur.
 > - formateur : page `/espace/formateur/ateliers` (« Mes ateliers »), `src/services/ateliers-formateur.service.ts` ;
 >   la liste est complète (sans pagination), la recherche et le filtre de statut s'appliquent donc dans le navigateur.
 >   Les inscrits viennent de `GET /ateliers/{id_atelier}/inscrits`, comme pour l'administrateur.

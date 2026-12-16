@@ -1,10 +1,12 @@
 import { ApiError } from "@/lib/api-client";
+import { debutDuJour, jourDuCentre } from "@/lib/calendrier";
 import { DELAI_ANNULATION_MS } from "@/lib/reservation";
 import type {
   AnnulationReservation,
   Atelier,
   AtelierDetail,
   AtelierResume,
+  CalendrierFiltres,
   CatalogueFiltres,
   Reservation,
 } from "@/types/atelier";
@@ -85,10 +87,16 @@ function trouverReservation(idReservation: number): Reservation {
 }
 
 export const reservationsMock = {
-  async catalogue({ codeLangue, codeNiveau, page, taille }: CatalogueFiltres): Promise<Paginated<Atelier>> {
-    const { items } = await ateliersMock.lister({ statut: "OUVERT", codeLangue, page: 1, taille: 1000 });
-    const resultats = items.filter((a) => Date.parse(a.dateHeure) > Date.now() && (!codeNiveau || a.niveau.code === codeNiveau));
+  async catalogue({ codeLangue, codeNiveau, aPartirDu, page, taille }: CatalogueFiltres): Promise<Paginated<Atelier>> {
+    const { items } = await ateliersMock.lister({ statut: null, codeLangue, page: 1, taille: 1000 });
+    const debut = Math.max(Date.now(), aPartirDu ? Date.parse(debutDuJour(aPartirDu)) : 0);
+    const resultats = items.filter((a) => Date.parse(a.dateHeure) >= debut && (!codeNiveau || a.niveau.code === codeNiveau));
     return { items: resultats.slice((page - 1) * taille, page * taille), total: resultats.length, page, taille };
+  },
+
+  async calendrier({ codeLangue, codeNiveau, premierJour, dernierJour }: CalendrierFiltres): Promise<Atelier[]> {
+    const { items } = await this.catalogue({ codeLangue, codeNiveau, aPartirDu: premierJour, page: 1, taille: 1000 });
+    return items.filter((a) => jourDuCentre(a.dateHeure) <= dernierJour);
   },
 
   async detail(idAtelier: number): Promise<AtelierDetail> {
