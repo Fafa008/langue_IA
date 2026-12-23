@@ -1,5 +1,5 @@
 "use client";
-import { CalendarDays, CalendarX, Info, Loader2, Plus } from "lucide-react";
+import { CalendarX, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import Alert from "@/components/ui/Alert";
@@ -46,33 +46,26 @@ export default function MesAteliersView() {
     <div className="mx-auto max-w-7xl">
       {toast && <Toast onClose={fermerToast}>{toast}</Toast>}
 
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-start gap-4">
-          <CalendarDays size={36} className="mt-1 shrink-0 text-primary" aria-hidden />
-          <div>
-            <h1>Mes ateliers</h1>
-            <p className="mt-1 text-base text-content-secondary">Les ateliers que vous avez réservés et leur statut.</p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Link href={`${ROUTES.apprenant.reserverAtelier}?vue=mois`} className="btn-secondary whitespace-nowrap">
-            <CalendarDays size={18} aria-hidden />
-            Voir le calendrier
-          </Link>
-          <Link href={ROUTES.apprenant.reserverAtelier} className="btn-primary whitespace-nowrap">
-            <Plus size={18} aria-hidden />
-            Réserver un atelier
-          </Link>
-        </div>
+      <div className="mb-6 inline-flex rounded-btn border border-border bg-surface p-1 shadow-sm" role="tablist" aria-label="Ateliers">
+        <Link
+          href={ROUTES.apprenant.reserverAtelier}
+          role="tab"
+          aria-selected="false"
+          className="rounded-lg px-5 py-3 font-semibold text-content-secondary hover:bg-background hover:text-content"
+        >
+          Catalogue des ateliers
+        </Link>
+        <Link
+          href={ROUTES.apprenant.ateliers}
+          role="tab"
+          aria-selected="true"
+          className="rounded-lg bg-primary px-5 py-3 font-semibold text-white"
+        >
+          Mes réservations{reservations !== undefined ? ` (${reservations.length})` : ""}
+        </Link>
       </div>
 
-      <p className="flex items-start gap-2 rounded-btn border border-border bg-surface px-4 py-3 text-content-secondary">
-        <Info size={18} className="mt-0.5 shrink-0" aria-hidden />
-        Seuls les ateliers que vous avez réservés s&apos;affichent ici. Une annulation au moins 24 h avant l&apos;atelier
-        vous rend la place sur votre abonnement.
-      </p>
-
-      <div role="tablist" aria-label="Mes réservations" className="mt-6 flex gap-6 border-b border-border">
+      <div role="tablist" aria-label="Mes réservations" className="sr-only focus-within:not-sr-only">
         {ONGLETS.map(({ id, libelle }) => {
           const actif = onglet === id;
           const nombre = listes[id]?.length;

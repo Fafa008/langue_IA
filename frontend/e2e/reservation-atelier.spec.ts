@@ -15,8 +15,8 @@ const reserver = (page: Page) => fiche(page).getByRole("button", { name: "Réser
 
 /** Ouvre la fiche d'un atelier depuis la liste. */
 async function ouvrirFiche(page: Page, titre: string) {
-  const ligne = page.getByRole("row").filter({ hasText: titre });
-  await ligne.getByRole("button", { name: /Voir/ }).click();
+  const carte = page.locator("article").filter({ hasText: titre });
+  await carte.getByRole("button", { name: "Détails" }).click();
   await expect(fiche(page).getByRole("heading", { name: titre })).toBeVisible();
 }
 
@@ -38,7 +38,7 @@ test.describe("Réservation d'un atelier (apprenant)", () => {
     await expect(valeur(page, "Places restantes")).toHaveText("4 sur 8");
     await expect(fiche(page).getByText("Confirmée")).toBeVisible();
     await expect(reserver(page)).toHaveCount(0);
-    await expect(page.getByRole("row").filter({ hasText: "Small talk" })).toContainText("4 places sur 8");
+    await expect(page.locator("article").filter({ hasText: "Small talk" })).toContainText("4/8 places");
   });
 
   test("depuis le calendrier : la dernière place réservée rend l'atelier complet", async ({ page }) => {
@@ -67,7 +67,7 @@ test.describe("Réservation d'un atelier (apprenant)", () => {
     await expect(reserver(page)).toHaveCount(0);
     // La raison n'est pas répétée sous le message, et la liste est à jour
     await expect(fiche(page).getByText("Cet atelier est complet.")).toHaveCount(1);
-    await expect(page.getByRole("row").filter({ hasText: "Small talk" })).toContainText("Complet");
+    await expect(page.locator("article").filter({ hasText: "Small talk" })).toContainText("Complet");
   });
 
   test("409 déjà inscrit (autre onglet) : message et réservation existante affichée", async ({ page }) => {

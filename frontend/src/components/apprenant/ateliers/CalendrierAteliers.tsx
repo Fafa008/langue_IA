@@ -5,7 +5,7 @@ import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
 import { useCalendrierAteliers } from "@/hooks/useReservations";
 import { getErrorMessage } from "@/lib/api-client";
-import { formatPlageHoraire, nomPersonne } from "@/lib/atelier";
+import { correspondRechercheAtelier, formatPlageHoraire, nomPersonne } from "@/lib/atelier";
 import {
   ateliersParJour,
   aujourdhui,
@@ -28,6 +28,7 @@ interface CalendrierAteliersProps {
   jour: string | null;
   codeLangue: string | null;
   codeNiveau: string | null;
+  recherche?: string;
   onJour: (jour: string | null) => void;
   /** Ouvre la semaine d'un jour (vue mois, jour chargé). */
   onSemaine: (jour: string) => void;
@@ -38,13 +39,14 @@ interface CalendrierAteliersProps {
  * Séances à venir par semaine ou par mois (US61), en heure du centre. Sur grand écran : une grille de 7 colonnes ;
  * sur mobile : la liste des jours. La navigation reste utilisable pendant un chargement ou après une erreur.
  */
-export default function CalendrierAteliers({ vue, jour, codeLangue, codeNiveau, onJour, onSemaine, onVoir }: CalendrierAteliersProps) {
+export default function CalendrierAteliers({ vue, jour, codeLangue, codeNiveau, recherche = "", onJour, onSemaine, onVoir }: CalendrierAteliersProps) {
   const present = aujourdhui();
   // Un lien ancien peut pointer sur une date passée : aucune séance à venir ne s'y trouve
   const reference = jour && jour > present ? jour : present;
   const jours = joursAffiches(vue, reference);
   const seances = useCalendrierAteliers({ codeLangue, codeNiveau, premierJour: jours[0], dernierJour: jours[jours.length - 1] });
-  const parJour = ateliersParJour(seances.data ?? []);
+  const ateliers = seances.data?.filter((atelier) => correspondRechercheAtelier(atelier, recherche));
+  const parJour = ateliersParJour(ateliers ?? []);
   const unite = vue === "semaine" ? "Semaine" : "Mois";
   const suffixe = vue === "semaine" ? "e" : "";
 
@@ -91,10 +93,14 @@ export default function CalendrierAteliers({ vue, jour, codeLangue, codeNiveau, 
         </div>
       ) : (
         <>
-          {seances.data.length === 0 && (
+          {ateliers?.length === 0 && (
             <div role="status" className="flex flex-col items-center px-6 py-8 text-center text-content-secondary">
               <CalendarX size={36} className="text-primary" aria-hidden />
-              <p className="mt-3 font-medium text-content">Aucun atelier à venir sur cette période.</p>
+              <p className="mt-3 font-medium text-content">
+                {recherche.trim()
+                  ? "Aucun atelier ne correspond à cette recherche sur cette période."
+                  : "Aucun atelier à venir sur cette période."}
+              </p>
               <p className="mt-1">Passez à la période suivante, ou changez la langue ou le niveau.</p>
             </div>
           )}

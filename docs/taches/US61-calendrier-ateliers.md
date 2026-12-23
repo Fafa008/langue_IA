@@ -10,7 +10,7 @@ Frontend seulement : aucune route ni migration ajoutée. La page « Réserver un
 
 | Vue | Contenu |
 |---|---|
-| Liste | Ateliers à venir paginés : titre, langue, niveau, date, horaire, durée, salle, formateur, disponibilité |
+| Liste | Cartes des ateliers à venir, paginées : titre, langue, niveau, date, horaire, durée, salle, formateur et jauge de disponibilité |
 | Semaine | 7 jours, du lundi au dimanche, avec toutes les informations de chaque séance |
 | Mois | Semaines entières qui couvrent le mois, 3 séances par jour au plus. « + n autres ateliers » ouvre la semaine. Sur grand écran, durée et formateur sont dans le détail. |
 
@@ -25,9 +25,9 @@ Ils sont gardés dans l'URL : `?langue=en&niveau=B1&vue=semaine&date=2026-12-21`
 
 | Filtre | Paramètre de l'API |
 |---|---|
-| Langue | `code_langue` |
-| Niveau requis | `code_niveau` (niveaux de la langue choisie) |
-| Date | `a_partir_du` : premier jour de la liste, ou début de la semaine ou du mois qui contient la date. Jamais avant l'instant présent. |
+| Langue | Sélecteur de langue ; `code_langue` |
+| Niveau requis | Sélecteur des niveaux de la langue choisie ; `code_niveau` |
+| Date | Sélecteur de date ; `a_partir_du` : premier jour de la liste, ou début de la semaine ou du mois qui contient la date. Jamais avant l'instant présent. |
 
 L'API n'a pas de date de fin : le calendrier lit les pages de 50 ateliers, triées par date, jusqu'à la fin de la période.
 

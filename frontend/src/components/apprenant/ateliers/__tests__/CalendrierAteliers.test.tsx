@@ -55,6 +55,14 @@ describe("Calendrier des ateliers (apprenant)", () => {
     expect(new Set(boutons.map((b) => b.className)).size).toBe(3);
   });
 
+  it("recherche : filtre les séances du calendrier sans tenir compte des accents", async () => {
+    service.calendrier.mockResolvedValue([seance(1, LUNDI), seance(2, LUNDI)]);
+    afficher(<CalendrierAteliers {...props} vue="semaine" jour={LUNDI} recherche="seance 2" />);
+
+    expect(await screen.findByRole("button", { name: /Séance 2/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Séance 1/ })).not.toBeInTheDocument();
+  });
+
   it("mois : trois séances par jour, les suivantes s'ouvrent dans la semaine", async () => {
     service.calendrier.mockResolvedValue([1, 2, 3, 4, 5].map((id) => seance(id, LUNDI)));
     afficher(<CalendrierAteliers {...props} vue="mois" jour={LUNDI} />);

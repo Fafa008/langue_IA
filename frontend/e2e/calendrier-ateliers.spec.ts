@@ -36,6 +36,11 @@ test.describe("Calendrier des ateliers (apprenant)", () => {
   test("filtres langue, niveau et date : envoyés à l'API et gardés d'une vue à l'autre", async ({ page }) => {
     const requetes = await ouvrirAteliers(page, `?vue=semaine&date=${jourUrl()}`);
     await expect(seance(page, "Conversation")).toBeVisible();
+    await page.getByRole("searchbox", { name: "Rechercher un atelier" }).fill("Small talk");
+    await expect(seance(page, "Small talk")).toBeVisible();
+    await expect(seance(page, "Conversation")).toHaveCount(0);
+    await page.getByRole("searchbox", { name: "Rechercher un atelier" }).fill("");
+
     await page.getByLabel("Filtrer par langue").selectOption("en");
     await expect(seance(page, "Conversation")).toHaveCount(0);
     await page.getByLabel("Filtrer par niveau requis").selectOption("B2");

@@ -33,15 +33,17 @@ const ATELIER = detail();
 beforeEach(() => {
   jest.clearAllMocks();
   service.catalogue.mockResolvedValue({ items: [ATELIER], total: 1, page: 1, taille: 10 });
+  service.mesReservations.mockResolvedValue([]);
 });
 
 describe("Réserver un atelier (apprenant)", () => {
   it("liste les ateliers ouverts avec les places restantes ; niveaux de la langue choisie", async () => {
     afficher(<CatalogueView />);
-    const ligne = within((await screen.findByText(ATELIER.titre)).closest("tr")!);
-    expect(ligne.getByText("5 places sur 8")).toBeInTheDocument();
+    const carte = within((await screen.findByText(ATELIER.titre)).closest("article")!);
+    expect(carte.getByText("3/8 places")).toBeInTheDocument();
+    expect(carte.getByText(/90 min/)).toBeInTheDocument();
     expect(service.catalogue).toHaveBeenCalledWith({ codeLangue: "en", codeNiveau: null, aPartirDu: null, page: 1, taille: 10 });
-    expect(ligne.getByText("Ouvert")).toBeInTheDocument();
+    expect(carte.getByText("Ouvert")).toBeInTheDocument();
 
     const niveau = screen.getByLabelText("Filtrer par niveau requis");
     await waitFor(() => expect(within(niveau).getByRole("option", { name: "B2" })).toBeInTheDocument());
@@ -53,7 +55,7 @@ describe("Réserver un atelier (apprenant)", () => {
   it("atelier complet : affiché avec son statut, sans proposer de réserver", async () => {
     service.catalogue.mockResolvedValue({ items: [detail({ statut: "COMPLET", placesRestantes: 0 })], total: 1, page: 1, taille: 10 });
     afficher(<CatalogueView />);
-    expect(await screen.findByText("Complet")).toBeInTheDocument();
+    expect((await screen.findAllByText("Complet")).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /Voir le détail/ })).toBeInTheDocument();
   });
 
