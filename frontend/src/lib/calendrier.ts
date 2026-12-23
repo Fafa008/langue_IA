@@ -55,6 +55,13 @@ export function joursAffiches(vue: VueCalendrier, jour: string): string[] {
 export const decalerPeriode = (vue: VueCalendrier, jour: string, sens: 1 | -1): string =>
   vue === "semaine" ? ajouterJours(lundi(jour), 7 * sens) : moisSuivant(jour, sens);
 
+/** Bornes calendaires exactes d'une semaine ou d'un mois, sans jours des périodes voisines. */
+export function bornesPeriode(vue: VueCalendrier, jour: string): { premierJour: string; dernierJour: string } {
+  const premierJour = vue === "semaine" ? lundi(jour) : premierDuMois(jour);
+  const dernierJour = vue === "semaine" ? ajouterJours(premierJour, 6) : ajouterJours(moisSuivant(jour, 1), -1);
+  return { premierJour, dernierJour };
+}
+
 /** La période contient le jour présent : il n'y a pas de séance à venir avant elle. */
 export const estPeriodeCourante = (vue: VueCalendrier, jour: string, present: string): boolean =>
   vue === "semaine" ? lundi(jour) <= lundi(present) : premierDuMois(jour) <= premierDuMois(present);
