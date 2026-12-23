@@ -78,9 +78,9 @@ describe("Réserver un atelier (apprenant)", () => {
     afficher(<CatalogueView />);
     fireEvent.click(await screen.findByRole("button", { name: /Voir et réserver/ }));
 
-    const panneau = within(await screen.findByRole("dialog", { name: "Détail de l'atelier" }));
+    const panneau = within(await screen.findByRole("dialog"));
     expect(await panneau.findByText("Engager une conversation simple.")).toBeInTheDocument();
-    fireEvent.click(panneau.getByRole("button", { name: /Réserver ma place/ }));
+    fireEvent.click(panneau.getByRole("button", { name: "Confirmer la réservation" }));
 
     await waitFor(() => expect(service.reserver).toHaveBeenCalledWith(6, expect.anything()));
     expect(await screen.findByText(/Votre place est réservée/)).toBeInTheDocument();
@@ -90,10 +90,10 @@ describe("Réserver un atelier (apprenant)", () => {
     service.detail.mockResolvedValue(detail({ reservable: false, raisonNonReservable: "NIVEAU_INCONNU" }));
     afficher(<CatalogueView />);
     fireEvent.click(await screen.findByRole("button", { name: /Voir et réserver/ }));
-    const panneau = within(await screen.findByRole("dialog", { name: "Détail de l'atelier" }));
+    const panneau = within(await screen.findByRole("dialog"));
     expect(await panneau.findByText(/Passez le test de positionnement/)).toBeInTheDocument();
     expect(panneau.getByRole("link", { name: "Passer le test" })).toHaveAttribute("href", ROUTES.apprenant.testDiagnostic.demarrage);
-    expect(panneau.queryByRole("button", { name: /Réserver ma place/ })).not.toBeInTheDocument();
+    expect(panneau.queryByRole("button", { name: "Confirmer la réservation" })).not.toBeInTheDocument();
   });
 
   it("409 : message du backend, fiche et liste relues pour montrer l'état réel", async () => {
@@ -102,13 +102,13 @@ describe("Réserver un atelier (apprenant)", () => {
     service.reserver.mockRejectedValue(new ApiError(409, "Cet atelier est complet.", "Cet atelier est complet."));
     afficher(<CatalogueView />);
     fireEvent.click(await screen.findByRole("button", { name: /Voir et réserver/ }));
-    const panneau = within(await screen.findByRole("dialog", { name: "Détail de l'atelier" }));
+    const panneau = within(await screen.findByRole("dialog"));
     expect(await panneau.findByText("5 sur 8")).toBeInTheDocument();
-    fireEvent.click(panneau.getByRole("button", { name: /Réserver ma place/ }));
+    fireEvent.click(panneau.getByRole("button", { name: "Confirmer la réservation" }));
 
     expect(await panneau.findByRole("alert")).toHaveTextContent("Cet atelier est complet.");
     expect(await panneau.findByText("0 sur 8")).toBeInTheDocument();
-    expect(panneau.queryByRole("button", { name: /Réserver ma place/ })).not.toBeInTheDocument();
+    expect(panneau.queryByRole("button", { name: "Confirmer la réservation" })).not.toBeInTheDocument();
     expect(panneau.getAllByText("Cet atelier est complet.")).toHaveLength(1);
     expect(service.catalogue).toHaveBeenCalledTimes(2);
   });
@@ -118,10 +118,10 @@ describe("Réserver un atelier (apprenant)", () => {
     service.reserver.mockRejectedValue(new ApiError(500, "Erreur"));
     afficher(<CatalogueView />);
     fireEvent.click(await screen.findByRole("button", { name: /Voir et réserver/ }));
-    const panneau = within(await screen.findByRole("dialog", { name: "Détail de l'atelier" }));
-    fireEvent.click(await panneau.findByRole("button", { name: /Réserver ma place/ }));
+    const panneau = within(await screen.findByRole("dialog"));
+    fireEvent.click(await panneau.findByRole("button", { name: "Confirmer la réservation" }));
     expect(await panneau.findByRole("alert")).toBeInTheDocument();
-    expect(panneau.getByRole("button", { name: /Réserver ma place/ })).toBeEnabled();
+    expect(panneau.getByRole("button", { name: "Confirmer la réservation" })).toBeEnabled();
     expect(service.detail).toHaveBeenCalledTimes(1);
   });
 
@@ -131,7 +131,7 @@ describe("Réserver un atelier (apprenant)", () => {
     );
     afficher(<CatalogueView />);
     fireEvent.click(await screen.findByRole("button", { name: /Voir et réserver/ }));
-    const panneau = within(await screen.findByRole("dialog", { name: "Détail de l'atelier" }));
+    const panneau = within(await screen.findByRole("dialog"));
     expect(await panneau.findByText("Motif : Formateur absent")).toBeInTheDocument();
     expect(panneau.queryByText("Places restantes")).not.toBeInTheDocument();
   });

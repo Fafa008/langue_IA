@@ -19,8 +19,8 @@ test.describe("Calendrier des ateliers (apprenant)", () => {
     await expect(smallTalk).toContainText("Hery RANDRIA");
 
     await smallTalk.click();
-    const detail = page.getByRole("dialog", { name: "Détail de l'atelier" });
-    await expect(detail.getByRole("button", { name: "Réserver ma place" })).toBeVisible();
+    const detail = page.getByRole("dialog", { name: "Small talk" });
+    await expect(detail.getByRole("button", { name: "Confirmer la réservation" })).toBeVisible();
   });
 
   test("complet et annulé : badges distincts, motif d'annulation dans le détail", async ({ page }) => {
@@ -28,9 +28,9 @@ test.describe("Calendrier des ateliers (apprenant)", () => {
     await expect(seance(page, "Débat").getByText("Complet")).toBeVisible();
     await expect(seance(page, "Cinéma").getByText("Annulé")).toBeVisible();
     await seance(page, "Cinéma").click();
-    const detail = page.getByRole("dialog", { name: "Détail de l'atelier" });
+    const detail = page.getByRole("dialog", { name: "Cinéma" });
     await expect(detail.getByText("Motif : Formateur absent")).toBeVisible();
-    await expect(detail.getByRole("button", { name: "Réserver ma place" })).toHaveCount(0);
+    await expect(detail.getByRole("button", { name: "Confirmer la réservation" })).toHaveCount(0);
   });
 
   test("filtres langue, niveau et date : envoyés à l'API et gardés d'une vue à l'autre", async ({ page }) => {

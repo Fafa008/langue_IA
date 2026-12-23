@@ -7,11 +7,11 @@ import { atelierDto, jourUrl, ouvrirAteliers } from "./support/ateliers";
  * L'API est simulée (support/ateliers.ts). Pas de liste d'attente : un atelier complet n'est pas réservable (D-AT-2).
  */
 
-const fiche = (page: Page) => page.getByRole("dialog", { name: "Détail de l'atelier" });
+const fiche = (page: Page) => page.getByRole("dialog");
 /** Valeur d'une ligne de la fiche, par son libellé. */
 const valeur = (page: Page, terme: string) =>
   fiche(page).locator("dl > div").filter({ has: page.getByText(terme, { exact: true }) }).locator("dd");
-const reserver = (page: Page) => fiche(page).getByRole("button", { name: "Réserver ma place" });
+const reserver = (page: Page) => fiche(page).getByRole("button", { name: "Confirmer la réservation" });
 
 /** Ouvre la fiche d'un atelier depuis la liste. */
 async function ouvrirFiche(page: Page, titre: string) {
@@ -25,18 +25,19 @@ test.describe("Réservation d'un atelier (apprenant)", () => {
     await ouvrirAteliers(page, "");
     await ouvrirFiche(page, "Small talk");
     await expect(valeur(page, "Date")).not.toBeEmpty();
-    await expect(valeur(page, "Horaire")).toContainText("09:00 – 10:30");
-    await expect(valeur(page, "Durée")).toHaveText("90 min");
+    await expect(valeur(page, "Horaire et durée")).toContainText("09:00 – 10:30 · 90 min");
     await expect(valeur(page, "Lieu")).toHaveText("Salle Ivato");
     await expect(valeur(page, "Formateur")).toHaveText("Hery RANDRIA");
     await expect(valeur(page, "Places restantes")).toHaveText("5 sur 8");
+    await expect(fiche(page).getByRole("link", { name: "Mes réservations" })).toHaveAttribute("href", "/espace/apprenant/ateliers");
+    await expect(fiche(page).getByRole("button", { name: /Annuler/i })).toHaveCount(0);
     const { violations } = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     expect(violations).toEqual([]);
 
     await reserver(page).click();
     await expect(page.getByText(/Votre place est réservée : « Small talk »/)).toBeVisible();
     await expect(valeur(page, "Places restantes")).toHaveText("4 sur 8");
-    await expect(fiche(page).getByText("Confirmée")).toBeVisible();
+    await expect(fiche(page).getByText("Confirmée", { exact: true })).toBeVisible();
     await expect(reserver(page)).toHaveCount(0);
     await expect(page.getByRole("row").filter({ hasText: "Small talk" })).toContainText("4 places sur 8");
   });
