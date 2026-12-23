@@ -29,11 +29,15 @@ const ligne = (titre: string) => screen.getByText(titre).closest("tr")!;
 describe("Mes ateliers (apprenant)", () => {
   it("onglets À venir et Historique avec leurs nombres ; l'historique contient passées et annulées", async () => {
     afficher(<MesAteliersView />);
-    expect(await screen.findByRole("tab", { name: "À venir (2)" })).toHaveAttribute("aria-selected", "true");
+    const aVenir = await screen.findByRole("tab", { name: "À venir (2)" });
+    const historique = await screen.findByRole("tab", { name: "Historique (2)" });
+    expect(aVenir).toBeVisible();
+    expect(historique).toBeVisible();
+    expect(aVenir).toHaveAttribute("aria-selected", "true");
     expect(within(ligne("Atelier 1")).getByText("Hery RANDRIA")).toBeInTheDocument();
     expect(within(ligne("Atelier 1")).getByText("Confirmée")).toBeInTheDocument();
 
-    fireEvent.click(await screen.findByRole("tab", { name: "Historique (2)" }));
+    fireEvent.click(historique);
     expect(screen.getByText("Atelier 4")).toBeInTheDocument();
     expect(screen.getByText("Atelier 3")).toBeInTheDocument();
     expect(screen.queryByText("Atelier 2")).not.toBeInTheDocument();
@@ -57,7 +61,7 @@ describe("Mes ateliers (apprenant)", () => {
     const proche = within(await waitFor(() => ligne("Atelier 1")));
     expect(proche.getByText("Annulation impossible à moins de 24 h")).toBeInTheDocument();
     expect(proche.queryByRole("button", { name: /Annuler/ })).not.toBeInTheDocument();
-    expect(within(ligne("Atelier 2")).queryByText("Annulation impossible à moins de 24 h")).not.toBeInTheDocument();
+    expect(within(ligne("Atelier 2")).getByText(/^Annulable jusqu'au /)).toBeInTheDocument();
   });
 
   it("refus du backend (délai dépassé entre-temps) : le message s'affiche dans la confirmation", async () => {
