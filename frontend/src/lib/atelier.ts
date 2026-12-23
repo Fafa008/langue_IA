@@ -140,6 +140,15 @@ export function toAtelierPayload(values: AtelierFormValues, atelier: Atelier | n
 
 const sansAccents = (texte: string) => texte.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
+/** Recherche insensible à la casse et aux accents dans le catalogue d'ateliers. */
+export function correspondRechercheAtelier(atelier: Atelier, recherche: string): boolean {
+  const terme = sansAccents(recherche.trim());
+  return (
+    !terme ||
+    sansAccents(`${atelier.titre} ${atelier.langue.libelle} ${atelier.formateur.prenom} ${atelier.formateur.nom} ${atelier.salle}`).includes(terme)
+  );
+}
+
 /**
  * Filtre local d'une liste déjà complète (ateliers du formateur) : intitulé, langue ou salle contenant le texte,
  * sans tenir compte des accents ni de la casse, et statut.

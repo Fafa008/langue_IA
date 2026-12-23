@@ -1,6 +1,7 @@
 import {
   ajouterJours,
   ateliersParJour,
+  bornesPeriode,
   debutDuJour,
   decalerPeriode,
   estJour,
@@ -35,6 +36,17 @@ describe("calendrier des ateliers", () => {
     expect(joursAffiches("mois", "2027-02-10")).toHaveLength(28);
     // Mai 2027 déborde sur 6 semaines
     expect(joursAffiches("mois", "2027-05-31")).toHaveLength(42);
+  });
+
+  it("bornes exactes pour les cartes d'une semaine ou d'un mois", () => {
+    expect(bornesPeriode("semaine", "2027-01-03")).toEqual({
+      premierJour: "2026-12-28",
+      dernierJour: "2027-01-03",
+    });
+    expect(bornesPeriode("mois", "2026-12-15")).toEqual({
+      premierJour: "2026-12-01",
+      dernierJour: "2026-12-31",
+    });
   });
 
   it("navigation : semaine et mois suivants, sans sauter un mois court", () => {

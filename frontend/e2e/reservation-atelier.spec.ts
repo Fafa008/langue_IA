@@ -14,9 +14,9 @@ const valeur = (page: Page, terme: string) =>
 const reserver = (page: Page) => fiche(page).getByRole("button", { name: "Réserver ma place" });
 
 /** Ouvre la fiche d'un atelier depuis la liste. */
-async function ouvrirFiche(page: Page, titre: string) {
-  const ligne = page.getByRole("row").filter({ hasText: titre });
-  await ligne.getByRole("button", { name: /Voir/ }).click();
+async function ouvrirFiche(page: Page, titre: string, action: "Détails" | "Réserver" = "Détails") {
+  const carte = page.locator("article").filter({ hasText: titre });
+  await carte.getByRole("button", { name: `${action} ${titre}` }).click();
   await expect(fiche(page).getByRole("heading", { name: titre })).toBeVisible();
 }
 
@@ -38,17 +38,20 @@ test.describe("Réservation d'un atelier (apprenant)", () => {
     await expect(valeur(page, "Places restantes")).toHaveText("4 sur 8");
     await expect(fiche(page).getByText("Confirmée")).toBeVisible();
     await expect(reserver(page)).toHaveCount(0);
-    await expect(page.getByRole("row").filter({ hasText: "Small talk" })).toContainText("4 places sur 8");
+    const carte = page.locator("article").filter({ hasText: "Small talk" });
+    await expect(carte).toContainText("4/8 places");
+    await expect(carte.getByRole("button", { name: "Déjà réservé Small talk" })).toBeDisabled();
   });
 
-  test("depuis le calendrier : la dernière place réservée rend l'atelier complet", async ({ page }) => {
+  test("depuis la vue Semaine : la dernière place réservée rend l'atelier complet", async ({ page }) => {
     await ouvrirAteliers(page, `?vue=semaine&date=${jourUrl()}`, { ateliers: [atelierDto(1, "Small talk", 0, 9, { places_restantes: 1 })] });
-    const seance = page.getByRole("region", { name: "Calendrier des ateliers" }).getByRole("button", { name: /Small talk/ });
-    await seance.click();
+    const carte = page.locator("article").filter({ hasText: "Small talk" });
+    await carte.getByRole("button", { name: "Réserver Small talk" }).click();
     await expect(valeur(page, "Places restantes")).toHaveText("1 sur 8");
     await reserver(page).click();
     await expect(valeur(page, "Places restantes")).toHaveText("0 sur 8");
-    await expect(seance.getByText("Complet")).toBeVisible();
+    await expect(carte.getByText("Complet", { exact: true }).first()).toBeVisible();
+    await expect(carte.getByRole("button", { name: "Déjà réservé Small talk" })).toBeDisabled();
   });
 
   test("409 atelier complet : message explicite et fiche rafraîchie, sans bouton", async ({ page }) => {
@@ -67,7 +70,7 @@ test.describe("Réservation d'un atelier (apprenant)", () => {
     await expect(reserver(page)).toHaveCount(0);
     // La raison n'est pas répétée sous le message, et la liste est à jour
     await expect(fiche(page).getByText("Cet atelier est complet.")).toHaveCount(1);
-    await expect(page.getByRole("row").filter({ hasText: "Small talk" })).toContainText("Complet");
+    await expect(page.locator("article").filter({ hasText: "Small talk" })).toContainText("Complet");
   });
 
   test("409 déjà inscrit (autre onglet) : message et réservation existante affichée", async ({ page }) => {
