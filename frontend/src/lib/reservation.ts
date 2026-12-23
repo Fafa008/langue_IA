@@ -17,6 +17,10 @@ export const DELAI_ANNULATION_MS = 24 * 60 * 60 * 1000;
 
 const debut = (r: Reservation) => Date.parse(r.atelier.dateHeure);
 
+/** Dernier instant où l'apprenant peut annuler une réservation confirmée. */
+export const dateLimiteAnnulation = (r: Reservation): string | null =>
+  r.statut === "CONFIRMEE" ? new Date(debut(r) - DELAI_ANNULATION_MS).toISOString() : null;
+
 /** À venir : réservation confirmée d'un atelier qui n'a pas commencé (ce que renvoie a_venir=true). */
 export const estAVenir = (r: Reservation, maintenant = Date.now()): boolean =>
   r.statut === "CONFIRMEE" && debut(r) > maintenant;

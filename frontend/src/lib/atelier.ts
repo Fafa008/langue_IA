@@ -41,6 +41,9 @@ const formatHeure = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: 
 /** « 2026-10-14T06:00:00Z » → « mer. 14 oct. 2026 » (heure du centre). */
 export const formatJourAtelier = (iso: string): string => formatJour.format(new Date(iso));
 
+/** « 2026-10-14T06:00:00Z » → « mer. 14 oct. 2026 à 09:00 » (heure du centre). */
+export const formatDateHeureAtelier = (iso: string): string => `${formatJourAtelier(iso)} à ${formatHeure.format(new Date(iso))}`;
+
 /** « 09:00 – 11:00 » (heure du centre). */
 export const formatPlageHoraire = (debut: string, fin: string): string =>
   `${formatHeure.format(new Date(debut))} – ${formatHeure.format(new Date(fin))}`;

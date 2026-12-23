@@ -1,4 +1,4 @@
-import { annulationHorsDelai, estAVenir, historique, peutAnnuler, raisonNonReservable } from "@/lib/reservation";
+import { annulationHorsDelai, dateLimiteAnnulation, estAVenir, historique, peutAnnuler, raisonNonReservable } from "@/lib/reservation";
 import { ROUTES } from "@/lib/routes";
 import type { Reservation } from "@/types/atelier";
 
@@ -53,6 +53,11 @@ describe("classement des réservations", () => {
 
 describe("délai d'annulation (D-AT-6 : 24 h)", () => {
   const DEMAIN_MEME_HEURE = reservation(5, "2026-11-27T10:00:00Z");
+  it("calcule le dernier instant d'annulation en UTC", () => {
+    expect(dateLimiteAnnulation(FUTURE)).toBe("2026-11-27T13:00:00.000Z");
+    expect(dateLimiteAnnulation(ANNULEE_FUTURE)).toBeNull();
+  });
+
   it("24 h pile : encore annulable ; une seconde de moins : trop tard", () => {
     expect(peutAnnuler(DEMAIN_MEME_HEURE, MAINTENANT)).toBe(true);
     expect(peutAnnuler(DEMAIN_MEME_HEURE, MAINTENANT + 1000)).toBe(false);

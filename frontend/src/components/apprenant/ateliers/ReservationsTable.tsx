@@ -1,8 +1,8 @@
 import { Ban, FileText } from "lucide-react";
 import ActionsLigne from "@/components/ui/ActionsLigne";
 import Avatar from "@/components/ui/Avatar";
-import { formatJourAtelier, formatPlageHoraire, nomPersonne } from "@/lib/atelier";
-import { annulationHorsDelai, peutAnnuler } from "@/lib/reservation";
+import { formatDateHeureAtelier, formatJourAtelier, formatPlageHoraire, nomPersonne } from "@/lib/atelier";
+import { annulationHorsDelai, dateLimiteAnnulation, estAVenir, peutAnnuler } from "@/lib/reservation";
 import type { Reservation } from "@/types/atelier";
 import ReservationStatutBadge from "./ReservationStatutBadge";
 
@@ -36,6 +36,7 @@ export default function ReservationsTable({ reservations, onAction }: Reservatio
         <tbody>
           {reservations.map((r) => {
             const { atelier } = r;
+            const limiteAnnulation = dateLimiteAnnulation(r);
             return (
               <tr key={r.idReservation} className="border-b border-border last:border-0 hover:bg-background/60">
                 <td className="px-4 py-3">
@@ -67,8 +68,12 @@ export default function ReservationsTable({ reservations, onAction }: Reservatio
                       {atelier.motifAnnulation && ` : ${atelier.motifAnnulation}`}
                     </p>
                   )}
-                  {annulationHorsDelai(r) && (
-                    <p className="mt-1 text-small text-content-secondary">Annulation impossible à moins de 24 h</p>
+                  {estAVenir(r) && limiteAnnulation && (
+                    <p className="mt-1 text-small text-content-secondary">
+                      {annulationHorsDelai(r)
+                        ? "Annulation impossible à moins de 24 h"
+                        : `Annulable jusqu'au ${formatDateHeureAtelier(limiteAnnulation)}`}
+                    </p>
                   )}
                 </td>
                 <td className="px-4 py-3">

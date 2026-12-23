@@ -99,5 +99,9 @@ export function useReserverAtelier() {
 
 export function useAnnulerReservation() {
   const recharger = useRechargerReservations();
-  return useMutation({ mutationFn: reservationsService.annuler, onSuccess: recharger });
+  return useMutation({
+    mutationFn: reservationsService.annuler,
+    onSuccess: recharger,
+    onError: (erreur) => (isRetryable(erreur) ? undefined : recharger()),
+  });
 }
