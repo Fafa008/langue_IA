@@ -1,4 +1,5 @@
 import { depuisSaisieCentre, versSaisieCentre } from "@/lib/atelier";
+import { formatDateCourte } from "@/lib/date";
 import type { Atelier } from "@/types/atelier";
 
 /*
@@ -55,26 +56,28 @@ export function joursAffiches(vue: VueCalendrier, jour: string): string[] {
 export const decalerPeriode = (vue: VueCalendrier, jour: string, sens: 1 | -1): string =>
   vue === "semaine" ? ajouterJours(lundi(jour), 7 * sens) : moisSuivant(jour, sens);
 
+/** Bornes calendaires exactes d'une semaine ou d'un mois, sans jours des périodes voisines. */
+export function bornesPeriode(vue: VueCalendrier, jour: string): { premierJour: string; dernierJour: string } {
+  const premierJour = vue === "semaine" ? lundi(jour) : premierDuMois(jour);
+  const dernierJour = vue === "semaine" ? ajouterJours(premierJour, 6) : ajouterJours(moisSuivant(jour, 1), -1);
+  return { premierJour, dernierJour };
+}
+
 /** La période contient le jour présent : il n'y a pas de séance à venir avant elle. */
 export const estPeriodeCourante = (vue: VueCalendrier, jour: string, present: string): boolean =>
   vue === "semaine" ? lundi(jour) <= lundi(present) : premierDuMois(jour) <= premierDuMois(present);
 
-const formateur = (options: Intl.DateTimeFormatOptions) => {
-  const format = new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: "UTC" });
-  return (jour: string) => format.format(enDate(jour));
-};
+const formatJour = (jour: string) => formatDateCourte(enDate(jour), "UTC");
 
-/** « lun. 14 déc. » */
-export const formatJourCourt = formateur({ weekday: "short", day: "numeric", month: "short" });
-/** « lundi 14 décembre 2026 » */
-export const formatJourLong = formateur({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
-const formatMois = formateur({ month: "long", year: "numeric" });
-const formatJourMois = formateur({ day: "numeric", month: "short" });
-const formatJourMoisAnnee = formateur({ day: "numeric", month: "short", year: "numeric" });
+/** « 14/12/2026 » */
+export const formatJourCourt = formatJour;
+export const formatJourLong = formatJour;
 
-/** « décembre 2026 » ou « 14 déc. – 20 déc. 2026 ». */
+/** « 01/12/2026 – 31/12/2026 » ou « 14/12/2026 – 20/12/2026 ». */
 export const libellePeriode = (vue: VueCalendrier, jour: string): string =>
-  vue === "mois" ? formatMois(jour) : `${formatJourMois(lundi(jour))} – ${formatJourMoisAnnee(ajouterJours(lundi(jour), 6))}`;
+  vue === "mois"
+    ? `${formatJour(premierDuMois(jour))} – ${formatJour(ajouterJours(moisSuivant(jour, 1), -1))}`
+    : `${formatJour(lundi(jour))} – ${formatJour(ajouterJours(lundi(jour), 6))}`;
 
 /** Séances regroupées par jour du centre, dans l'ordre reçu (chronologique). */
 export function ateliersParJour(ateliers: Atelier[]): Map<string, Atelier[]> {

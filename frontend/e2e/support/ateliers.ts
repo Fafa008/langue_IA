@@ -104,6 +104,25 @@ export async function ouvrirAteliers(page: Page, query: string, { ateliers = ATE
     );
     await json(route, 200, { items, total: items.length, page: 1, page_size: Number(params.get("page_size")) });
   });
+  await page.route(/\/api\/v1\/reservations\/mes(?:\?.*)?$/, async (route) => {
+    if (await handlePreflight(route)) return;
+    const items = [...reservations].flatMap((idAtelier) => {
+      const atelier = db.find((a) => a.id_atelier === idAtelier);
+      return atelier
+        ? [
+            {
+              id_reservation: 40 + idAtelier,
+              id_atelier: idAtelier,
+              statut: "CONFIRMEE",
+              date_reservation: new Date().toISOString(),
+              date_annulation: null,
+              atelier,
+            },
+          ]
+        : [];
+    });
+    await json(route, 200, items);
+  });
   await page.route(/\/api\/v1\/ateliers\/\d+$/, async (route) => {
     if (await handlePreflight(route)) return;
     const atelier = db.find((a) => a.id_atelier === Number(route.request().url().split("/").pop()))!;

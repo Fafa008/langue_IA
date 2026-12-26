@@ -48,6 +48,8 @@ export const queryKeys = {
   detailAtelier: (idAtelier: number) => ["ateliers", idAtelier, "detail"] as const,
   /** Ateliers du formateur connecté (sous le préfixe « ateliers »). */
   ateliersFormateur: ["ateliers", "formateur"] as const,
+  /** Participants et statuts de présence d'un atelier (US65). */
+  presencesAtelier: (idAtelier: number) => ["ateliers", idAtelier, "presences"] as const,
   /** Réservations de l'apprenant connecté (à venir, ou toutes). */
   reservationsToutes: ["reservations"] as const,
   mesReservations: (aVenir: boolean) => ["reservations", aVenir ? "a-venir" : "toutes"] as const,

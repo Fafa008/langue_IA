@@ -1291,7 +1291,9 @@ reste conservé côté backend, sans texte brut.
 >   l'administrateur.
 > - formateur : page `/espace/formateur/ateliers` (« Mes ateliers »), `src/services/ateliers-formateur.service.ts` ;
 >   la liste est complète (sans pagination), la recherche et le filtre de statut s'appliquent donc dans le navigateur.
->   Les inscrits viennent de `GET /ateliers/{id_atelier}/inscrits`, comme pour l'administrateur.
+>   Les inscrits et leurs présences viennent de `GET /ateliers/{id_atelier}/presences` ; le formateur responsable
+>   les enregistre avec `PUT /ateliers/{id_atelier}/reservations/{id_reservation}/presence`. L'administrateur voit
+>   le même panneau en lecture seule.
 > Ateliers de conversation **en présentiel** (8 à 10 places), animés par un formateur. Toutes les dates sont en UTC
 > (ISO 8601) ; le frontend les affiche et les saisit en heure d'Antananarivo (UTC+3, `src/lib/atelier.ts`) et envoie
 > la date d'un atelier avec son fuseau (`2026-12-03T16:00:00+03:00`).
@@ -1328,7 +1330,7 @@ Le frontend affiche `detail` (message en français, sans détail technique) et p
 | HTTP | `code` |
 | --- | --- |
 | 404 | `ATELIER_INTROUVABLE`, `RESERVATION_INTROUVABLE` (y compris la réservation d'un autre apprenant) |
-| 409 | `ATELIER_COMPLET`, `DOUBLE_RESERVATION`, `CHEVAUCHEMENT_APPRENANT`, `CHEVAUCHEMENT_FORMATEUR`, `ATELIER_AVEC_RESERVATIONS`, `ANNULATION_IMPOSSIBLE`, `DELAI_ANNULATION_DEPASSE`, `ATELIER_NON_OUVERT` (atelier annulé), `ATELIER_PASSE` (déjà commencé ou passé) |
+| 409 | `ATELIER_COMPLET`, `DOUBLE_RESERVATION`, `CHEVAUCHEMENT_APPRENANT`, `CHEVAUCHEMENT_FORMATEUR`, `ATELIER_AVEC_RESERVATIONS`, `ANNULATION_IMPOSSIBLE`, `DELAI_ANNULATION_DEPASSE`, `RESERVATION_NON_CONFIRMEE`, `ATELIER_NON_OUVERT` (atelier annulé), `ATELIER_PASSE` (déjà commencé ou passé) |
 | 422 | `ABONNEMENT_INACTIF`, `QUOTA_EPUISE`, `LANGUE_NON_INCLUSE`, `HORS_PERIODE_ABONNEMENT`, `NIVEAU_INSUFFISANT`, `NIVEAU_INCONNU`, `FORMATEUR_LANGUE`, `NIVEAU_HORS_REFERENTIEL`, `CAPACITE_INVALIDE`, `SALLE_OBLIGATOIRE`, `LANGUE_INCONNUE`, `FORMATEUR_INTROUVABLE` |
 
 Un rôle non autorisé reçoit **403** `{ "detail": "Droits insuffisants." }` (sans `code`) ; un champ inconnu ou mal
@@ -1475,6 +1477,21 @@ par e-mail, après la réponse. Rejouer l'appel ne change rien (premier motif co
 
 **200** : apprenants dont la réservation est confirmée, triés par nom : `[{ "id_user": 7, "nom": "RAKOTO",
 "prenom": "Rova" }]`. Jamais d'e-mail ni d'autre donnée personnelle. **403** pour un autre formateur ou un apprenant.
+
+### `GET /ateliers/{id_atelier}/presences` — formateur de l'atelier ou `ADMINISTRATEUR` (US65)
+
+**200** : participants dont la réservation est confirmée, triés par nom et prénom, avec leur présence :
+`[{ "id_reservation": 41, "id_user": 7, "nom": "RAKOTO", "prenom": "Rova", "statut_presence": "NON_RENSEIGNE",
+"date_saisie_presence": null }]`. Sans ligne `presence`, le statut vaut `NON_RENSEIGNE` et la date est `null`.
+L'administrateur consulte en lecture seule ; **403** pour un autre formateur ou un apprenant.
+
+### `PUT /ateliers/{id_atelier}/reservations/{id_reservation}/presence` — formateur de l'atelier
+
+Corps : `{ "statut_presence": "PRESENT" }` (`PRESENT`, `ABSENT` ou `EXCUSE` ; `NON_RENSEIGNE` est l'état initial
+sans enregistrement). Crée ou met à jour l'unique présence de la réservation confirmée, enregistre le formateur
+connecté et la date de saisie, sans restriction d'horaire. **200** : le participant et son statut. **404**
+`RESERVATION_INTROUVABLE` (réservation inconnue ou d'un autre atelier), **409** `RESERVATION_NON_CONFIRMEE`
+(réservation annulée), **422** statut invalide. **403** pour l'administrateur, un autre formateur ou un apprenant.
 
 ## Contenus pédagogiques du formateur (USPxx) — rôle `FORMATEUR` — **proposition, non implémentée**
 

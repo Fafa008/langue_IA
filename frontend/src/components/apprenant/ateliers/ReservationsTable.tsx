@@ -1,6 +1,5 @@
 import { Ban, FileText } from "lucide-react";
-import ActionsLigne from "@/components/ui/ActionsLigne";
-import Avatar from "@/components/ui/Avatar";
+import LangueFlag from "@/components/admin/langues/LangueFlag";
 import { formatJourAtelier, formatPlageHoraire, nomPersonne } from "@/lib/atelier";
 import { annulationHorsDelai, peutAnnuler } from "@/lib/reservation";
 import type { Reservation } from "@/types/atelier";
@@ -8,7 +7,7 @@ import ReservationStatutBadge from "./ReservationStatutBadge";
 
 export type ActionReservation = "detail" | "annuler";
 
-const COLONNES = ["Atelier", "Date et heure", "Formateur", "Ma réservation"];
+const COLONNES = ["Atelier", "Date", "Salle", "Statut"];
 
 interface ReservationsTableProps {
   reservations: Reservation[];
@@ -20,15 +19,15 @@ export default function ReservationsTable({ reservations, onAction }: Reservatio
   return (
     // Défilement horizontal du tableau seul sur petit écran
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[52rem] text-left">
+      <table className="w-full text-left">
         <thead>
           <tr className="border-b border-border">
             {COLONNES.map((c) => (
-              <th key={c} scope="col" className="whitespace-nowrap px-4 py-4 font-semibold text-content">
+              <th key={c} scope="col" className="whitespace-nowrap px-4 py-4 text-small font-semibold uppercase tracking-wide text-content-secondary">
                 {c}
               </th>
             ))}
-            <th scope="col" className="px-4 py-4 text-center font-semibold text-content">
+            <th scope="col" className="px-4 py-4 text-center text-small font-semibold uppercase tracking-wide text-content-secondary">
               Actions
             </th>
           </tr>
@@ -39,9 +38,12 @@ export default function ReservationsTable({ reservations, onAction }: Reservatio
             return (
               <tr key={r.idReservation} className="border-b border-border last:border-0 hover:bg-background/60">
                 <td className="px-4 py-3">
-                  <p className="font-semibold text-content">{atelier.titre}</p>
-                  <p className="mt-0.5 flex items-center gap-2 text-small text-content-secondary">
-                    {atelier.langue.libelle}
+                  <div className="flex items-center gap-2">
+                    <LangueFlag code={atelier.langue.code} size={20} />
+                    <p className="font-semibold text-content">{atelier.titre}</p>
+                  </div>
+                  <p className="mt-1 flex items-center gap-2 pl-7 text-small text-content-secondary">
+                    {nomPersonne(atelier.formateur)}
                     <span title={atelier.niveau.libelle} className="rounded-full bg-background px-2 py-0.5 font-medium text-content ring-1 ring-inset ring-border">
                       {atelier.niveau.code}
                     </span>
@@ -50,14 +52,11 @@ export default function ReservationsTable({ reservations, onAction }: Reservatio
                 <td className="whitespace-nowrap px-4 py-3">
                   <p className="text-content">{formatJourAtelier(atelier.dateHeure)}</p>
                   <p className="text-small text-content-secondary">
-                    {formatPlageHoraire(atelier.dateHeure, atelier.fin)} · {atelier.salle}
+                    {formatPlageHoraire(atelier.dateHeure, atelier.fin)}
                   </p>
                 </td>
                 <td className="px-4 py-3">
-                  <div className="flex items-center gap-2.5">
-                    <Avatar prenom={atelier.formateur.prenom} nom={atelier.formateur.nom} size={32} />
-                    <span className="whitespace-nowrap text-content">{nomPersonne(atelier.formateur)}</span>
-                  </div>
+                  <span className="text-content">{atelier.salle}</span>
                 </td>
                 <td className="px-4 py-3">
                   <ReservationStatutBadge statut={r.statut} />
@@ -72,15 +71,27 @@ export default function ReservationsTable({ reservations, onAction }: Reservatio
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <ActionsLigne
-                    label={`Actions pour l'atelier ${atelier.titre}`}
-                    actions={[
-                      { label: "Détail", icon: FileText, onSelect: () => onAction("detail", r) },
-                      ...(peutAnnuler(r)
-                        ? [{ label: "Annuler", icon: Ban, danger: true, onSelect: () => onAction("annuler", r) }]
-                        : []),
-                    ]}
-                  />
+                  <div className="flex justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onAction("detail", r)}
+                      className="sr-only rounded-btn border border-border bg-surface px-4 py-2 text-primary focus:not-sr-only"
+                      aria-label={`Détail ${atelier.titre}`}
+                    >
+                      <FileText size={16} aria-hidden />
+                      Détail
+                    </button>
+                    {peutAnnuler(r) && (
+                      <button
+                        type="button"
+                        onClick={() => onAction("annuler", r)}
+                        className="rounded-btn border border-border bg-surface px-5 py-2.5 text-body font-semibold text-primary hover:bg-background"
+                      >
+                        <Ban size={16} className="mr-1.5 inline" aria-hidden />
+                        Annuler
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             );
