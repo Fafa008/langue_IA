@@ -1,4 +1,4 @@
-import { formatDateCourte } from "@/lib/date";
+import { formatDateCourte, formatDateHeure, formatHeure } from "@/lib/date";
 import { ELLIPSE, nombreDePages, pagesAffichees } from "@/lib/pagination";
 
 describe("nombreDePages", () => {
@@ -36,5 +36,14 @@ describe("formatDateCourte", () => {
   it("formate en JJ/MM/AAAA", () => {
     expect(formatDateCourte("2025-01-12T12:00:00Z")).toBe("12/01/2025");
     expect(formatDateCourte("pas une date")).toBe("—");
+  });
+
+  it("formate une date avec heure en JJ/MM/AAAA HH:MM:SS", () => {
+    expect(formatDateHeure("2025-01-12T12:00:00Z", "UTC")).toBe("12/01/2025 12:00:00");
+    expect(formatDateHeure("pas une date")).toBe("—");
+  });
+
+  it("formate une heure en HH:MM:SS", () => {
+    expect(formatHeure("2025-01-12T12:00:45Z", "UTC")).toBe("12:00:45");
   });
 });

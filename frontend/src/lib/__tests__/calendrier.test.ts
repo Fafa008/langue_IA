@@ -64,8 +64,8 @@ describe("calendrier des ateliers", () => {
   });
 
   it("libellés et regroupement par jour du centre", () => {
-    expect(libellePeriode("mois", "2026-12-15")).toBe("décembre 2026");
-    expect(libellePeriode("semaine", "2026-12-15")).toBe("14 déc. – 20 déc. 2026");
+    expect(libellePeriode("mois", "2026-12-15")).toBe("01/12/2026 – 31/12/2026");
+    expect(libellePeriode("semaine", "2026-12-15")).toBe("14/12/2026 – 20/12/2026");
     const tard = detail({ idAtelier: 1, dateHeure: "2026-12-14T22:00:00Z" });
     const matin = detail({ idAtelier: 2, dateHeure: "2026-12-15T06:00:00Z" });
     expect(ateliersParJour([tard, matin]).get("2026-12-15")).toEqual([tard, matin]);

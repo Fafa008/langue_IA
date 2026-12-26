@@ -50,7 +50,7 @@ export default function ReservationsTable({ reservations, onAction }: Reservatio
                   </p>
                 </td>
                 <td className="whitespace-nowrap px-4 py-3">
-                  <p className="text-content">{formatJourAtelier(atelier.dateHeure).replace(/\s+\d{4}$/u, "")}</p>
+                  <p className="text-content">{formatJourAtelier(atelier.dateHeure)}</p>
                   <p className="text-small text-content-secondary">
                     {formatPlageHoraire(atelier.dateHeure, atelier.fin)}
                   </p>

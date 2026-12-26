@@ -36,7 +36,7 @@ describe("Ateliers de la période (apprenant)", () => {
     afficher(<AteliersPeriode {...props} vue="semaine" jour={LUNDI} />);
 
     const atelier = await carte("Séance 1");
-    expect(await within(atelier).findByText("09:00 – 10:30 · 90 min")).toBeInTheDocument();
+    expect(await within(atelier).findByText("09:00:00 – 10:30:00 · 90 min")).toBeInTheDocument();
     expect(atelier).toHaveTextContent("Anglais");
     expect(atelier).toHaveTextContent("B1");
     expect(atelier).toHaveTextContent("Hery RANDRIA");

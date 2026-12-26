@@ -5,6 +5,7 @@ import { ArrowRight, History } from "lucide-react";
 import Alert from "@/components/ui/Alert";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { DUREE_TEST_MINUTES } from "@/lib/etapesTest";
+import { formatDateHeure } from "@/lib/date";
 import { libelleLangue } from "@/lib/languages";
 import type { TestInterrompu as TestInterrompuType } from "@/types/test-diagnostic";
 
@@ -17,8 +18,6 @@ interface TestInterrompuProps {
   /** Message déjà rédigé pour l'apprenant (aucun détail technique). */
   erreur?: string | null;
 }
-
-const dateDebut = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" });
 
 /** « d'anglais », « de français ». */
 const deLangue = (code: string) => {
@@ -53,7 +52,7 @@ export default function TestInterrompu({
         Test interrompu
       </h2>
       <p className="mt-2 text-content">
-        Votre test {deLangue(test.langue)} commencé le {dateDebut.format(test.debut)} n&apos;est pas terminé.
+        Votre test {deLangue(test.langue)} commencé le {formatDateHeure(test.debut)} n&apos;est pas terminé.
       </p>
       <ul className="mt-3 space-y-1 text-content" data-testid="test-interrompu-detail">
         <li>

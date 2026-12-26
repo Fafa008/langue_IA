@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import Alert from "@/components/ui/Alert";
 import { useInscriptions } from "@/hooks/useTableauDeBord";
 import { getErrorMessage } from "@/lib/api-client";
+import { formatDateCourte } from "@/lib/date";
 import { graduations, indicesEtiquettes } from "@/lib/graphique";
 import { pluriel } from "@/lib/format";
 import { PERIODES_INSCRIPTIONS, type InscriptionsDuJour, type PeriodeInscriptions } from "@/types/tableau-de-bord";
@@ -11,9 +12,6 @@ import CarteSection from "./CarteSection";
 
 const HAUTEUR = 220;
 const MARGES = { haut: 12, droite: 12, bas: 28, gauche: 36 };
-
-const jourMois = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" });
-const jourComplet = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
 /** « 2026-10-14 » lu en heure locale (new Date("2026-10-14") serait minuit UTC, donc parfois la veille). */
 function lireDate(iso: string): Date {
@@ -139,7 +137,7 @@ function Courbe({ donnees }: { donnees: InscriptionsDuJour[] }) {
               textAnchor={i === 0 ? "start" : i === dernier ? "end" : "middle"}
               className="fill-content-secondary text-[0.6875rem]"
             >
-              {jourMois.format(lireDate(donnees[i].date))}
+              {formatDateCourte(lireDate(donnees[i].date))}
             </text>
           ))}
 
@@ -178,7 +176,7 @@ function Courbe({ donnees }: { donnees: InscriptionsDuJour[] }) {
           }`}
           style={{ left: x(survol) + (survol > dernier / 2 ? -12 : 12) }}
         >
-          <span className="block first-letter:uppercase">{jourComplet.format(lireDate(point.date))}</span>
+          <span className="block first-letter:uppercase">{formatDateCourte(lireDate(point.date))}</span>
           <span className="font-semibold">{pluriel(point.nombre, "inscription")}</span>
         </div>
       )}
@@ -195,7 +193,7 @@ function Courbe({ donnees }: { donnees: InscriptionsDuJour[] }) {
         <tbody>
           {donnees.map((d) => (
             <tr key={d.date}>
-              <td>{jourComplet.format(lireDate(d.date))}</td>
+              <td>{formatDateCourte(lireDate(d.date))}</td>
               <td>{d.nombre}</td>
             </tr>
           ))}

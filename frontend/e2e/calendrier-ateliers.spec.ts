@@ -14,7 +14,7 @@ test.describe("Planning des ateliers (apprenant)", () => {
   test("semaine : les ateliers de la période sont présentés en cartes", async ({ page }) => {
     await ouvrirAteliers(page, `?vue=semaine&date=${jourUrl()}`);
     const smallTalk = carte(page, "Small talk");
-    await expect(smallTalk).toContainText("09:00 – 10:30 · 90 min");
+    await expect(smallTalk).toContainText("09:00:00 – 10:30:00 · 90 min");
     await expect(smallTalk).toContainText("Anglais");
     await expect(smallTalk).toContainText("B1");
     await expect(smallTalk).toContainText("Hery RANDRIA");

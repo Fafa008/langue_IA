@@ -6,8 +6,10 @@ import type {
   AtelierPayload,
   AtelierResume,
   PersonneAtelier,
+  PresenceParticipant,
   Reservation,
   StatutAtelier,
+  StatutPresence,
   StatutReservation,
 } from "@/types/atelier";
 
@@ -164,4 +166,24 @@ const toAtelierFormateur = (dto: AtelierDto & { nombre_inscrits: number }): Atel
 export const toAteliersFormateur = (dto: AteliersFormateurDto): AteliersFormateur => ({
   aVenir: dto.a_venir.map(toAtelierFormateur),
   passes: dto.passes.map(toAtelierFormateur),
+});
+
+/* Suivi des présences (US65). */
+
+export interface PresenceParticipantDto {
+  id_reservation: number;
+  id_user: number;
+  nom: string;
+  prenom: string;
+  statut_presence: StatutPresence;
+  date_saisie_presence: string | null;
+}
+
+export const toPresenceParticipant = (dto: PresenceParticipantDto): PresenceParticipant => ({
+  idReservation: dto.id_reservation,
+  idUser: dto.id_user,
+  nom: dto.nom,
+  prenom: dto.prenom,
+  statutPresence: dto.statut_presence,
+  dateSaisiePresence: dto.date_saisie_presence,
 });

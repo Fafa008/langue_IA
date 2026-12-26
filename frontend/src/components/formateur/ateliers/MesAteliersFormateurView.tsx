@@ -43,14 +43,9 @@ export default function MesAteliersFormateurView() {
         <CalendarDays size={36} className="mt-1 shrink-0 text-primary" aria-hidden />
         <div>
           <h1>Mes ateliers</h1>
-          <p className="mt-1 text-base text-content-secondary">Les ateliers que vous animez, avec la liste de leurs inscrits.</p>
+          <p className="mt-1 text-base text-content-secondary">Les ateliers que vous animez, avec la liste de leurs inscrits et le suivi des présences.</p>
         </div>
       </div>
-
-      <p className="flex items-start gap-2 rounded-btn border border-border bg-surface px-4 py-3 text-content-secondary">
-        <Info size={18} className="mt-0.5 shrink-0" aria-hidden />
-        Vous voyez uniquement les ateliers dont vous êtes le formateur. Leur planification est gérée par l&apos;administration.
-      </p>
 
       <div role="tablist" aria-label="Mes ateliers" className="mt-6 flex gap-6 border-b border-border">
         {ONGLETS.map(({ id, libelle }) => {
@@ -125,7 +120,9 @@ export default function MesAteliersFormateurView() {
           </section>
         </div>
 
-        {panneau?.type === "inscrits" && <InscritsPanel key={panneau.atelier.idAtelier} atelier={panneau.atelier} onClose={fermer} />}
+        {panneau?.type === "inscrits" && (
+          <InscritsPanel key={panneau.atelier.idAtelier} atelier={panneau.atelier} onClose={fermer} peutSaisir />
+        )}
         {panneau?.type === "detail" && <AtelierInfoPanel key={panneau.atelier.idAtelier} atelier={panneau.atelier} onClose={fermer} />}
       </div>
     </div>
