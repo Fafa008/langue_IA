@@ -1,6 +1,7 @@
 import {
   ajouterJours,
   ateliersParJour,
+  bornesPeriode,
   debutDuJour,
   decalerPeriode,
   estJour,
@@ -37,6 +38,17 @@ describe("calendrier des ateliers", () => {
     expect(joursAffiches("mois", "2027-05-31")).toHaveLength(42);
   });
 
+  it("bornes exactes pour les cartes d'une semaine ou d'un mois", () => {
+    expect(bornesPeriode("semaine", "2027-01-03")).toEqual({
+      premierJour: "2026-12-28",
+      dernierJour: "2027-01-03",
+    });
+    expect(bornesPeriode("mois", "2026-12-15")).toEqual({
+      premierJour: "2026-12-01",
+      dernierJour: "2026-12-31",
+    });
+  });
+
   it("navigation : semaine et mois suivants, sans sauter un mois court", () => {
     expect(decalerPeriode("semaine", "2026-12-31", 1)).toBe("2027-01-04");
     expect(decalerPeriode("mois", "2027-01-31", 1)).toBe("2027-02-01");
@@ -52,8 +64,8 @@ describe("calendrier des ateliers", () => {
   });
 
   it("libellés et regroupement par jour du centre", () => {
-    expect(libellePeriode("mois", "2026-12-15")).toBe("décembre 2026");
-    expect(libellePeriode("semaine", "2026-12-15")).toBe("14 déc. – 20 déc. 2026");
+    expect(libellePeriode("mois", "2026-12-15")).toBe("01/12/2026 – 31/12/2026");
+    expect(libellePeriode("semaine", "2026-12-15")).toBe("14/12/2026 – 20/12/2026");
     const tard = detail({ idAtelier: 1, dateHeure: "2026-12-14T22:00:00Z" });
     const matin = detail({ idAtelier: 2, dateHeure: "2026-12-15T06:00:00Z" });
     expect(ateliersParJour([tard, matin]).get("2026-12-15")).toEqual([tard, matin]);

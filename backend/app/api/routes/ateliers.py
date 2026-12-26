@@ -28,6 +28,8 @@ from app.schemas.ateliers import (
     MaReservation,
     PageAteliers,
     PersonneResume,
+    PresenceIn,
+    PresenceParticipantOut,
     ReservationOut,
     personne,
 )
@@ -66,6 +68,7 @@ _ERREURS_ATELIER_HTTP: dict[Code, tuple[int, str]] = {
         _409,
         "L'annulation n'est plus possible à moins de 24 h du début de l'atelier.",
     ),
+    Code.RESERVATION_NON_CONFIRMEE: (_409, "Seules les réservations confirmées peuvent avoir une présence."),
     Code.ATELIER_NON_OUVERT: (_409, "Cet atelier a été annulé."),
     Code.ATELIER_PASSE: (_409, "Cet atelier a déjà commencé ou est passé."),
     Code.ABONNEMENT_INACTIF: (_422, "Vous n'avez pas d'abonnement actif."),
@@ -243,3 +246,32 @@ def inscrits(id_atelier: int, db: DbSession, utilisateur: UtilisateurConnecte) -
     if not (est_son_formateur or utilisateur.role == Role.ADMINISTRATEUR):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Droits insuffisants.")
     return [personne(u) for u in service.inscrits(db, id_atelier)]
+
+
+@router.get("/ateliers/{id_atelier}/presences", response_model=list[PresenceParticipantOut])
+def presences_atelier(id_atelier: int, db: DbSession, utilisateur: UtilisateurConnecte) -> list[PresenceParticipantOut]:
+    """Participants confirmés et leur présence : formateur de l'atelier, ou administrateur en lecture seule."""
+    atelier = service.lire_atelier(db, id_atelier)
+    est_son_formateur = utilisateur.role == Role.FORMATEUR and atelier.id_formateur == utilisateur.id_user
+    if not (est_son_formateur or utilisateur.role == Role.ADMINISTRATEUR):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Droits insuffisants.")
+    return [PresenceParticipantOut.model_validate(p) for p in service.participants_presences(db, id_atelier)]
+
+
+@router.put("/ateliers/{id_atelier}/reservations/{id_reservation}/presence", response_model=PresenceParticipantOut)
+def enregistrer_presence(
+    id_atelier: int,
+    id_reservation: int,
+    donnees: PresenceIn,
+    db: DbSession,
+    utilisateur: UtilisateurConnecte,
+) -> PresenceParticipantOut:
+    """Le formateur responsable enregistre ou modifie la présence d'une réservation confirmée (US65)."""
+    _exiger_role(utilisateur, Role.FORMATEUR)
+    atelier = service.lire_atelier(db, id_atelier)
+    if atelier.id_formateur != utilisateur.id_user:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Droits insuffisants.")
+    participant = service.enregistrer_presence(
+        db, id_atelier, id_reservation, donnees.statut_presence, utilisateur.id_user
+    )
+    return PresenceParticipantOut.model_validate(participant)

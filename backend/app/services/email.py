@@ -10,22 +10,6 @@ from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-_JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
-_MOIS = (
-    "janvier",
-    "février",
-    "mars",
-    "avril",
-    "mai",
-    "juin",
-    "juillet",
-    "août",
-    "septembre",
-    "octobre",
-    "novembre",
-    "décembre",
-)
-
 
 def envoyer_email(destinataire: str, sujet: str, corps: str) -> None:
     settings = get_settings()
@@ -77,9 +61,9 @@ def envoyer_invitation_formateur(destinataire: str, prenom: str, jeton: str) -> 
 
 
 def _date_locale(date_heure: datetime) -> str:
-    """« jeudi 3 décembre 2026 à 16:00 », en heure du centre."""
+    """« 03/12/2026 16:00:00 », au format JJ/MM/AAAA HH:MM:SS dans l'heure du centre."""
     local = date_heure.astimezone(ZoneInfo(get_settings().timezone))
-    return f"{_JOURS[local.weekday()]} {local.day} {_MOIS[local.month - 1]} {local.year} à {local:%H:%M}"
+    return local.strftime("%d/%m/%Y %H:%M:%S")
 
 
 def envoyer_annulation_atelier(destinataire: str, prenom: str, titre: str, date_heure: datetime, motif: str) -> None:

@@ -502,6 +502,42 @@ describe("ateliersFormateurService", () => {
     expect(resultat.passes).toEqual([]);
     expect(resultat.aVenir[0]).toMatchObject({ idAtelier: 3, inscrits: 3, capaciteMax: 8, formateur: { idUser: 12 } });
   });
+
+  const PRESENCE_DTO = {
+    id_reservation: 41,
+    id_user: 7,
+    nom: "RAKOTO",
+    prenom: "Rova",
+    statut_presence: "NON_RENSEIGNE",
+    date_saisie_presence: null,
+  };
+  const PRESENCE = {
+    idReservation: 41,
+    idUser: 7,
+    nom: "RAKOTO",
+    prenom: "Rova",
+    statutPresence: "NON_RENSEIGNE",
+    dateSaisiePresence: null,
+  };
+
+  it("presences : GET /ateliers/{id}/presences, participants confirmés et présence par défaut", async () => {
+    const fetchMock = mockFetch({ body: [PRESENCE_DTO] });
+    await expect(httpAteliersFormateurService.presences(3)).resolves.toEqual([PRESENCE]);
+    expect(fetchCall(fetchMock).url).toBe(`${API}/ateliers/3/presences`);
+  });
+
+  it("enregistrerPresence : PUT /ateliers/{id}/reservations/{id}/presence en snake_case", async () => {
+    const fetchMock = mockFetch({
+      body: { ...PRESENCE_DTO, statut_presence: "PRESENT", date_saisie_presence: "2026-12-03T14:00:00Z" },
+    });
+    await expect(httpAteliersFormateurService.enregistrerPresence(3, 41, "PRESENT")).resolves.toEqual({
+      ...PRESENCE,
+      statutPresence: "PRESENT",
+      dateSaisiePresence: "2026-12-03T14:00:00Z",
+    });
+    const { url, init, body } = fetchCall(fetchMock);
+    expect([url, init.method, body]).toEqual([`${API}/ateliers/3/reservations/41/presence`, "PUT", { statut_presence: "PRESENT" }]);
+  });
 });
 
 describe("niveauxService", () => {
