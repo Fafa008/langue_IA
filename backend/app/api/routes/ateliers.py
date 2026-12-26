@@ -241,6 +241,8 @@ def ateliers_du_formateur(db: DbSession, utilisateur: UtilisateurConnecte) -> At
 
 @router.get("/ateliers/{id_atelier}/inscrits", response_model=list[PersonneResume])
 def inscrits(id_atelier: int, db: DbSession, utilisateur: UtilisateurConnecte) -> list[PersonneResume]:
+    if utilisateur.role not in (Role.FORMATEUR, Role.ADMINISTRATEUR):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Droits insuffisants.")
     atelier = service.lire_atelier(db, id_atelier)
     est_son_formateur = utilisateur.role == Role.FORMATEUR and atelier.id_formateur == utilisateur.id_user
     if not (est_son_formateur or utilisateur.role == Role.ADMINISTRATEUR):
@@ -251,6 +253,8 @@ def inscrits(id_atelier: int, db: DbSession, utilisateur: UtilisateurConnecte) -
 @router.get("/ateliers/{id_atelier}/presences", response_model=list[PresenceParticipantOut])
 def presences_atelier(id_atelier: int, db: DbSession, utilisateur: UtilisateurConnecte) -> list[PresenceParticipantOut]:
     """Participants confirmés et leur présence : formateur de l'atelier, ou administrateur en lecture seule."""
+    if utilisateur.role not in (Role.FORMATEUR, Role.ADMINISTRATEUR):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Droits insuffisants.")
     atelier = service.lire_atelier(db, id_atelier)
     est_son_formateur = utilisateur.role == Role.FORMATEUR and atelier.id_formateur == utilisateur.id_user
     if not (est_son_formateur or utilisateur.role == Role.ADMINISTRATEUR):
