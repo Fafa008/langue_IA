@@ -26,6 +26,28 @@ class StatutAbonnement(str, enum.Enum):
     ACTIF = "ACTIF"
     EXPIRE = "EXPIRE"
     SUSPENDU = "SUSPENDU"
+    EN_ATTENTE = "EN_ATTENTE"
+
+
+class StatutFacture(str, enum.Enum):
+    EN_ATTENTE = "EN_ATTENTE"
+    PARTIELLEMENT_PAYEE = "PARTIELLEMENT_PAYEE"
+    PAYEE = "PAYEE"
+    ANNULEE = "ANNULEE"
+
+
+class StatutPaiement(str, enum.Enum):
+    EN_ATTENTE = "EN_ATTENTE"
+    VALIDE = "VALIDE"
+    ECHOUE = "ECHOUE"
+    REMBOURSE = "REMBOURSE"
+
+
+class StatutEcheance(str, enum.Enum):
+    EN_ATTENTE = "EN_ATTENTE"
+    PAYEE = "PAYEE"
+    EN_RETARD = "EN_RETARD"
+    ANNULEE = "ANNULEE"
 
 
 class StatutAtelier(str, enum.Enum):
@@ -73,7 +95,30 @@ class TypeExercice(str, enum.Enum):
 CODES: dict[type[enum.Enum], dict[enum.Enum, int]] = {
     Role: {Role.APPRENANT: 1, Role.FORMATEUR: 2, Role.ADMINISTRATEUR: 3},
     StatutUtilisateur: {StatutUtilisateur.ACTIF: 1, StatutUtilisateur.INACTIF: 2, StatutUtilisateur.SUSPENDU: 3},
-    StatutAbonnement: {StatutAbonnement.ACTIF: 1, StatutAbonnement.EXPIRE: 2, StatutAbonnement.SUSPENDU: 3},
+    StatutAbonnement: {
+        StatutAbonnement.ACTIF: 1,
+        StatutAbonnement.EXPIRE: 2,
+        StatutAbonnement.SUSPENDU: 3,
+        StatutAbonnement.EN_ATTENTE: 4,
+    },
+    StatutFacture: {
+        StatutFacture.EN_ATTENTE: 1,
+        StatutFacture.PARTIELLEMENT_PAYEE: 2,
+        StatutFacture.PAYEE: 3,
+        StatutFacture.ANNULEE: 4,
+    },
+    StatutPaiement: {
+        StatutPaiement.EN_ATTENTE: 1,
+        StatutPaiement.VALIDE: 2,
+        StatutPaiement.ECHOUE: 3,
+        StatutPaiement.REMBOURSE: 4,
+    },
+    StatutEcheance: {
+        StatutEcheance.EN_ATTENTE: 1,
+        StatutEcheance.PAYEE: 2,
+        StatutEcheance.EN_RETARD: 3,
+        StatutEcheance.ANNULEE: 4,
+    },
     StatutAtelier: {StatutAtelier.OUVERT: 1, StatutAtelier.COMPLET: 2, StatutAtelier.ANNULE: 3},
     StatutReservation: {
         StatutReservation.CONFIRMEE: 1,
