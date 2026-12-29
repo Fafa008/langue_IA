@@ -1,10 +1,13 @@
 """Données de départ, sans doublon si on relance : `python -m app.seed` (lancé au démarrage du conteneur).
 
-- Référentiel, toujours : les 5 langues du centre, leurs certifications, les niveaux CECRL et HSK, les formules.
-  Les valeurs reprennent celles du frontend en mode simulé (frontend/src/mocks). Les certifications ne sont
-  ajoutées qu'à une langue qui n'en a encore aucune : celles que l'administrateur a modifiées sont conservées.
+- Référentiel, toujours : les 5 langues du centre, leurs certifications, les niveaux CECRL et HSK, les formules
+  et les 5 modes de paiement (D-FAC-2). Les valeurs reprennent celles du frontend en mode simulé
+  (frontend/src/mocks). Les certifications ne sont ajoutées qu'à une langue qui n'en a encore aucune : celles
+  que l'administrateur a modifiées sont conservées.
 - Comptes de démonstration (un par rôle, mot de passe Demo2026), seulement si SEED_DEMO=true :
   ce sont les comptes proposés sur la page de connexion. Jamais en production. Le formateur enseigne l'anglais.
+- Facture payée et paiement simulé de l'abonnement de démonstration, seulement si SEED_DEMO=true
+  (`app/seed_facturation.py`), de façon idempotente.
 - Banque de démonstration du diagnostic (5 langues, 20 questions chacune), seulement si
   SEED_DEMO=true (`app/seed_diagnostic.py`).
 - Exercices de la leçon 1 du parcours (anglais, A1), seulement si SEED_DEMO=true (app/seed_parcours.py).
@@ -32,6 +35,7 @@ from app.models import (
     Formateur,
     Formule,
     Langue,
+    ModePaiement,
     Niveau,
     Permission,
     Role,
@@ -44,6 +48,7 @@ from app.models.enums import CODES
 from app.models.roles import DROITS_PAR_ROLE, PERMISSIONS_INITIALES
 from app.seed_ateliers import charger_ateliers_demo, charger_niveau_apprenant_demo, charger_second_formateur
 from app.seed_diagnostic import charger_questions_demo
+from app.seed_facturation import charger_facturation_demo
 from app.seed_parcours import charger_parcours_demo
 
 logger = logging.getLogger(__name__)
@@ -77,6 +82,8 @@ HSK = [
 
 # (libellé, prix mensuel en Ariary, durée en mois, heures, ateliers) : couvrent toutes les langues
 FORMULES = [("Simple", 60000, 1, 6, 1), ("Luxe", 100000, 3, 12, 3), ("Premium", 150000, 6, 24, 6)]
+# D-FAC-2 : cinq moyens de paiement, exclusivement simulés en v1
+MODES_PAIEMENT = ("Espèces", "MVola", "Orange Money", "Airtel Money", "Carte bancaire")
 
 MOT_DE_PASSE_DEMO = "Demo2026"
 COMPTES_DEMO = [
@@ -116,7 +123,16 @@ def charger_referentiel(db: Session) -> None:
                     libelle=libelle, prix_mensuel=prix, duree_mois=duree, quota_heures=heures, quota_ateliers=ateliers
                 )
             )
+    charger_modes_paiement(db)
     db.commit()
+
+
+def charger_modes_paiement(db: Session) -> None:
+    """Ajoute les modes de paiement manquants sans modifier ceux déjà configurés (insert-only)."""
+    existants = set(db.scalars(select(ModePaiement.libelle)))
+    for libelle in MODES_PAIEMENT:
+        if libelle not in existants:
+            db.add(ModePaiement(libelle=libelle))
 
 
 def charger_roles_et_permissions(db: Session) -> None:
@@ -205,6 +221,8 @@ def main() -> None:
             logger.info("Questions de diagnostic de démonstration : %d ajoutée(s).", creees)
             exercices = charger_parcours_demo(db)
             logger.info("Exercices de démonstration du parcours (leçon 1) : %d ajouté(s).", exercices)
+            factures = charger_facturation_demo(db)
+            logger.info("Facturation de démonstration : %d facture(s) payée(s) ajoutée(s).", factures)
             charger_second_formateur(db, MOT_DE_PASSE_DEMO)
             ateliers = charger_ateliers_demo(db)
             logger.info("Ateliers de démonstration : %d ajouté(s).", ateliers)

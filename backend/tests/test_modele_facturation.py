@@ -105,8 +105,9 @@ def test_relations_completes_et_valeurs_par_defaut(db: Session) -> None:
         date_fin=FIN,
         motif="Offre de bienvenue",
     )
-    mode = ModePaiement(libelle="MVola")
-    db.add_all([remise, mode])
+    mode = db.scalar(select(ModePaiement).where(ModePaiement.libelle == "MVola"))
+    assert mode is not None  # les cinq modes sont chargés par le référentiel
+    db.add(remise)
     db.commit()
 
     facture = Facture(
@@ -285,9 +286,9 @@ def test_remise_exclusivite_et_bornes(db: Session) -> None:
 
 
 def test_mode_paiement_libelle_unique(db: Session) -> None:
-    db.add(ModePaiement(libelle="Espèces"))
+    db.add(ModePaiement(libelle="Chèque"))
     db.commit()
-    db.add(ModePaiement(libelle="Espèces"))
+    db.add(ModePaiement(libelle="Chèque"))
     _commit_invalide(db)
 
 
@@ -322,9 +323,8 @@ def test_facture_numero_unique_et_format(db: Session) -> None:
 def test_paiement_reference_et_echeance_valide_uniques(db: Session) -> None:
     abonnement = _abonnement(db)
     facture = _facture(db, abonnement)
-    mode = ModePaiement(libelle="Carte bancaire")
-    db.add(mode)
-    db.commit()
+    mode = db.scalar(select(ModePaiement).where(ModePaiement.libelle == "Carte bancaire"))
+    assert mode is not None
     echeance = Echeance(
         id_facture=facture.id_facture,
         date_prevue=date(2026, 1, 15),

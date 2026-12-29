@@ -27,6 +27,7 @@ from app.models.enums import (
 )
 from app.models.facturation import (
     Abonnement,
+    CompteurFacture,
     Echeance,
     Facture,
     Formule,
@@ -57,6 +58,7 @@ __all__ = [
     "Atelier",
     "BilanSession",
     "Certification",
+    "CompteurFacture",
     "Echeance",
     "Facture",
     "Formateur",

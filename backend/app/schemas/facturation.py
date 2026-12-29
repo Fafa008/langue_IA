@@ -1,12 +1,14 @@
-"""Schémas Formule, Abonnement et statistiques du tableau de bord administrateur."""
+"""Schémas Formule, Abonnement, facturation, paiement simulé et statistiques administrateur."""
 
-from datetime import date
+from datetime import date, datetime
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
-from app.models import StatutAbonnement
+from app.models import StatutAbonnement, StatutFacture, StatutPaiement
 from app.schemas.pedagogie import LangueOut
 from app.schemas.utilisateurs import ApprenantOut
+from app.services.facturation import ScenarioPaiementSimule
 
 
 class LangueFormuleOut(BaseModel):
@@ -41,6 +43,76 @@ class AbonnementOut(BaseModel):
     quota_heures: int
     quota_ateliers: int
     formule: FormuleOut
+
+
+# ----- Paiement simulé d'un abonnement -----
+
+
+class PaiementSimuleIn(BaseModel):
+    """Requête de paiement simulé : aucune donnée bancaire n'est acceptée (extra=forbid)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id_formule: int
+    cle_idempotence: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    mode_paiement: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
+    scenario: ScenarioPaiementSimule
+
+
+class ModePaiementOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id_mode_paiement: int
+    libelle: str
+
+
+class LigneFactureOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id_ligne: int
+    id_formule: int | None
+    designation: str
+    quantite: int
+    prix_unitaire: float
+    montant: float
+
+
+class FactureOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id_facture: int
+    id_apprenant: int
+    id_abonnement: int
+    numero_facture: str
+    date_emission: date
+    date_echeance: date
+    montant_remise: float
+    montant_total: float
+    montant_paye: float
+    statut: StatutFacture
+    type_facture: str
+    devise: str
+    lignes: list[LigneFactureOut]
+
+
+class PaiementOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id_paiement: int
+    id_facture: int
+    id_echeance: int | None
+    mode_paiement: ModePaiementOut
+    date_paiement: datetime
+    montant: float
+    reference: str
+    statut: StatutPaiement
+    est_simule: bool
+
+
+class PaiementSimuleOut(BaseModel):
+    facture: FactureOut
+    paiement: PaiementOut
+    abonnement: AbonnementOut
 
 
 # ----- Tableau de bord : GET /admin/statistiques -----

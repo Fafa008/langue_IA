@@ -61,9 +61,11 @@ class TestInscription:
         utilisateur = db.scalar(select(Utilisateur).where(Utilisateur.email == "rova@exemple.com"))
         assert sorted(langue.code for langue in utilisateur.apprenant.langues) == ["en", "zh"]
         abonnement = db.scalar(select(Abonnement).where(Abonnement.id_apprenant == utilisateur.id_user))
-        assert abonnement.statut == StatutAbonnement.ACTIF
+        # US172 : l'abonnement reste en attente tant que le paiement n'a pas réussi
+        assert abonnement.statut == StatutAbonnement.EN_ATTENTE
         assert abonnement.formule.libelle == "Luxe"
         assert (abonnement.quota_heures, abonnement.quota_ateliers) == (12, 3)
+        assert abonnement.heures_consommees == 0
         # L'apprenant peut ensuite se connecter
         assert connexion(client).status_code == 200
 
