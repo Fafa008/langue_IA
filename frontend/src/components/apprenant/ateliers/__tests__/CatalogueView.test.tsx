@@ -33,15 +33,20 @@ const ATELIER = detail();
 beforeEach(() => {
   jest.clearAllMocks();
   service.catalogue.mockResolvedValue({ items: [ATELIER], total: 1, page: 1, taille: 10 });
+  service.mesReservations.mockResolvedValue([]);
 });
 
 describe("Réserver un atelier (apprenant)", () => {
   it("liste les ateliers ouverts avec les places restantes ; niveaux de la langue choisie", async () => {
     afficher(<CatalogueView />);
-    const ligne = within((await screen.findByText(ATELIER.titre)).closest("tr")!);
-    expect(ligne.getByText("5 places sur 8")).toBeInTheDocument();
+    const carte = within((await screen.findByText(ATELIER.titre)).closest("article")!);
+    expect(carte.getByText("3/8 places")).toBeInTheDocument();
+    expect(carte.getByText(/90 min/)).toBeInTheDocument();
+    expect(carte.getAllByRole("button")).toHaveLength(2);
+    expect(carte.getByRole("button", { name: `Détails ${ATELIER.titre}` })).toBeEnabled();
+    expect(carte.getByRole("button", { name: `Réserver ${ATELIER.titre}` })).toBeEnabled();
     expect(service.catalogue).toHaveBeenCalledWith({ codeLangue: "en", codeNiveau: null, aPartirDu: null, page: 1, taille: 10 });
-    expect(ligne.getByText("Ouvert")).toBeInTheDocument();
+    expect(carte.getByText("Ouvert")).toBeInTheDocument();
 
     const niveau = screen.getByLabelText("Filtrer par niveau requis");
     await waitFor(() => expect(within(niveau).getByRole("option", { name: "B2" })).toBeInTheDocument());
@@ -50,11 +55,20 @@ describe("Réserver un atelier (apprenant)", () => {
     expect(replace).toHaveBeenCalledWith("/espace/apprenant/ateliers/reserver?langue=en&niveau=B1", { scroll: false });
   });
 
+  it("atelier déjà réservé : Réserver devient non cliquable, Détails reste disponible", async () => {
+    service.mesReservations.mockResolvedValue([reservation(ATELIER.idAtelier, ATELIER.dateHeure)]);
+    afficher(<CatalogueView />);
+    const carte = within((await screen.findByText(ATELIER.titre)).closest("article")!);
+    expect(carte.getAllByRole("button")).toHaveLength(2);
+    expect(carte.getByRole("button", { name: `Détails ${ATELIER.titre}` })).toBeEnabled();
+    expect(carte.getByRole("button", { name: `Déjà réservé ${ATELIER.titre}` })).toBeDisabled();
+  });
+
   it("atelier complet : affiché avec son statut, sans proposer de réserver", async () => {
     service.catalogue.mockResolvedValue({ items: [detail({ statut: "COMPLET", placesRestantes: 0 })], total: 1, page: 1, taille: 10 });
     afficher(<CatalogueView />);
-    expect(await screen.findByText("Complet")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Voir le détail/ })).toBeInTheDocument();
+    expect((await screen.findAllByText("Complet")).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /Détails/ })).toBeInTheDocument();
   });
 
   it("la vue et la date rejoignent les autres filtres dans l'URL ; une année incomplète est ignorée", async () => {
@@ -76,7 +90,7 @@ describe("Réserver un atelier (apprenant)", () => {
     service.detail.mockResolvedValue(ATELIER);
     service.reserver.mockResolvedValue(reservation(6, ATELIER.dateHeure, { atelier: { ...reservation(6, ATELIER.dateHeure).atelier, titre: ATELIER.titre } }));
     afficher(<CatalogueView />);
-    fireEvent.click(await screen.findByRole("button", { name: /Voir et réserver/ }));
+    fireEvent.click(await screen.findByRole("button", { name: `Détails ${ATELIER.titre}` }));
 
     const panneau = within(await screen.findByRole("dialog", { name: "Détail de l'atelier" }));
     expect(await panneau.findByText("Engager une conversation simple.")).toBeInTheDocument();
@@ -89,7 +103,7 @@ describe("Réserver un atelier (apprenant)", () => {
   it("niveau inconnu : explique la raison et propose de passer le test, sans bouton de réservation", async () => {
     service.detail.mockResolvedValue(detail({ reservable: false, raisonNonReservable: "NIVEAU_INCONNU" }));
     afficher(<CatalogueView />);
-    fireEvent.click(await screen.findByRole("button", { name: /Voir et réserver/ }));
+    fireEvent.click(await screen.findByRole("button", { name: `Détails ${ATELIER.titre}` }));
     const panneau = within(await screen.findByRole("dialog", { name: "Détail de l'atelier" }));
     expect(await panneau.findByText(/Passez le test de positionnement/)).toBeInTheDocument();
     expect(panneau.getByRole("link", { name: "Passer le test" })).toHaveAttribute("href", ROUTES.apprenant.testDiagnostic.demarrage);
@@ -101,7 +115,7 @@ describe("Réserver un atelier (apprenant)", () => {
     service.detail.mockResolvedValueOnce(ATELIER).mockResolvedValue(complet);
     service.reserver.mockRejectedValue(new ApiError(409, "Cet atelier est complet.", "Cet atelier est complet."));
     afficher(<CatalogueView />);
-    fireEvent.click(await screen.findByRole("button", { name: /Voir et réserver/ }));
+    fireEvent.click(await screen.findByRole("button", { name: `Détails ${ATELIER.titre}` }));
     const panneau = within(await screen.findByRole("dialog", { name: "Détail de l'atelier" }));
     expect(await panneau.findByText("5 sur 8")).toBeInTheDocument();
     fireEvent.click(panneau.getByRole("button", { name: /Réserver ma place/ }));
@@ -117,7 +131,7 @@ describe("Réserver un atelier (apprenant)", () => {
     service.detail.mockResolvedValue(ATELIER);
     service.reserver.mockRejectedValue(new ApiError(500, "Erreur"));
     afficher(<CatalogueView />);
-    fireEvent.click(await screen.findByRole("button", { name: /Voir et réserver/ }));
+    fireEvent.click(await screen.findByRole("button", { name: `Détails ${ATELIER.titre}` }));
     const panneau = within(await screen.findByRole("dialog", { name: "Détail de l'atelier" }));
     fireEvent.click(await panneau.findByRole("button", { name: /Réserver ma place/ }));
     expect(await panneau.findByRole("alert")).toBeInTheDocument();
@@ -130,7 +144,7 @@ describe("Réserver un atelier (apprenant)", () => {
       detail({ statut: "ANNULE", motifAnnulation: "Formateur absent", reservable: false, raisonNonReservable: "ATELIER_NON_OUVERT" }),
     );
     afficher(<CatalogueView />);
-    fireEvent.click(await screen.findByRole("button", { name: /Voir et réserver/ }));
+    fireEvent.click(await screen.findByRole("button", { name: `Détails ${ATELIER.titre}` }));
     const panneau = within(await screen.findByRole("dialog", { name: "Détail de l'atelier" }));
     expect(await panneau.findByText("Motif : Formateur absent")).toBeInTheDocument();
     expect(panneau.queryByText("Places restantes")).not.toBeInTheDocument();
