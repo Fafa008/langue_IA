@@ -25,6 +25,16 @@ export const ENDPOINTS = {
   niveaux: `${API}/niveaux`,
   niveau: (idNiveau: number) => `${API}/niveaux/${idNiveau}`,
   formules: `${API}/formules`,
+  /** Modes de paiement actifs (route attendue par US177, absente du backend actuel : voir contrat). */
+  modesPaiement: `${API}/modes-paiement`,
+  /**
+   * Abonnement de l'apprenant connecté et paiement simulé (US172).
+   * `monAbonnement` est attendu par US177 mais n'est pas encore exposé par le backend actuel.
+   */
+  abonnements: {
+    monAbonnement: `${API}/abonnements/me`,
+    paiementSimule: (idAbonnement: number) => `${API}/abonnements/${idAbonnement}/paiements/simules`,
+  },
   diagnostic: {
     langues: `${API}/diagnostic/langues`,
     tentatives: `${API}/diagnostic/tentatives`,

@@ -1,0 +1,65 @@
+import type { Abonnement } from "./abonnement";
+
+/* Facturation : modes de paiement, facture, paiement et résultat du paiement simulé (US172/US177). */
+
+export type StatutFacture = "EN_ATTENTE" | "PARTIELLEMENT_PAYEE" | "PAYEE" | "ANNULEE";
+export type StatutPaiement = "EN_ATTENTE" | "VALIDE" | "ECHOUE" | "REMBOURSE";
+
+export interface ModePaiement {
+  idModePaiement: number;
+  libelle: string;
+}
+
+export interface LigneFacture {
+  idLigne: number;
+  idFormule: number | null;
+  designation: string;
+  quantite: number;
+  prixUnitaire: number;
+  montant: number;
+}
+
+export interface Facture {
+  idFacture: number;
+  idApprenant: number;
+  idAbonnement: number;
+  numeroFacture: string;
+  /** Date ISO 8601 (AAAA-MM-JJ) */
+  dateEmission: string;
+  /** Date ISO 8601 (AAAA-MM-JJ) */
+  dateEcheance: string;
+  montantRemise: number;
+  montantTotal: number;
+  montantPaye: number;
+  statut: StatutFacture;
+  typeFacture: string;
+  devise: string;
+  lignes: LigneFacture[];
+}
+
+export interface Paiement {
+  idPaiement: number;
+  idFacture: number;
+  idEcheance: number | null;
+  modePaiement: ModePaiement;
+  /** Date ISO 8601 */
+  datePaiement: string;
+  montant: number;
+  reference: string;
+  statut: StatutPaiement;
+  estSimule: boolean;
+}
+
+export interface ResultatPaiementSimule {
+  facture: Facture;
+  paiement: Paiement;
+  abonnement: Abonnement;
+}
+
+export interface PaiementSimulePayload {
+  idAbonnement: number;
+  idFormule: number;
+  cleIdempotence: string;
+  /** Libellé exact du mode choisi parmi ceux renvoyés par le backend. */
+  modePaiement: string;
+}
