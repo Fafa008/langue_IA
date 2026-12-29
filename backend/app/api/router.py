@@ -7,6 +7,7 @@ from app.api.routes import (
     auth,
     chatbot,
     diagnostic,
+    facturation,
     formateurs,
     formules,
     parcours,
@@ -31,3 +32,4 @@ api_router.include_router(formateurs.router)
 api_router.include_router(parcours.router)
 api_router.include_router(chatbot.router)
 api_router.include_router(ateliers.router)
+api_router.include_router(facturation.router)

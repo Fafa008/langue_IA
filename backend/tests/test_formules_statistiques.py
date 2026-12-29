@@ -70,7 +70,7 @@ class TestStatistiques:
         assert derniere["apprenant"]["email"] == "b@exemple.com"
         assert derniere["apprenant"]["date_naissance"] == "2000-05-01"
         assert [langue["code"] for langue in derniere["langues"]] == ["en"]
-        assert derniere["abonnement"]["statut"] == "ACTIF"
+        assert derniere["abonnement"]["statut"] == "EN_ATTENTE"
         assert derniere["abonnement"]["formule"]["libelle"] == "Premium"
 
     def test_inscriptions_un_point_par_jour_jours_vides_compris(self, client, admin_entete):

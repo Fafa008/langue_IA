@@ -156,12 +156,33 @@ class Abonnement(Base):
     reservations: Mapped[list["Reservation"]] = relationship(back_populates="abonnement")  # noqa: F821
 
 
+class CompteurFacture(Base):
+    """Compteur annuel de numérotation des factures (D-FAC-1), incrémenté atomiquement en base."""
+
+    __tablename__ = "compteur_facture"
+    __table_args__ = (CheckConstraint("derniere_valeur >= 0", name="ck_compteur_facture_valeur_non_negative"),)
+
+    annee: Mapped[int] = mapped_column(primary_key=True)
+    derniere_valeur: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+
+
 class Facture(Base):
     __tablename__ = "facture"
     __table_args__ = (
         CheckConstraint(
             "numero_facture ~ '^FAC/[0-9]{4}/[0-9]{5}$'",
             name="ck_facture_numero_format",
+        ),
+        CheckConstraint(
+            "cle_idempotence IS NULL OR length(trim(cle_idempotence)) > 0",
+            name="ck_facture_cle_idempotence_non_vide",
+        ),
+        # Une clé d'idempotence n'identifie qu'une seule facture pour un même apprenant (US172).
+        Index(
+            "uq_facture_apprenant_cle_idempotence",
+            "id_apprenant",
+            "cle_idempotence",
+            unique=True,
         ),
         CheckConstraint("length(trim(devise)) > 0", name="ck_facture_devise_non_vide"),
         CheckConstraint("length(trim(type_facture)) > 0", name="ck_facture_type_non_vide"),
@@ -187,6 +208,8 @@ class Facture(Base):
         ForeignKey("remise.id_remise", ondelete="SET NULL"), nullable=True, index=True
     )
     numero_facture: Mapped[str] = mapped_column(String(30), unique=True, index=True)
+    # Clé fournie par le client pour rendre le paiement simulé idempotent (vide pour un ancien document).
+    cle_idempotence: Mapped[str | None] = mapped_column(String(100), nullable=True)
     date_emission: Mapped[date] = mapped_column(Date, default=date.today, server_default=func.current_date())
     date_echeance: Mapped[date] = mapped_column(Date, index=True)
     # Instantané de la remise et du net : une remise modifiée plus tard ne réécrit pas l'historique.

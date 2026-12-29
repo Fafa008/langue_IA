@@ -58,7 +58,7 @@ def login(donnees: LoginIn, db: DbSession) -> TokenOut:
 
 @router.post("/register", response_model=ApprenantOut, status_code=status.HTTP_201_CREATED)
 def register(donnees: RegisterIn, db: DbSession) -> ApprenantOut:
-    """Crée l'apprenant, ses langues et son abonnement à la formule choisie ; il doit ensuite se connecter."""
+    """Crée l'apprenant, ses langues et son abonnement EN_ATTENTE ; il doit ensuite se connecter et payer."""
     if db.scalar(select(Utilisateur.id_user).where(Utilisateur.email == donnees.email)) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Un compte existe déjà avec cette adresse e-mail.")
 
@@ -95,7 +95,7 @@ def register(donnees: RegisterIn, db: DbSession) -> ApprenantOut:
             formule=formule,
             date_debut=debut,
             date_fin=_ajouter_mois(debut, formule.duree_mois),
-            statut=StatutAbonnement.ACTIF,
+            statut=StatutAbonnement.EN_ATTENTE,
             quota_heures=formule.quota_heures,
             quota_ateliers=formule.quota_ateliers,
         )
