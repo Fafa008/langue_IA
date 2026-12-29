@@ -13,8 +13,10 @@ import {
   UserRound,
   Zap,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParcoursPersonnalise } from "@/hooks/useParcoursPersonnalise";
+import { queryKeys } from "@/hooks/queryKeys";
 import { ApiError } from "@/lib/api-client";
 import {
   DOMAINE_FAIBLESSE_LABELS,
@@ -25,10 +27,15 @@ import {
 } from "@/lib/parcours-personnalise";
 import { ROUTES } from "@/lib/routes";
 import { Chargement, ErreurChargement } from "@/components/pedagogie/parcours/communs";
+import Alert from "@/components/ui/Alert";
+import type { Facture } from "@/types/facturation";
+import CarteAbonnement from "./CarteAbonnement";
 import IllustrationBanniereEspace from "./IllustrationBanniereEspace";
 
 interface TableauDeBordApprenantProps {
   prenom: string;
+  /** Retour du parcours d'inscription après un paiement confirmé (`?paiement=confirme`). */
+  paiementConfirme?: boolean;
 }
 
 const ACCES_RAPIDES = [
@@ -64,8 +71,10 @@ const ACCES_RAPIDES = [
   },
 ];
 
-export default function TableauDeBordApprenant({ prenom }: TableauDeBordApprenantProps) {
+export default function TableauDeBordApprenant({ prenom, paiementConfirme = false }: TableauDeBordApprenantProps) {
+  const queryClient = useQueryClient();
   const parcours = useParcoursPersonnalise();
+  const facture = paiementConfirme ? queryClient.getQueryData<Facture>(queryKeys.derniereFacture) : undefined;
   const sansParcours = parcours.isError && parcours.error instanceof ApiError && parcours.error.status === 404;
   const peutReprendre = parcours.isSuccess && parcours.data.statut === "EN_COURS";
   const hrefPrincipal = peutReprendre
@@ -81,6 +90,20 @@ export default function TableauDeBordApprenant({ prenom }: TableauDeBordApprenan
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
+      {paiementConfirme && (
+        <Alert variant="success">
+          <p>
+            Votre paiement a été confirmé et votre abonnement est maintenant actif.
+            {facture && (
+              <>
+                {" "}
+                Facture <strong>{facture.numeroFacture}</strong>.
+              </>
+            )}
+          </p>
+        </Alert>
+      )}
+
       <section
         aria-labelledby="titre-accueil-apprenant"
         className="relative isolate overflow-hidden rounded-card border border-primary/10 bg-gradient-to-br from-primary/10 via-surface to-background p-6 shadow-card sm:p-8"
@@ -100,6 +123,8 @@ export default function TableauDeBordApprenant({ prenom }: TableauDeBordApprenan
         </div>
         <IllustrationBanniereEspace bulleGauche="Bonjour !" bulleDroite="Hello !" />
       </section>
+
+      <CarteAbonnement />
 
       <section aria-labelledby="titre-acces-rapide">
         <div className="mb-4 flex items-center gap-2">

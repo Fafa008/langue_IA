@@ -29,6 +29,8 @@ export class ApiError extends Error {
     public readonly detail?: string,
     /** Vrai si la requête a été abandonnée faute de réponse dans le délai (status 0). */
     public readonly delaiDepasse = false,
+    /** Code métier stable renvoyé par le backend (champ `code`), s'il existe. */
+    public readonly code?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -76,15 +78,17 @@ export function buildUrl(path: string, query?: Record<string, QueryValue>): stri
   return `${API_URL}${path}${search ? `?${search}` : ""}`;
 }
 
-/** Extrait le message d'erreur d'une réponse FastAPI ({ detail: string | [...] }). */
-async function readErrorDetail(res: Response): Promise<string | undefined> {
+/** Extrait le message et le code métier d'une réponse FastAPI ({ detail, code? }). */
+async function readError(res: Response): Promise<{ detail?: string; code?: string }> {
   try {
     const data = await res.json();
-    if (typeof data?.detail === "string") return data.detail;
-    if (Array.isArray(data?.detail) && data.detail[0]?.msg) return data.detail[0].msg;
+    const code = typeof data?.code === "string" ? data.code : undefined;
+    if (typeof data?.detail === "string") return { detail: data.detail, code };
+    if (Array.isArray(data?.detail) && data.detail[0]?.msg) return { detail: data.detail[0].msg, code };
   } catch {
     // corps vide ou non JSON
   }
+  return {};
 }
 
 export async function apiRequest<T>(
@@ -118,8 +122,8 @@ export async function apiRequest<T>(
 
   if (!res.ok) {
     if (res.status === HTTP_STATUS.UNAUTHORIZED && auth) authHandlers.onUnauthorized();
-    const detail = await readErrorDetail(res);
-    throw new ApiError(res.status, detail ?? (res.statusText || "Erreur inattendue"), detail);
+    const { detail, code } = await readError(res);
+    throw new ApiError(res.status, detail ?? (res.statusText || "Erreur inattendue"), detail, false, code);
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;

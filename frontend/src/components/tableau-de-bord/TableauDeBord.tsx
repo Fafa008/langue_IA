@@ -17,10 +17,12 @@ const SOUS_TITRES = {
  * Accueil de l'espace connecté : un raccourci vers chaque rubrique du rôle.
  * Les rubriques pas encore développées sont affichées sans lien.
  */
-export default function TableauDeBord() {
+export default function TableauDeBord({ paiementConfirme = false }: { paiementConfirme?: boolean }) {
   const { utilisateur } = useSession();
   if (!utilisateur) return null;
-  if (utilisateur.role === "APPRENANT") return <TableauDeBordApprenant prenom={utilisateur.prenom} />;
+  if (utilisateur.role === "APPRENANT") {
+    return <TableauDeBordApprenant prenom={utilisateur.prenom} paiementConfirme={paiementConfirme} />;
+  }
   if (utilisateur.role === "FORMATEUR") return <TableauDeBordFormateur prenom={utilisateur.prenom} />;
 
   const rubriques = NAVIGATION[utilisateur.role].filter((item) => item.href !== ACCUEIL_PAR_ROLE[utilisateur.role]);

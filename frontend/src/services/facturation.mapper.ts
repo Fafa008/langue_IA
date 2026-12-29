@@ -1,0 +1,108 @@
+import type { AbonnementDto } from "./abonnement.mapper";
+import { toAbonnement } from "./abonnement.mapper";
+import type {
+  Facture,
+  LigneFacture,
+  ModePaiement,
+  Paiement,
+  ResultatPaiementSimule,
+} from "@/types/facturation";
+
+/* Conversion des objets Facturation (snake_case de l'API → types du frontend). */
+
+export interface ModePaiementDto {
+  id_mode_paiement: number;
+  libelle: string;
+  est_actif?: boolean;
+}
+
+export interface LigneFactureDto {
+  id_ligne: number;
+  id_formule: number | null;
+  designation: string;
+  quantite: number;
+  prix_unitaire: number;
+  montant: number;
+}
+
+export interface FactureDto {
+  id_facture: number;
+  id_apprenant: number;
+  id_abonnement: number;
+  numero_facture: string;
+  date_emission: string;
+  date_echeance: string;
+  montant_remise: number;
+  montant_total: number;
+  montant_paye: number;
+  statut: Facture["statut"];
+  type_facture: string;
+  devise: string;
+  lignes: LigneFactureDto[];
+}
+
+export interface PaiementDto {
+  id_paiement: number;
+  id_facture: number;
+  id_echeance: number | null;
+  mode_paiement: ModePaiementDto;
+  date_paiement: string;
+  montant: number;
+  reference: string;
+  statut: Paiement["statut"];
+  est_simule: boolean;
+}
+
+export interface ResultatPaiementSimuleDto {
+  facture: FactureDto;
+  paiement: PaiementDto;
+  abonnement: AbonnementDto;
+}
+
+export const toModePaiement = (dto: ModePaiementDto): ModePaiement => ({
+  idModePaiement: dto.id_mode_paiement,
+  libelle: dto.libelle,
+});
+
+const toLigneFacture = (dto: LigneFactureDto): LigneFacture => ({
+  idLigne: dto.id_ligne,
+  idFormule: dto.id_formule,
+  designation: dto.designation,
+  quantite: dto.quantite,
+  prixUnitaire: dto.prix_unitaire,
+  montant: dto.montant,
+});
+
+export const toFacture = (dto: FactureDto): Facture => ({
+  idFacture: dto.id_facture,
+  idApprenant: dto.id_apprenant,
+  idAbonnement: dto.id_abonnement,
+  numeroFacture: dto.numero_facture,
+  dateEmission: dto.date_emission,
+  dateEcheance: dto.date_echeance,
+  montantRemise: dto.montant_remise,
+  montantTotal: dto.montant_total,
+  montantPaye: dto.montant_paye,
+  statut: dto.statut,
+  typeFacture: dto.type_facture,
+  devise: dto.devise,
+  lignes: dto.lignes.map(toLigneFacture),
+});
+
+export const toPaiement = (dto: PaiementDto): Paiement => ({
+  idPaiement: dto.id_paiement,
+  idFacture: dto.id_facture,
+  idEcheance: dto.id_echeance,
+  modePaiement: toModePaiement(dto.mode_paiement),
+  datePaiement: dto.date_paiement,
+  montant: dto.montant,
+  reference: dto.reference,
+  statut: dto.statut,
+  estSimule: dto.est_simule,
+});
+
+export const toResultatPaiementSimule = (dto: ResultatPaiementSimuleDto): ResultatPaiementSimule => ({
+  facture: toFacture(dto.facture),
+  paiement: toPaiement(dto.paiement),
+  abonnement: toAbonnement(dto.abonnement),
+});

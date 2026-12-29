@@ -4,10 +4,12 @@ import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { ACCUEIL_PAR_ROLE } from "@/lib/navigation";
 import { ROUTES } from "@/lib/routes";
+import { ErreurInscription } from "@/lib/inscription";
 import { authService } from "@/services/auth.service";
 import { useAuthStore } from "@/store/auth.store";
 import { useTestDiagnosticStore } from "@/store/test-diagnostic.store";
-import type { LoginFormValues } from "@/types/auth";
+import type { LoginFormValues, RegisterPayload } from "@/types/auth";
+import type { Apprenant } from "@/types/utilisateur";
 
 /*
  * Hooks d'authentification : relient le service (appels HTTP), le store (session)
@@ -34,9 +36,38 @@ export function useLogin() {
   });
 }
 
-/** Le composant affiche lui-même le message de succès (critère d'acceptation). */
-export function useRegister() {
-  return useMutation({ mutationFn: authService.register });
+/** Crée le compte puis établit la session (connexion automatique) pour poursuivre vers le paiement. */
+export interface ResultatInscription {
+  apprenant: Apprenant;
+  idFormule: number;
+}
+
+export function useInscription() {
+  const queryClient = useQueryClient();
+  const setSession = useAuthStore((s) => s.setSession);
+
+  return useMutation({
+    mutationFn: async (payload: RegisterPayload): Promise<ResultatInscription> => {
+      let apprenant: Apprenant;
+      try {
+        apprenant = await authService.register(payload);
+      } catch (erreur) {
+        throw new ErreurInscription("creation", erreur);
+      }
+
+      let session;
+      try {
+        session = await authService.login({ email: payload.email, motDePasse: payload.motDePasse });
+      } catch (erreur) {
+        throw new ErreurInscription("connexion", erreur);
+      }
+
+      // Le JWT doit être disponible dans le store avant de charger l'abonnement (requête authentifiée).
+      queryClient.removeQueries();
+      setSession(session, false);
+      return { apprenant, idFormule: payload.idFormule };
+    },
+  });
 }
 
 export function useForgotPassword() {

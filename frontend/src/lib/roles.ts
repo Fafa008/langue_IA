@@ -21,4 +21,5 @@ export const STATUT_ABONNEMENT_LABELS: Record<StatutAbonnement, string> = {
   ACTIF: "Actif",
   EXPIRE: "Expiré",
   SUSPENDU: "Suspendu",
+  EN_ATTENTE: "En attente de paiement",
 };

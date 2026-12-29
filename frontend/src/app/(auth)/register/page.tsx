@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import RegisterForm from "@/components/auth/RegisterForm";
+import ParcoursInscription from "@/components/auth/ParcoursInscription";
 import { LANGUES } from "@/lib/languages";
 import type { CodeLangue } from "@/types/langue";
 
@@ -13,5 +13,5 @@ function estCodeLangue(code: string | undefined): code is CodeLangue {
 
 export default function RegisterPage({ searchParams }: { searchParams?: { lang?: string | string[] } }) {
   const langue = typeof searchParams?.lang === "string" ? searchParams.lang : undefined;
-  return <RegisterForm langueInitiale={estCodeLangue(langue) ? langue : undefined} />;
+  return <ParcoursInscription langueInitiale={estCodeLangue(langue) ? langue : undefined} />;
 }

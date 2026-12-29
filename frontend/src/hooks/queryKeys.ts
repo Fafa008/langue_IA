@@ -8,6 +8,13 @@ import type { UtilisateursFiltres } from "@/types/utilisateur";
 /** Clés du cache React Query, en un seul endroit pour les lire et les invalider sans faute de frappe. */
 export const queryKeys = {
   profil: ["profil"] as const,
+  /** Abonnement de l'apprenant connecté (relu après paiement et affiché sur son tableau de bord). */
+  abonnement: ["abonnement"] as const,
+  /** Modes de paiement actifs proposés à l'étape paiement (référentiel peu changeant). */
+  modesPaiement: ["modes-paiement"] as const,
+  /** Dernière facture/mutation de paiement confirmée, gardée pour la confirmation visuelle. */
+  derniereFacture: ["derniere-facture"] as const,
+  formules: ["formules"] as const,
   /** Préfixe commun à toutes les pages de la liste (pour les recharger toutes après une modification). */
   utilisateursTous: ["utilisateurs"] as const,
   utilisateurs: (filtres: UtilisateursFiltres) => ["utilisateurs", filtres] as const,

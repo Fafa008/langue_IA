@@ -24,7 +24,7 @@ n'existe ; un test de garde
 | Authentification | En-tête `Authorization: Bearer <access_token>` sur toutes les routes, sauf celles marquées **publique** |
 | JWT | Le frontend lit seulement le champ `exp` (date d'expiration) ; il ne vérifie pas la signature |
 | CORS | Autoriser l'origine du frontend (`http://localhost:3000` en développement), les en-têtes `Content-Type` et `Authorization`, et les méthodes `GET, POST, PUT, PATCH, DELETE, OPTIONS` |
-| Erreurs | Format FastAPI : `{ "detail": "message" }`, ou la liste de validation par défaut (422). Les ateliers ajoutent un champ `code` stable (voir « Ateliers et réservations ») |
+| Erreurs | Format FastAPI : `{ "detail": "message" }`, ou la liste de validation par défaut (422). Les ateliers et la facturation ajoutent un champ `code` stable (respectivement « Ateliers et réservations » et « Abonnements et paiement simulé »), exposé par `ApiError.code` côté frontend |
 
 ### Codes d'erreur interprétés par le frontend
 
@@ -83,7 +83,7 @@ Erreurs : **401** identifiants incorrects, **403** compte `INACTIF` ou `SUSPENDU
 
 ### `POST /auth/register` — publique
 
-Crée un apprenant et son abonnement à la formule choisie. L'apprenant doit ensuite se connecter.
+Crée un apprenant et son abonnement `EN_ATTENTE` à la formule choisie. Le backend ne renvoie ni JWT ni abonnement : le frontend enchaîne automatiquement `POST /auth/login` pour ouvrir la session, puis lit l'abonnement pour poursuivre le parcours vers le paiement (US177).
 
 ```json
 {
@@ -178,6 +178,122 @@ effectivement contrôlées sont `profile:read`, `profile:write`, `users:read`, `
 ```
 
 Une liste `langues` vide signifie que la formule couvre toutes les langues.
+
+## Abonnements et paiement simulé (US172 / US177)
+
+> **Incompatibilités backend actuelles (US177)** — le frontend déclare et appelle `GET /abonnements/me` et
+> `GET /modes-paiement`, mais le backend ne les expose pas encore (voir `backend/app/api/routes/`). En
+> `NEXT_PUBLIC_MODE=reel`, le récapitulatif et l'étape paiement affichent donc une erreur traduite avec un bouton
+> « Réessayer » (le parcours ne contourne pas l'absence de ces routes). En `NEXT_PUBLIC_MODE=demo`, l'abonnement
+> et les modes de paiement sont simulés (`frontend/src/mocks/facturation.mock.ts`). Voir la liste complète en fin
+> de section.
+
+### Objet `Abonnement`
+
+```json
+{
+  "id_abonnement": 12,
+  "date_debut": "2026-10-01",
+  "date_fin": "2027-01-01",
+  "statut": "EN_ATTENTE",
+  "quota_heures": 12,
+  "quota_ateliers": 3,
+  "formule": { /* Formule, comme GET /formules */ }
+}
+```
+
+`statut` : `StatutAbonnement` `ACTIF` | `EXPIRE` | `SUSPENDU` | `EN_ATTENTE`. Un abonnement créé à
+l'inscription est `EN_ATTENTE` jusqu'au paiement réussi.
+
+### `GET /abonnements/me` — authentifiée *(route absente du backend actuel)*
+
+**200** : `Abonnement` de l'apprenant connecté, avec sa `Formule` (quotas et catalogue à jour).
+**404** : aucun abonnement pour ce compte (le frontend n'affiche alors pas de carte d'abonnement).
+
+### `GET /modes-paiement` — authentifiée *(route absente du backend actuel)*
+
+**200** :
+
+```json
+[{ "id_mode_paiement": 1, "libelle": "Espèces" }, { "id_mode_paiement": 2, "libelle": "MVola" }]
+```
+
+Seuls les modes actifs doivent être renvoyés ; si un champ `est_actif` est présent, le frontend écarte ceux à
+`false`. Le libellé exact est renvoyé dans `mode_paiement` lors du paiement. Aucune donnée bancaire n'est
+demandée ni transmise par le frontend (pas de numéro de carte, cryptogramme ni date d'expiration).
+
+### `POST /abonnements/{id_abonnement}/paiements/simules` — authentifiée
+
+Route disponible côté backend (`backend/app/api/routes/facturation.py`, US172). Paiement de l'abonnement
+`EN_ATTENTE` de l'apprenant connecté ; l'abonnement d'un tiers n'est jamais révélé (`404`).
+
+Requête :
+
+```json
+{
+  "id_formule": 2,
+  "cle_idempotence": "paiement-<uuid>",
+  "mode_paiement": "MVola",
+  "scenario": "SUCCES"
+}
+```
+
+- `id_formule` doit être celui de l'abonnement.
+- `mode_paiement` est le libellé exact d'un mode actif.
+- `scenario` : `SUCCES` | `ECHEC`. L'interface envoie toujours `SUCCES` (aucun sélecteur de scénario ni bouton
+  de simulation n'est exposé) ; un refus est simulé en test en interceptant la réponse.
+- `cle_idempotence` (1..100 caractères) : clé unique générée par tentative de paiement et conservée pour rejouer
+  une requête technique incertaine (réseau coupé, délai dépassé, 5xx). Elle est renouvelée après un échec
+  confirmé, après un changement de mode de paiement ou après un succès. Le backend renvoie le résultat existant
+  pour la même clé et la même formule.
+
+**200** : `{ "facture": Facture, "paiement": Paiement, "abonnement": Abonnement }`.
+
+- `Facture` : `id_facture`, `id_apprenant`, `id_abonnement`, `numero_facture` (`FAC/AAAA/NNNNN`),
+  `date_emission`, `date_echeance`, `montant_remise`, `montant_total`, `montant_paye`, `statut`
+  (`EN_ATTENTE` | `PARTIELLEMENT_PAYEE` | `PAYEE` | `ANNULEE`), `type_facture`, `devise`, `lignes`
+  (`id_ligne`, `id_formule`, `designation`, `quantite`, `prix_unitaire`, `montant`).
+- `Paiement` : `id_paiement`, `id_facture`, `id_echeance`, `mode_paiement` (`{ id_mode_paiement, libelle }`),
+  `date_paiement`, `montant`, `reference` (`SIM-AAAA-NNNNN`), `statut` (`EN_ATTENTE` | `VALIDE` | `ECHOUE` |
+  `REMBOURSE`), `est_simule`.
+- `abonnement` : l'abonnement à jour (`ACTIF` en cas de succès, `EN_ATTENTE` en cas d'échec simulé).
+
+**Un échec de paiement simulé est un résultat métier en HTTP 200** : `paiement.statut = ECHOUE`,
+`facture.statut = EN_ATTENTE`, `abonnement.statut = EN_ATTENTE`. Le frontend ne considère le paiement confirmé
+que si `paiement.statut = VALIDE`, `facture.statut = PAYEE` et `abonnement.statut = ACTIF` ; sinon il reste sur
+l'écran paiement, affiche un message traduit, conserve formule/abonnement/mode et permet de réessayer avec une
+nouvelle clé.
+
+Erreurs (toutes avec un champ `code` stable) :
+
+| HTTP | Code | Cas | Message affiché (traduit) |
+| --- | --- | --- | --- |
+| 404 | `ABONNEMENT_INTROUVABLE` | Abonnement inconnu ou d'un autre apprenant | Abonnement introuvable ou plus valide |
+| 409 | `FORMULE_INCOMPATIBLE` | `id_formule` différent de l'abonnement, ou clé réutilisée avec une autre formule | Formule de l'abonnement modifiée, revenir en arrière |
+| 409 | `ABONNEMENT_NON_PAYABLE` | Abonnement déjà payé / plus `EN_ATTENTE` | Abonnement déjà payé ou plus en attente |
+| 409 | `NUMEROTATION_EPUISEE` | Compteur de factures annuel épuisé | Paiement impossible pour le moment |
+| 422 | `MODE_PAIEMENT_INCONNU` | Libellé inconnu ou mode désactivé | Mode plus disponible, en choisir un autre |
+| 422 | `CLE_IDEMPOTENCE_INVALIDE` | Clé vide ou trop longue | Paiement non initié, réessayer |
+| 422 | `MONTANT_INVALIDE` | Montant calculé non positif | Montant invalide, contacter le support |
+| 403 | `PAIEMENT_SIMULE_INTERDIT` | Paiement simulé interdit en production | Paiement en ligne indisponible |
+
+Autres statuts : 401 session expirée (déconnexion globale + message), 403 droits insuffisants, 5xx panne
+serveur, ou statut 0 (réseau/délai) : message de connexion invité à réessayer ; ces cas techniques conservent
+la même clé d'idempotence.
+
+### Incompatibilités backend constatées pour US177
+
+1. `GET /modes-paiement` absent : l'étape 3 ne peut pas charger les modes tant que la route n'existe pas.
+2. `GET /abonnements/me` absent : le récapitulatif (étape 2) et la carte d'abonnement du tableau de bord ne
+   peuvent pas lire l'abonnement créé. Le cache de session contient l'abonnement renvoyé par le paiement réussi.
+3. `POST /auth/register` renvoie 201 avec l'apprenant, sans JWT ni abonnement : le frontend enchaîne
+   `POST /auth/login` puis `GET /abonnements/me`.
+4. Aucune route ne permet de modifier un abonnement `EN_ATTENTE` ou sa formule : depuis le récapitulatif,
+   « Retour pour modifier » réaffiche l'étape 1 avec la saisie conservée et une notice explique que la formule
+   ne peut plus être modifiée ; le bouton de nouvelle soumission est remplacé par « Revenir au récapitulatif ».
+5. Le backend n'expose ni remise ni facture avant paiement : le récapitulatif affiche le total
+   `prix_mensuel × duree_mois` (même calcul que `_montant_facture` côté backend) et une remise de `0 Ar` ; la
+   facture renvoyée par le paiement fait foi ensuite.
 
 ## Profil de l'utilisateur connecté
 
@@ -317,7 +433,7 @@ quand une classe évolue, on la change une seule fois pour toutes les routes.
   Le frontend calcule la part de chaque langue sur `totaux.apprenants` et trie par nombre décroissant.
 - `dernieres_inscriptions` : les **5** derniers **apprenants** (`date_inscription` décroissante), avec les `langues`
   choisies à l'inscription (`langues` de `POST /auth/register`) et leur `Abonnement` (`statut` : `StatutAbonnement`
-  `ACTIF` | `EXPIRE` | `SUSPENDU`) avec sa `Formule`. `abonnement` vaut `null` si aucun abonnement n'existe.
+  `ACTIF` | `EXPIRE` | `SUSPENDU` | `EN_ATTENTE`) avec sa `Formule`. `abonnement` vaut `null` si aucun abonnement n'existe.
 
 Erreur : **403** si l'utilisateur connecté n'est pas administrateur.
 
