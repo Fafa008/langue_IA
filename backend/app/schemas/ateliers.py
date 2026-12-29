@@ -6,9 +6,9 @@ Le client ne fournit jamais l'abonnement, le statut ni les dates d'une réservat
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from app.models import Atelier, Reservation, StatutAtelier, StatutReservation, Utilisateur
+from app.models import Atelier, Reservation, StatutAtelier, StatutPresence, StatutReservation, Utilisateur
 from app.services.regles_ateliers import fin_atelier, statut_disponibilite
 
 Titre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=150)]
@@ -42,6 +42,34 @@ class PersonneResume(BaseModel):
     id_user: int
     nom: str
     prenom: str
+
+
+class PresenceParticipantOut(BaseModel):
+    """Participant dont la réservation est confirmée, avec sa présence (US65 ; NON_RENSEIGNE par défaut)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id_reservation: int
+    id_user: int
+    nom: str
+    prenom: str
+    statut_presence: StatutPresence
+    date_saisie_presence: datetime | None
+
+
+class PresenceIn(BaseModel):
+    """Statut saisi par le formateur : NON_RENSEIGNE reste la valeur par défaut sans ligne enregistrée."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    statut_presence: StatutPresence
+
+    @field_validator("statut_presence")
+    @classmethod
+    def statut_renseigne(cls, valeur: StatutPresence) -> StatutPresence:
+        if valeur == StatutPresence.NON_RENSEIGNE:
+            raise ValueError("Le statut de présence doit être PRESENT, ABSENT ou EXCUSE.")
+        return valeur
 
 
 class AtelierResume(BaseModel):

@@ -1,4 +1,5 @@
-import type { Atelier, AtelierFormValues, AtelierPayload, StatutAtelier } from "@/types/atelier";
+import { formatDateCourte, formatDateHeure, formatHeure } from "@/lib/date";
+import type { Atelier, AtelierFormValues, AtelierPayload, StatutAtelier, StatutPresence, StatutPresenceSaisi } from "@/types/atelier";
 import type { Formateur } from "@/types/formateur";
 
 /*
@@ -13,6 +14,16 @@ export const STATUT_ATELIER_LABELS: Record<StatutAtelier, string> = {
 };
 
 export const STATUTS_ATELIER = Object.keys(STATUT_ATELIER_LABELS) as StatutAtelier[];
+
+export const STATUT_PRESENCE_LABELS: Record<StatutPresence, string> = {
+  PRESENT: "Présent",
+  ABSENT: "Absent",
+  EXCUSE: "Excusé",
+  NON_RENSEIGNE: "Non renseigné",
+};
+
+/** Statuts saisissables par le formateur ; NON_RENSEIGNE est l'état initial sans enregistrement. */
+export const STATUTS_PRESENCE_SAISIE: StatutPresenceSaisi[] = ["PRESENT", "ABSENT", "EXCUSE"];
 
 /** Capacité d'un atelier de conversation en petit groupe (R14). */
 export const CAPACITES_ATELIER = [8, 9, 10] as const;
@@ -29,21 +40,15 @@ export const SALLE_MAX = 100;
 export const FUSEAU_CENTRE = "Indian/Antananarivo";
 const DECALAGE_CENTRE = "+03:00";
 
-const formatJour = new Intl.DateTimeFormat("fr-FR", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: FUSEAU_CENTRE,
-});
-const formatHeure = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: FUSEAU_CENTRE });
+/** « 2026-10-14T06:00:00Z » → « 14/10/2026 » (date du centre). */
+export const formatJourAtelier = (iso: string): string => formatDateCourte(iso, FUSEAU_CENTRE);
 
-/** « 2026-10-14T06:00:00Z » → « mer. 14 oct. 2026 » (heure du centre). */
-export const formatJourAtelier = (iso: string): string => formatJour.format(new Date(iso));
+/** « 2026-10-14T06:00:00Z » → « 14/10/2026 09:00:00 » (heure du centre). */
+export const formatDateHeureAtelier = (iso: string): string => formatDateHeure(iso, FUSEAU_CENTRE);
 
-/** « 09:00 – 11:00 » (heure du centre). */
+/** « 09:00:00 – 11:00:00 » (heure du centre). */
 export const formatPlageHoraire = (debut: string, fin: string): string =>
-  `${formatHeure.format(new Date(debut))} – ${formatHeure.format(new Date(fin))}`;
+  `${formatHeure(debut, FUSEAU_CENTRE)} – ${formatHeure(fin, FUSEAU_CENTRE)}`;
 
 /** ISO (UTC) → valeur d'un <input type="datetime-local"> dans le fuseau du centre : « 2026-10-14T09:00 ». */
 export function versSaisieCentre(iso: string): string {

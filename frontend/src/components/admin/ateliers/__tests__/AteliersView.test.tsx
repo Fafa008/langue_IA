@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import AteliersView from "@/components/admin/ateliers/AteliersView";
 import { formatPlageHoraire, versSaisieCentre } from "@/lib/atelier";
 import { ApiError } from "@/lib/api-client";
+import { ateliersFormateurService } from "@/services/ateliers-formateur.service";
 import { ateliersService } from "@/services/ateliers.service";
 import { afficher } from "@/test/rendu-avec-query";
 import type { Atelier } from "@/types/atelier";
@@ -14,6 +15,10 @@ jest.mock("next/navigation", () => ({
 
 jest.mock("@/services/ateliers.service", () => ({
   ateliersService: { lister: jest.fn(), creer: jest.fn(), modifier: jest.fn(), annuler: jest.fn(), inscrits: jest.fn() },
+}));
+
+jest.mock("@/services/ateliers-formateur.service", () => ({
+  ateliersFormateurService: { presences: jest.fn(), enregistrerPresence: jest.fn() },
 }));
 
 jest.mock("@/services/langues.service", () => ({
@@ -205,10 +210,11 @@ describe("Gestion des ateliers (administrateur)", () => {
     expect(await screen.findByText("L'atelier « Small talk » a été annulé.")).toBeInTheDocument();
   });
 
-  it("liste les inscrits d'un atelier", async () => {
-    service.inscrits.mockResolvedValue([
-      { idUser: 7, prenom: "Rova", nom: "RAKOTO" },
-      { idUser: 8, prenom: "Tahina", nom: "RABE" },
+  it("consulte les inscrits et leurs présences en lecture seule (administrateur)", async () => {
+    const presences = ateliersFormateurService.presences as jest.Mock;
+    presences.mockResolvedValue([
+      { idReservation: 41, idUser: 7, prenom: "Rova", nom: "RAKOTO", statutPresence: "PRESENT", dateSaisiePresence: "2026-12-03T14:00:00Z" },
+      { idReservation: 42, idUser: 8, prenom: "Tahina", nom: "RABE", statutPresence: "NON_RENSEIGNE", dateSaisiePresence: null },
     ]);
     afficher(<AteliersView />);
     fireEvent.click(within(await waitFor(() => ligne("Small talk"))).getByRole("button", { name: /Inscrits/ }));
@@ -216,8 +222,11 @@ describe("Gestion des ateliers (administrateur)", () => {
     const panneau = within(await screen.findByRole("dialog", { name: "Inscrits" }));
     expect(await panneau.findByText("Rova RAKOTO")).toBeInTheDocument();
     expect(panneau.getByText("Tahina RABE")).toBeInTheDocument();
+    expect(panneau.getByText("Présent")).toBeInTheDocument();
+    expect(panneau.getByText("Non renseigné")).toBeInTheDocument();
     expect(panneau.getByText("2 inscrits sur 10 places")).toBeInTheDocument();
-    expect(service.inscrits).toHaveBeenCalledWith(1);
+    expect(panneau.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(presences).toHaveBeenCalledWith(1);
   });
 
   it("indique qu'aucun atelier ne correspond aux filtres", async () => {

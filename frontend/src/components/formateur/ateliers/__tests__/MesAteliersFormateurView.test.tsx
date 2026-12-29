@@ -1,23 +1,36 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import MesAteliersFormateurView from "@/components/formateur/ateliers/MesAteliersFormateurView";
-import { ateliersService } from "@/services/ateliers.service";
+import { ApiError } from "@/lib/api-client";
 import { ateliersFormateurService } from "@/services/ateliers-formateur.service";
 import { detail } from "@/test/reservations";
 import { afficher } from "@/test/rendu-avec-query";
+import type { PresenceParticipant } from "@/types/atelier";
 
-jest.mock("@/services/ateliers-formateur.service", () => ({ ateliersFormateurService: { mesAteliers: jest.fn() } }));
-jest.mock("@/services/ateliers.service", () => ({ ateliersService: { inscrits: jest.fn() } }));
+jest.mock("@/services/ateliers-formateur.service", () => ({
+  ateliersFormateurService: { mesAteliers: jest.fn(), presences: jest.fn(), enregistrerPresence: jest.fn() },
+}));
 
 const mesAteliers = ateliersFormateurService.mesAteliers as jest.Mock;
-const inscrits = ateliersService.inscrits as jest.Mock;
+const presences = ateliersFormateurService.presences as jest.Mock;
+const enregistrerPresence = ateliersFormateurService.enregistrerPresence as jest.Mock;
 
 const DEBATS = detail({ idAtelier: 1, titre: "Débat d'actualité", salle: "Salle Ivato", inscrits: 8, capaciteMax: 8, statut: "COMPLET" });
 const DELF = detail({ idAtelier: 2, titre: "Préparation DELF", salle: "Salle Isoraka", inscrits: 3, capaciteMax: 10 });
 const PASSE = detail({ idAtelier: 3, titre: "Raconter un voyage", inscrits: 6, dateHeure: "2026-01-10T13:00:00Z" });
 
+const ROVA: PresenceParticipant = {
+  idReservation: 41,
+  idUser: 7,
+  prenom: "Rova",
+  nom: "RAKOTO",
+  statutPresence: "NON_RENSEIGNE",
+  dateSaisiePresence: null,
+};
+
 beforeEach(() => {
   jest.clearAllMocks();
   mesAteliers.mockResolvedValue({ aVenir: [DEBATS, DELF], passes: [PASSE] });
+  presences.mockResolvedValue([ROVA]);
 });
 
 const ligne = (titre: string) => screen.getByText(titre).closest("tr")!;
@@ -49,13 +62,43 @@ describe("Mes ateliers (formateur)", () => {
     expect(mesAteliers).toHaveBeenCalledTimes(1); // aucun nouvel appel au backend
   });
 
-  it("liste les inscrits d'un atelier (nom et prénom)", async () => {
-    inscrits.mockResolvedValue([{ idUser: 7, prenom: "Rova", nom: "RAKOTO" }]);
+  it("affiche les participants avec leur présence non renseignée par défaut", async () => {
     afficher(<MesAteliersFormateurView />);
     fireEvent.click(within(await waitFor(() => ligne("Préparation DELF"))).getByRole("button", { name: /Inscrits/ }));
     const panneau = within(await screen.findByRole("dialog", { name: "Inscrits" }));
     expect(await panneau.findByText("Rova RAKOTO")).toBeInTheDocument();
-    expect(inscrits).toHaveBeenCalledWith(2);
+    expect(panneau.getByLabelText("Statut de présence de Rova RAKOTO")).toHaveValue("");
+    expect(panneau.getByRole("option", { name: "Non renseigné" })).toBeInTheDocument();
+    expect(presences).toHaveBeenCalledWith(2);
+  });
+
+  it("le formateur enregistre une présence et met à jour le statut affiché", async () => {
+    enregistrerPresence.mockResolvedValue({
+      ...ROVA,
+      statutPresence: "PRESENT",
+      dateSaisiePresence: "2026-12-03T14:00:00Z",
+    });
+    afficher(<MesAteliersFormateurView />);
+    fireEvent.click(within(await waitFor(() => ligne("Préparation DELF"))).getByRole("button", { name: /Inscrits/ }));
+    const panneau = within(await screen.findByRole("dialog", { name: "Inscrits" }));
+    const select = await panneau.findByLabelText("Statut de présence de Rova RAKOTO");
+
+    fireEvent.change(select, { target: { value: "PRESENT" } });
+    await waitFor(() => expect(enregistrerPresence).toHaveBeenCalledWith(2, 41, "PRESENT"));
+    await waitFor(() => expect(select).toHaveValue("PRESENT"));
+    expect(panneau.getByText("Saisie le 03/12/2026 17:00:00")).toBeInTheDocument();
+  });
+
+  it("affiche le refus du backend sans modifier le statut", async () => {
+    enregistrerPresence.mockRejectedValue(new ApiError(403, "Droits insuffisants.", "Droits insuffisants."));
+    afficher(<MesAteliersFormateurView />);
+    fireEvent.click(within(await waitFor(() => ligne("Préparation DELF"))).getByRole("button", { name: /Inscrits/ }));
+    const panneau = within(await screen.findByRole("dialog", { name: "Inscrits" }));
+    const select = await panneau.findByLabelText("Statut de présence de Rova RAKOTO");
+
+    fireEvent.change(select, { target: { value: "ABSENT" } });
+    expect(await panneau.findByText("Vous n'avez pas les droits nécessaires pour cette action.")).toBeInTheDocument();
+    expect(select).toHaveValue("");
   });
 
   it("affiche le détail sans nouvelle requête", async () => {

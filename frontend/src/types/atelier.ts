@@ -154,3 +154,20 @@ export interface AteliersFormateur {
   /** Du plus récent au plus ancien. */
   passes: Atelier[];
 }
+
+/* Suivi des présences (US65) : une présence au plus par réservation confirmée. */
+
+export type StatutPresence = "PRESENT" | "ABSENT" | "EXCUSE" | "NON_RENSEIGNE";
+
+/** Statut réellement saisi par le formateur ; NON_RENSEIGNE reste la valeur par défaut sans saisie. */
+export type StatutPresenceSaisi = Exclude<StatutPresence, "NON_RENSEIGNE">;
+
+export interface PresenceParticipant {
+  idReservation: number;
+  idUser: number;
+  nom: string;
+  prenom: string;
+  statutPresence: StatutPresence;
+  /** Null tant qu'aucune présence n'est enregistrée pour la réservation. */
+  dateSaisiePresence: string | null;
+}

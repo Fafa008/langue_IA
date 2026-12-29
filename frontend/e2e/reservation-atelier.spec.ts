@@ -25,7 +25,7 @@ test.describe("Réservation d'un atelier (apprenant)", () => {
     await ouvrirAteliers(page, "");
     await ouvrirFiche(page, "Small talk");
     await expect(valeur(page, "Date")).not.toBeEmpty();
-    await expect(valeur(page, "Horaire")).toContainText("09:00 – 10:30");
+    await expect(valeur(page, "Horaire")).toContainText("09:00:00 – 10:30:00");
     await expect(valeur(page, "Durée")).toHaveText("90 min");
     await expect(valeur(page, "Lieu")).toHaveText("Salle Ivato");
     await expect(valeur(page, "Formateur")).toHaveText("Hery RANDRIA");

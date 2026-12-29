@@ -3,12 +3,11 @@ import { CalendarDays, LayoutDashboard } from "lucide-react";
 import Alert from "@/components/ui/Alert";
 import { useStatistiquesAdmin } from "@/hooks/useTableauDeBord";
 import { getErrorMessage } from "@/lib/api-client";
+import { formatDateCourte } from "@/lib/date";
 import ChiffresCles from "./ChiffresCles";
 import CourbeInscriptions from "./CourbeInscriptions";
 import DernieresInscriptions from "./DernieresInscriptions";
 import RepartitionLangues from "./RepartitionLangues";
-
-const dateDuJour = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 /**
  * Tableau de bord de l'administrateur : chiffres clés, apprenants par langue, courbe des inscriptions
@@ -30,7 +29,7 @@ export default function TableauDeBordAdmin() {
         </div>
         <p className="flex items-center gap-2 rounded-btn border border-border bg-surface px-4 py-2.5 text-content first-letter:uppercase">
           <CalendarDays size={18} className="text-primary" aria-hidden />
-          <span className="first-letter:uppercase">{dateDuJour.format(new Date())}</span>
+          <span className="first-letter:uppercase">{formatDateCourte(new Date())}</span>
         </p>
       </div>
 

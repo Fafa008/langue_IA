@@ -34,8 +34,8 @@ const ATELIER: Atelier = {
 
 describe("heures du centre (Antananarivo, UTC+3), quel que soit le fuseau du navigateur", () => {
   it("affiche le jour et la plage horaire", () => {
-    expect(formatJourAtelier(ATELIER.dateHeure)).toBe("mer. 14 oct. 2026");
-    expect(formatPlageHoraire(ATELIER.dateHeure, ATELIER.fin)).toBe("09:00 – 11:00");
+    expect(formatJourAtelier(ATELIER.dateHeure)).toBe("14/10/2026");
+    expect(formatPlageHoraire(ATELIER.dateHeure, ATELIER.fin)).toBe("09:00:00 – 11:00:00");
   });
 
   it("convertit entre ISO (UTC) et saisie datetime-local", () => {

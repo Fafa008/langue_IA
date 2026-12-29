@@ -22,7 +22,7 @@ export default function CatalogueCartes({
   onVoir,
   messageVide = "Aucun atelier ne correspond à cette recherche.",
 }: CatalogueCartesProps) {
-  const dateCarte = (atelier: Atelier) => formatJourAtelier(atelier.dateHeure).replace(/\s+\d{4}$/u, "");
+  const dateCarte = (atelier: Atelier) => formatJourAtelier(atelier.dateHeure);
   const visibles = ateliers.filter((atelier) => correspondRechercheAtelier(atelier, recherche));
 
   if (visibles.length === 0) {

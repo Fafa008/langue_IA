@@ -199,4 +199,4 @@ class TestMessages:
         debut = datetime(2026, 12, 3, 22, 30, tzinfo=UTC)
         service_email.envoyer_rappel_atelier("a@exemple.com", "Rova", "Small\ntalk", debut, "S1")
         assert boite[0][1] == "Rappel : atelier Small talk – La Digithèque"
-        assert "vendredi 4 décembre 2026 à 01:30 (heure d'Antananarivo)" in boite[0][2]
+        assert "04/12/2026 01:30:00 (heure d'Antananarivo)" in boite[0][2]

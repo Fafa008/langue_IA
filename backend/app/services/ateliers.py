@@ -21,8 +21,10 @@ from app.models import (
     Formateur,
     Langue,
     Niveau,
+    Presence,
     Reservation,
     StatutAtelier,
+    StatutPresence,
     StatutReservation,
     StatutUtilisateur,
     TestDiagnostic,
@@ -56,6 +58,7 @@ class CodeErreurAtelier(str, Enum):
     ATELIER_AVEC_RESERVATIONS = "ATELIER_AVEC_RESERVATIONS"
     ANNULATION_IMPOSSIBLE = "ANNULATION_IMPOSSIBLE"
     DELAI_ANNULATION_DEPASSE = "DELAI_ANNULATION_DEPASSE"
+    RESERVATION_NON_CONFIRMEE = "RESERVATION_NON_CONFIRMEE"
     ATELIER_NON_OUVERT = "ATELIER_NON_OUVERT"
     ATELIER_PASSE = "ATELIER_PASSE"
     ABONNEMENT_INACTIF = "ABONNEMENT_INACTIF"
@@ -528,6 +531,88 @@ def inscrits(db: Session, id_atelier: int) -> list[Utilisateur]:
             .where(Reservation.id_atelier == id_atelier, Reservation.statut == StatutReservation.CONFIRMEE)
             .order_by(Utilisateur.nom, Utilisateur.prenom)
         ).all()
+    )
+
+
+@dataclass
+class ParticipantPresence:
+    """Participant confirmé et sa présence : NON_RENSEIGNE sans ligne ``Presence`` enregistrée."""
+
+    id_reservation: int
+    id_user: int
+    nom: str
+    prenom: str
+    statut_presence: StatutPresence
+    date_saisie_presence: datetime | None
+
+
+def participants_presences(db: Session, id_atelier: int) -> list[ParticipantPresence]:
+    """Réservations confirmées de l'atelier avec leur présence, par nom puis prénom (US65)."""
+    lignes = db.execute(
+        select(Reservation, Utilisateur, Presence)
+        .join(Utilisateur, Utilisateur.id_user == Reservation.id_apprenant)
+        .outerjoin(Presence, Presence.id_reservation == Reservation.id_reservation)
+        .where(Reservation.id_atelier == id_atelier, Reservation.statut == StatutReservation.CONFIRMEE)
+        .order_by(Utilisateur.nom, Utilisateur.prenom, Reservation.id_reservation)
+    ).all()
+    return [
+        ParticipantPresence(
+            id_reservation=reservation.id_reservation,
+            id_user=utilisateur.id_user,
+            nom=utilisateur.nom,
+            prenom=utilisateur.prenom,
+            statut_presence=presence.statut_presence if presence else StatutPresence.NON_RENSEIGNE,
+            date_saisie_presence=presence.date_saisie_presence if presence else None,
+        )
+        for reservation, utilisateur, presence in lignes
+    ]
+
+
+def enregistrer_presence(
+    db: Session,
+    id_atelier: int,
+    id_reservation: int,
+    statut_presence: StatutPresence,
+    id_formateur: int,
+    instant: datetime | None = None,
+) -> ParticipantPresence:
+    """Crée ou met à jour l'unique présence d'une réservation confirmée (US65), par le formateur de l'atelier."""
+    instant = instant or maintenant()
+    try:
+        reservation = db.scalar(
+            select(Reservation)
+            .where(Reservation.id_reservation == id_reservation, Reservation.id_atelier == id_atelier)
+            .with_for_update(of=Reservation)
+        )
+        if reservation is None:
+            raise ErreurAtelier(CodeErreurAtelier.RESERVATION_INTROUVABLE)
+        if reservation.statut != StatutReservation.CONFIRMEE:
+            raise ErreurAtelier(CodeErreurAtelier.RESERVATION_NON_CONFIRMEE)
+
+        presence = db.scalar(
+            select(Presence).where(Presence.id_reservation == id_reservation).with_for_update(of=Presence)
+        )
+        if presence is None:
+            presence = Presence(
+                id_reservation=id_reservation,
+                statut_presence=statut_presence,
+                date_saisie_presence=instant,
+                saisi_par=id_formateur,
+            )
+            db.add(presence)
+        else:
+            presence.statut_presence = statut_presence
+            presence.date_saisie_presence = instant
+            presence.saisi_par = id_formateur
+        db.commit()
+    except ErreurAtelier:
+        db.rollback()
+        raise
+
+    return next(
+        participant
+        for participant in participants_presences(db, id_atelier)
+        if participant.id_reservation == id_reservation
     )
 
 
