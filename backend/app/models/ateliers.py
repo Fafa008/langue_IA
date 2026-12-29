@@ -87,6 +87,8 @@ class Reservation(Base):
     )
 
     atelier: Mapped[Atelier] = relationship(lazy="joined")
+    # Optionnel pour les réservations antérieures au rattachement à un abonnement (P-FAC-4).
+    abonnement: Mapped["Abonnement | None"] = relationship(back_populates="reservations")  # noqa: F821
 
 
 class Presence(Base):

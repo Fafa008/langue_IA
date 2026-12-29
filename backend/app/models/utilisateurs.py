@@ -59,6 +59,9 @@ class Apprenant(Base):
     abonnements: Mapped[list["Abonnement"]] = relationship(  # noqa: F821
         back_populates="apprenant", cascade="all, delete-orphan", order_by="Abonnement.date_debut.desc()"
     )
+    factures: Mapped[list["Facture"]] = relationship(  # noqa: F821
+        back_populates="apprenant", order_by="Facture.date_emission.desc()"
+    )
 
 
 class Formateur(Base):
