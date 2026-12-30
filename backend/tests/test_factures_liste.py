@@ -1,8 +1,8 @@
 """Tests de l'endpoint GET /api/v1/abonnements/factures (US173)."""
 
-import pytest
 from fastapi.testclient import TestClient
-from backend.app.main import app
+
+from app.main import app
 
 client = TestClient(app)
 
@@ -15,8 +15,8 @@ def test_factures_sans_jeton_401():
 
 def test_factures_route_existe():
     """Vérifier que la route /abonnements/factures est montée."""
-    routes = [route.path for route in client.app.routes if hasattr(route, 'path')]
-    assert any('/abonnements/factures' in r for r in routes)
+    routes = [route.path for route in client.app.routes if hasattr(route, "path")]
+    assert any("/abonnements/factures" in r for r in routes)
 
 
 def test_factures_repond_401_ou_200():
@@ -28,9 +28,9 @@ def test_factures_repond_401_ou_200():
 def test_factures_tri_present():
     """Le tri doit être présent dans la configuration de la route."""
     # Vérifier que la route a des paramètres de query incluant le tri
-    from backend.app.api.routes.facturation import router
+    from app.api.routes.facturation import router
+
     for route in router.routes:
-        if hasattr(route, 'methods') and '/factures' in route.path:
+        if hasattr(route, "methods") and "/factures" in route.path:
             # La route doit exister
             assert route.path is not None
-

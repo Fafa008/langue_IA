@@ -86,23 +86,18 @@ def payer_abonnement_simule(
     )
 
 
-# ---- Endpoints de lecture US173 ----
-
 _401 = status.HTTP_401_UNAUTHORIZED
 
 
 def _verifier_role_apprenant(utilisateur: UtilisateurConnecte) -> None:
-    """Lève 403 si l'utilisateur n'est pas apprenant."""
     if utilisateur.role != Role.APPRENANT:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Droits insuffisants.")
 
 
 def _extraire_id_apprenant(utilisateur: UtilisateurConnecte) -> int:
-    """Retourne l'id_user de l'apprenant connecté."""
     return utilisateur.id_user
 
 
-# GET /abonnements/me — Abonnement courant de l'apprenant connecté
 @router.get("/me", response_model=AbonnementOut, tags=["lecture"])
 def abonnement_me(
     db: DbSession,
@@ -111,8 +106,7 @@ def abonnement_me(
     """Retourne l'abonnement courant de l'apprenant connecté.
 
     L'abonnement est déterminé par l'id_apprenant extrait du jeton JWT.
-    Aucun abonnement est inventé : si aucun n'existe, une réponse cohérente est
-    retournée avec les quotas nuls.
+    Si aucun abonnement n'existe, une réponse cohérente est retournée avec les quotas nuls.
     """
     _verifier_role_apprenant(utilisateur)
     id_apprenant = _extraire_id_apprenant(utilisateur)
@@ -125,7 +119,6 @@ def abonnement_me(
     )
 
     if abonnement is None:
-        # Aucun abonnement : retourner un schéma minimal avec quotas à zéro
         from app.schemas.facturation import FormuleOut
 
         formule_vide = FormuleOut(
@@ -162,7 +155,6 @@ def abonnement_me(
     )
 
 
-# GET /factures — Liste des factures de l'apprenant connecté
 @router.get("/factures", response_model=list[FactureListOut], tags=["lecture"])
 def factures_liste(
     db: DbSession,
@@ -189,7 +181,11 @@ def factures_liste(
         try:
             statut_enum = StatutFacture(statut)
         except ValueError:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Statut de facture invalide.")
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "Statut de facture invalide.",
+            ) from None
+
         requete = requete.where(Facture.statut == statut_enum.value)
 
     factures_db = db.scalars(requete).all()
@@ -210,7 +206,6 @@ def factures_liste(
     ]
 
 
-# GET /factures/{id_facture} — Détail d'une facture
 @router.get("/factures/{id_facture}", response_model=FactureDetailOut, tags=["lecture"])
 def facture_detail(
     id_facture: int,
@@ -225,28 +220,23 @@ def facture_detail(
     _verifier_role_apprenant(utilisateur)
     id_apprenant = _extraire_id_apprenant(utilisateur)
 
-    # On vérifie d'abord que la facture existe et appartient à l'apprenant
     facture = db.scalar(select(Facture).where(Facture.id_facture == id_facture, Facture.id_apprenant == id_apprenant))
 
     if facture is None:
-        # Facture inexistante ou appartenant à un autre apprenant : 404
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Facture introuvable.")
-
-    # Conversion des lignes
 
     lignes_out = [
         LigneFactureOut(
-            id_ligne=l.id_ligne,
-            id_formule=l.id_formule if l.id_formule is not None else None,
-            designation=l.designation or "",
-            quantite=l.quantite,
-            prix_unitaire=float(l.prix_unitaire) if l.prix_unitaire is not None else 0.0,
-            montant=float(l.montant) if l.montant is not None else 0.0,
+            id_ligne=ligne.id_ligne,
+            id_formule=ligne.id_formule if ligne.id_formule is not None else None,
+            designation=ligne.designation or "",
+            quantite=ligne.quantite,
+            prix_unitaire=float(ligne.prix_unitaire) if ligne.prix_unitaire is not None else 0.0,
+            montant=float(ligne.montant) if ligne.montant is not None else 0.0,
         )
-        for l in facture.lignes
+        for ligne in facture.lignes
     ]
 
-    # Conversion des paiements (optionnels)
     paiements_out = None
     if facture.paiements:
         from app.schemas.facturation import PaiementOut
@@ -269,7 +259,6 @@ def facture_detail(
             for p in facture.paiements
         ]
 
-    # Conversion des échéances (optionnelles)
     echeances_out = None
     if facture.echeances:
         from app.schemas.facturation import EcheanceDetailOut
@@ -283,11 +272,6 @@ def facture_detail(
             )
             for e in facture.echeances
         ]
-
-    # Conversion du modèle Facture complet
-    from app.schemas.facturation import FactureOut
-
-    facture_out = FactureOut.model_validate(facture)
 
     return FactureDetailOut(
         id_facture=facture.id_facture,

@@ -1,8 +1,8 @@
 """Tests d'authentification et d'autorisation pour les endpoints US173."""
 
-import pytest
 from fastapi.testclient import TestClient
-from backend.app.main import app
+
+from app.main import app
 
 client = TestClient(app)
 
@@ -21,7 +21,7 @@ def test_tous_endpoints_401_sans_jeton():
 
 def test_tous_endpoints_route_existe():
     """Vérifier que tous les endpoints sont bien montés."""
-    routes = [route.path for route in client.app.routes if hasattr(route, 'path')]
+    routes = [route.path for route in client.app.routes if hasattr(route, "path")]
     # Les routes utilisent des paramètres {id_facture} et {id_abonnement}, on vérifie la présence
     for endpoint in ["/api/v1/abonnements/me", "/api/v1/abonnements/factures", "/api/v1/abonnements/factures/1"]:
         # On vérifie que la route contenant ce pattern existe
@@ -39,4 +39,3 @@ def test_acces_abonne_troisieme_endpoint():
     """L'apprenant doit pouvoir accéder au troisième endpoint."""
     reponse = client.get("/api/v1/abonnements/factures/1")
     assert reponse.status_code in (401, 404)
-
