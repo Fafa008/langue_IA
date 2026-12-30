@@ -11,6 +11,10 @@ export interface AbonnementDto {
   quota_heures: number;
   quota_ateliers: number;
   formule: FormuleDto;
+  /** Consommation attendue par US178 (absente d'AbonnementOut aujourd'hui). */
+  heures_consommees?: number | null;
+  /** Consommation attendue par US178 (absente d'AbonnementOut aujourd'hui). */
+  ateliers_consommes?: number | null;
 }
 
 export const toAbonnement = (dto: AbonnementDto): Abonnement => ({
@@ -21,4 +25,6 @@ export const toAbonnement = (dto: AbonnementDto): Abonnement => ({
   quotaHeures: dto.quota_heures,
   quotaAteliers: dto.quota_ateliers,
   formule: toFormule(dto.formule),
+  ...(typeof dto.heures_consommees === "number" ? { heuresConsommees: dto.heures_consommees } : {}),
+  ...(typeof dto.ateliers_consommes === "number" ? { ateliersConsommes: dto.ateliers_consommes } : {}),
 });

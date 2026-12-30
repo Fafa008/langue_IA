@@ -83,6 +83,7 @@ function useRechargerReservations() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.reservationsToutes }),
       queryClient.invalidateQueries({ queryKey: queryKeys.ateliersTous }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.abonnement }),
     ]);
 }
 

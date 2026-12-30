@@ -1,3 +1,4 @@
+import { Crown, ReceiptText } from "lucide-react";
 import { ACCUEIL_PAR_ROLE, estActif, NAVIGATION } from "@/lib/navigation";
 import { ROLES } from "@/lib/roles";
 import { ROUTES } from "@/lib/routes";
@@ -34,6 +35,16 @@ describe("navigation par rôle", () => {
     const chat = NAVIGATION.APPRENANT.find((item) => item.href === ROUTES.apprenant.chat);
     expect(chat).toMatchObject({ label: "Tuteur IA" });
     expect(chat?.bientot).toBeUndefined();
+  });
+
+  it("« Mon abonnement » et « Mes factures » sont accessibles avec les icônes Crown et ReceiptText", () => {
+    const abonnement = NAVIGATION.APPRENANT.find((item) => item.href === ROUTES.apprenant.abonnement);
+    const factures = NAVIGATION.APPRENANT.find((item) => item.href === ROUTES.apprenant.factures);
+    expect(abonnement).toMatchObject({ label: "Mon abonnement", icon: Crown });
+    expect(factures).toMatchObject({ label: "Mes factures", icon: ReceiptText });
+    expect(abonnement?.bientot).toBeUndefined();
+    expect(factures?.bientot).toBeUndefined();
+    expect(estActif(factures!, ROUTES.apprenant.facture(12))).toBe(true);
   });
 
   it("« Mon parcours » reste en évidence sur les pages des modules et des leçons", () => {

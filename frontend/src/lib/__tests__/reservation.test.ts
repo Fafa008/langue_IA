@@ -1,4 +1,4 @@
-import { annulationHorsDelai, estAVenir, historique, peutAnnuler, raisonNonReservable } from "@/lib/reservation";
+import { annulationHorsDelai, estAVenir, historique, messageAnnulation, peutAnnuler, raisonNonReservable } from "@/lib/reservation";
 import { ROUTES } from "@/lib/routes";
 import type { Reservation } from "@/types/atelier";
 
@@ -77,5 +77,21 @@ describe("raisons de non-réservation", () => {
 
   it("code inconnu : message générique, jamais le code technique", () => {
     expect(raisonNonReservable("NOUVELLE_REGLE").message).toBe("Cet atelier ne peut pas être réservé pour le moment.");
+  });
+});
+
+describe("message d'annulation selon la restitution réelle du quota (US178)", () => {
+  it("quota restitué (true) : annonce le recrédit", () => {
+    expect(messageAnnulation(true)).toBe("Réservation annulée. L'atelier vous est recrédité sur votre abonnement.");
+  });
+
+  it("quota non restitué (false) : annonce le décompte maintenu", () => {
+    expect(messageAnnulation(false)).toBe(
+      "Réservation annulée. L'atelier reste décompté de votre abonnement (annulation à moins de 24 h).",
+    );
+  });
+
+  it("aucune restitution (null) : message neutre, sans inventer de quota", () => {
+    expect(messageAnnulation(null)).toBe("Réservation annulée.");
   });
 });

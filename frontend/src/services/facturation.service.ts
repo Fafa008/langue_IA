@@ -1,16 +1,26 @@
 import { apiRequest } from "@/lib/api-client";
 import { API_MOCK } from "@/lib/env";
 import { facturationMock } from "@/mocks/facturation.mock";
-import type { ModePaiement, PaiementSimulePayload, ResultatPaiementSimule } from "@/types/facturation";
+import type {
+  Facture,
+  FactureDetail,
+  ModePaiement,
+  PaiementSimulePayload,
+  ResultatPaiementSimule,
+} from "@/types/facturation";
 import { ENDPOINTS } from "./endpoints";
 import {
+  toFacture,
+  toFactureDetail,
   toModePaiement,
   toResultatPaiementSimule,
+  type FactureDetailDto,
+  type FactureDto,
   type ModePaiementDto,
   type ResultatPaiementSimuleDto,
 } from "./facturation.mapper";
 
-/* Modes de paiement et paiement simulé d'un abonnement en attente (US172/US177). */
+/* Modes de paiement, paiement simulé et factures de l'apprenant (US172/US177/US178). */
 
 /** Toujours SUCCES depuis l'interface : aucun sélecteur de scénario n'est exposé à l'apprenant. */
 const SCENARIO_INTERFACE = "SUCCES";
@@ -38,6 +48,18 @@ export const httpFacturationService = {
       },
     });
     return toResultatPaiementSimule(dto);
+  },
+
+  /** Factures de l'apprenant connecté, de la plus récente à la plus ancienne. */
+  async listerFactures(): Promise<Facture[]> {
+    const dtos = await apiRequest<FactureDto[]>(ENDPOINTS.factures.liste);
+    return dtos.map(toFacture);
+  },
+
+  /** Détail d'une facture de l'apprenant connecté (lignes, paiements, échéances si présentes). */
+  async detailFacture(idFacture: number): Promise<FactureDetail> {
+    const dto = await apiRequest<FactureDetailDto>(ENDPOINTS.factures.detail(idFacture));
+    return toFactureDetail(dto);
   },
 };
 

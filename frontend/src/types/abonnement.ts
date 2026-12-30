@@ -15,4 +15,11 @@ export interface Abonnement {
   quotaHeures: number;
   quotaAteliers: number;
   formule: Formule;
+  /**
+   * Heures consommées sur le quota (US178). Absent si le backend ne l'expose pas encore :
+   * l'écran le signale alors sans afficher de consommation inventée.
+   */
+  heuresConsommees?: number;
+  /** Nombre d'ateliers consommés sur le quota (US178), absent si non exposé par le backend. */
+  ateliersConsommes?: number;
 }

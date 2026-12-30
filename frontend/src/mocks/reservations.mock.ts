@@ -1,6 +1,6 @@
 import { ApiError } from "@/lib/api-client";
 import { debutDuJour, jourDuCentre } from "@/lib/calendrier";
-import { DELAI_ANNULATION_MS } from "@/lib/reservation";
+import { DELAI_ANNULATION_MS, raisonNonReservable as messageRefus, type CodeNonReservable } from "@/lib/reservation";
 import type {
   AnnulationReservation,
   Atelier,
@@ -13,11 +13,17 @@ import type {
 import type { Paginated } from "@/types/pagination";
 import { ateliersMock, atelierSimule, desinscrireSimule, inscrireSimule } from "./ateliers.mock";
 import { delay } from "./delay";
+import {
+  abonnementDemoCourant,
+  consommerQuotaAtelierDemo,
+  restituerQuotaAtelierDemo,
+} from "./facturation.mock";
 
 /*
  * Réservations simulées de l'apprenant de démonstration (NEXT_PUBLIC_MODE=demo), en mémoire jusqu'au rechargement.
  * Les ateliers sont ceux du mock d'administration : réserver ou annuler y met les places à jour. Les règles du
- * backend sont reproduites pour les règles pédagogiques et de capacité ; l'abonnement et le quota sont reportés.
+ * backend sont reproduites pour les règles pédagogiques, de capacité, d'abonnement et de quota (D-FAC-6/7) ;
+ * les messages de refus viennent de lib/reservation.ts, sans en inventer ni les dupliquer ici.
  */
 
 const APPRENANT = { idUser: 1, prenom: "Rova", nom: "RAKOTO" };
@@ -31,43 +37,73 @@ const MESSAGE_DELAI_ANNULATION = "L'annulation n'est plus possible à moins de 2
 const RESERVATIONS: Reservation[] = [];
 let prochainId = 1;
 
-/** Message et statut HTTP de chaque refus, identiques au backend. */
-const REFUS: Record<string, [number, string]> = {
-  ATELIER_NON_OUVERT: [409, "Cet atelier a été annulé."],
-  ATELIER_PASSE: [409, "Cet atelier a déjà commencé ou est passé."],
-  NIVEAU_INCONNU: [422, "Passez le test de positionnement."],
-  NIVEAU_INSUFFISANT: [422, "Votre niveau dans cette langue est inférieur au niveau requis."],
-  DOUBLE_RESERVATION: [409, "Vous avez déjà réservé cet atelier."],
-  CHEVAUCHEMENT_APPRENANT: [409, "Vous avez déjà un atelier réservé sur ce créneau."],
-  ATELIER_COMPLET: [409, "Cet atelier est complet."],
+/** Statut HTTP de chaque refus connu ; le message lisible vient de lib/reservation.ts. */
+const STATUT_REFUS: Record<CodeNonReservable, number> = {
+  ATELIER_NON_OUVERT: 409,
+  ATELIER_PASSE: 409,
+  DOUBLE_RESERVATION: 409,
+  CHEVAUCHEMENT_APPRENANT: 409,
+  ATELIER_COMPLET: 409,
+  ABONNEMENT_INACTIF: 422,
+  QUOTA_EPUISE: 422,
+  LANGUE_NON_INCLUSE: 422,
+  HORS_PERIODE_ABONNEMENT: 422,
+  NIVEAU_INSUFFISANT: 422,
+  NIVEAU_INCONNU: 422,
 };
 
-const refus = (code: string) => {
-  const [status, detail] = REFUS[code];
-  return new ApiError(status, detail, detail);
+const refus = (code: CodeNonReservable) => {
+  const detail = messageRefus(code).message;
+  return new ApiError(STATUT_REFUS[code], detail, detail);
 };
+
+/** Réservations rattachées à un abonnement actif : elles consomment une unité de quota. */
+const reservationsLiees = new Set<number>();
 
 const resume = ({ description: _d, capaciteMax: _c, placesRestantes: _p, inscrits: _i, ...atelier }: Atelier): AtelierResume =>
   atelier;
 
 const fin = (a: Pick<Atelier, "dateHeure" | "duree">) => Date.parse(a.dateHeure) + a.duree * UNE_MINUTE;
 
-/** Réservations à jour des ateliers (annulés par l'administration entre-temps : réservation annulée). */
+/** Réservations à jour des ateliers (annulés par l'administration entre-temps : réservation annulée et quota rendu). */
 function actualiser(): Reservation[] {
   for (const r of RESERVATIONS) {
     r.atelier = resume(atelierSimule(r.idAtelier));
     if (r.statut === "CONFIRMEE" && r.atelier.statut === "ANNULE") {
       r.statut = "ANNULEE";
       r.dateAnnulation = new Date().toISOString();
+      if (reservationsLiees.delete(r.idReservation)) restituerQuotaAtelierDemo();
     }
   }
   return RESERVATIONS;
 }
 
+/** Conditions d'abonnement et de quota (D-FAC-6) ; null si elles sont satisfaites. */
+function codeRefusAbonnement(atelier: Atelier): CodeNonReservable | null {
+  const abonnement = abonnementDemoCourant();
+  const aujourdHui = new Date().toISOString().slice(0, 10);
+  const actif =
+    abonnement.statut === "ACTIF" &&
+    abonnement.dateDebut <= aujourdHui &&
+    aujourdHui <= abonnement.dateFin;
+  if (!actif) return "ABONNEMENT_INACTIF";
+  const jourAtelier = new Date(atelier.dateHeure).toISOString().slice(0, 10);
+  if (jourAtelier < abonnement.dateDebut || jourAtelier > abonnement.dateFin) return "HORS_PERIODE_ABONNEMENT";
+  const langues = abonnement.formule.langues;
+  if (langues.length > 0 && !langues.includes(atelier.langue.code as (typeof langues)[number])) {
+    return "LANGUE_NON_INCLUSE";
+  }
+  const restant = Math.max(0, abonnement.quotaAteliers) - Math.max(0, abonnement.ateliersConsommes ?? 0);
+  if (restant <= 0) return "QUOTA_EPUISE";
+  return null;
+}
+
 /** Première règle qui empêche de réserver, dans l'ordre du backend ; null si réservable. */
-function raisonNonReservable(atelier: Atelier): string | null {
+function raisonNonReservable(atelier: Atelier): CodeNonReservable | null {
   if (atelier.statut === "ANNULE") return "ATELIER_NON_OUVERT";
   if (Date.parse(atelier.dateHeure) <= Date.now()) return "ATELIER_PASSE";
+  const abonnement = codeRefusAbonnement(atelier);
+  if (abonnement) return abonnement;
   const niveau = NIVEAUX[atelier.langue.code];
   if (!niveau || !ECHELLE.includes(atelier.niveau.code)) return "NIVEAU_INCONNU";
   if (ECHELLE.indexOf(niveau) < ECHELLE.indexOf(atelier.niveau.code)) return "NIVEAU_INSUFFISANT";
@@ -126,6 +162,8 @@ export const reservationsMock = {
       atelier: resume(atelier),
     };
     RESERVATIONS.push(reservation);
+    reservationsLiees.add(reservation.idReservation);
+    consommerQuotaAtelierDemo();
     return { ...reservation };
   },
 
@@ -143,10 +181,13 @@ export const reservationsMock = {
     reservation.statut = "ANNULEE";
     reservation.dateAnnulation = new Date(maintenant).toISOString();
     reservation.atelier = resume(desinscrireSimule(reservation.idAtelier, APPRENANT.idUser));
-    return {
-      reservation: { ...reservation },
-      quotaRestitue: null,
-    };
+    const liee = reservationsLiees.delete(reservation.idReservation);
+    if (liee) {
+      // D-FAC-7 : l'annulation au-delà de 24 h restitue l'unité consommée
+      restituerQuotaAtelierDemo();
+      return { reservation: { ...reservation }, quotaRestitue: true };
+    }
+    return { reservation: { ...reservation }, quotaRestitue: null };
   },
 
   async mesReservations({ aVenir, limite }: { aVenir: boolean; limite: number }): Promise<Reservation[]> {
@@ -159,3 +200,10 @@ export const reservationsMock = {
     return liste.slice(0, limite);
   },
 };
+
+/** Réinitialise les réservations simulées et leurs liens d'imputation (le quota se réinitialise via reinitialiserFacturationMock). */
+export function reinitialiserReservationsMock() {
+  RESERVATIONS.length = 0;
+  reservationsLiees.clear();
+  prochainId = 1;
+}

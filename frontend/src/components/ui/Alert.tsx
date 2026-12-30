@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 const VARIANTS = {
   error: { icon: AlertTriangle, className: "border-error bg-error/5 text-error-dark" },
+  warning: { icon: AlertTriangle, className: "border-warning bg-warning/5 text-warning-dark" },
   success: { icon: CheckCircle2, className: "border-success bg-success/5 text-success-dark" },
 };
 
@@ -17,7 +18,7 @@ export default function Alert({ variant = "error", children, className = "" }: A
 
   return (
     <div
-      role={variant === "error" ? "alert" : "status"}
+      role={variant === "success" ? "status" : "alert"}
       className={`flex items-start gap-2 rounded-btn border px-3.5 py-3 font-medium ${tone} ${className}`}
     >
       <Icon size={18} className="mt-0.5 shrink-0" aria-hidden />

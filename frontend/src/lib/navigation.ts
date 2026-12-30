@@ -3,12 +3,14 @@ import {
   CalendarCheck,
   CalendarDays,
   ClipboardList,
+  Crown,
   FileBarChart,
   Globe,
   GraduationCap,
   House,
   LayoutDashboard,
   ClipboardCheck,
+  ReceiptText,
   TrendingUp,
   MessageSquare,
   Presentation,
@@ -60,6 +62,8 @@ const APPRENANT: NavItem[] = [
   { label: "Tuteur IA", href: ROUTES.apprenant.chat, icon: MessageSquare },
   // Mes ateliers et le catalogue (sous-page « reserver ») : « Mes inscriptions » en ferait doublon
   { label: "Ateliers", href: ROUTES.apprenant.ateliers, icon: CalendarDays, actifSurSousPages: true },
+  { label: "Mon abonnement", href: ROUTES.apprenant.abonnement, icon: Crown },
+  { label: "Mes factures", href: ROUTES.apprenant.factures, icon: ReceiptText, actifSurSousPages: true },
   { label: "Mon profil", href: ROUTES.profil, icon: UserRound },
   { label: "Paramètres", href: ROUTES.apprenant.parametres, icon: Settings, bientot: true },
 ];

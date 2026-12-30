@@ -74,7 +74,7 @@ describe("Mes ateliers (apprenant)", () => {
     ).toBeInTheDocument();
   });
 
-  it("annulation sans abonnement : n'annonce aucune restitution de quota", async () => {
+  it("annulation sans quota rattaché (quotaRestitue null) : n'annonce aucune restitution", async () => {
     service.annuler.mockResolvedValue({ reservation: { ...LOIN, statut: "ANNULEE" }, quotaRestitue: null });
     afficher(<MesAteliersView />);
     fireEvent.click(within(await waitFor(() => ligne("Atelier 2"))).getByRole("button", { name: /Annuler/ }));
@@ -94,6 +94,15 @@ describe("Mes ateliers (apprenant)", () => {
     expect(dialogue.getByText(/Confirmez-vous l'annulation/)).toBeInTheDocument();
     fireEvent.click(dialogue.getByRole("button", { name: "Annuler la réservation" }));
     expect(await screen.findByText(/L'atelier vous est recrédité sur votre abonnement/)).toBeInTheDocument();
+  });
+
+  it("annulation refusée hors délai côté règle : le quota reste décompté", async () => {
+    service.annuler.mockResolvedValue({ reservation: { ...LOIN, statut: "ANNULEE" }, quotaRestitue: false });
+    afficher(<MesAteliersView />);
+    fireEvent.click(within(await waitFor(() => ligne("Atelier 2"))).getByRole("button", { name: /Annuler/ }));
+    const dialogue = within(await screen.findByRole("dialog", { name: "Annuler la réservation ?" }));
+    fireEvent.click(dialogue.getByRole("button", { name: "Annuler la réservation" }));
+    expect(await screen.findByText(/reste décompté de votre abonnement/)).toBeInTheDocument();
   });
 
   it("affiche le détail d'un atelier réservé", async () => {
