@@ -1,0 +1,648 @@
+{
+  "id": "US76-IA",
+  "titre": "Jeu de cas repr?sentatifs IA - MVP",
+  "version": "1.0.0",
+  "date": "2026-05-20",
+  "base_code": "develop@5a97faa",
+  "objectif": "Couvrir les agents/routes IA livr?s avec des cas nominaux, de repli et d'erreur pour validation manuelle, non-r?gression et mesure de latence.",
+  "perimetre": [
+    "POST /diagnostic/evaluer (diagnostic v1.0.0)",
+    "POST /correction/reponse-libre (correction v1.0.0)",
+    "POST /recommandation/actions (recommandation v1.0.0)",
+    "POST /chatbot/message (chatbot, d?faut v2.0.0)",
+    "POST /bilan/session (bilan v1.0.0)",
+    "Cas transverse d'indisponibilit? LLM (toutes routes LLM)"
+  ],
+  "hypotheses": [
+    "Les entr?es respectent le contrat RequeteAgent[T] (request_id UUID, contexte ContexteApprenant, entree typ?e).",
+    "Les r?sultats 'nominal' sont des crit?res structurels : le texte exact du LLM peut varier selon fournisseur/mod?le/prompt.",
+    "Les cas de repli/erreur d?pendent de l'environnement (corpus RAG actif/vide, LLM factice/indisponible).",
+    "Aucune donn?e personnelle r?elle ; identifiants de session fictifs."
+  ],
+  "nombre_cas": 17,
+  "repartition": {
+    "nominal": 9,
+    "repli": 2,
+    "erreur": 6
+  },
+  "cas": [
+    {
+      "id_cas": "US76-DIAG-01",
+      "route_agent": "POST /diagnostic/evaluer (agent diagnostic v1.0.0)",
+      "type": "nominal",
+      "entree": {
+        "request_id": "11111111-1111-4111-8111-111111111111",
+        "version_agent": "1.0.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": false,
+          "memoire_pedagogique": null
+        },
+        "entree": {
+          "scenario": "quotidien",
+          "score_preliminaire": 62.5,
+          "reponses": [
+            {
+              "id_question": "q1",
+              "competence": "grammaire",
+              "type_reponse": "texte",
+              "enonce": "Complete: I have lived here ___ 2020.",
+              "contenu": "since 2020"
+            },
+            {
+              "id_question": "q2",
+              "competence": "vocabulaire",
+              "type_reponse": "choix",
+              "enonce": "Choose the best word for a formal email opening.",
+              "contenu": "Dear Sir or Madam"
+            },
+            {
+              "id_question": "q3",
+              "competence": "ecrit",
+              "type_reponse": "texte",
+              "enonce": "Describe your daily routine in 3 sentences.",
+              "contenu": "I wake up at seven. I take the bus to work. In evening I watch TV and go sleep."
+            },
+            {
+              "id_question": "q4",
+              "competence": "oral",
+              "type_reponse": "texte",
+              "enonce": "Introduce yourself orally (transcription).",
+              "contenu": "Hello my name is Lina I am student and I like learn English for my job."
+            }
+          ]
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 200,
+        "statut_enveloppe": "succes",
+        "criteres": [
+          "resultat.code_langue == 'en' et referentiel == 'CECRL'",
+          "niveau_estime appartient ? ['A1','A2','B1','B2','C1','C2']",
+          "ecart_avec_niveau_preliminaire coh?rent avec les niveaux",
+          "chaque point_faible cite un id_question pr?sent dans l'entr?e et une preuve directe compatible",
+          "score_confiance entre 0 et 1 ; si 0 alors aucun point faible"
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-DIAG-02",
+      "route_agent": "POST /diagnostic/evaluer (agent diagnostic v1.0.0)",
+      "type": "nominal",
+      "entree": {
+        "request_id": "11111111-1111-4111-8111-111111111112",
+        "version_agent": "1.0.0",
+        "contexte": {
+          "code_langue": "zh",
+          "referentiel": "HSK",
+          "niveau_preliminaire": "HSK 2",
+          "niveau_confirme": false,
+          "memoire_pedagogique": null
+        },
+        "entree": {
+          "scenario": "scolaire",
+          "score_preliminaire": 48.0,
+          "reponses": [
+            {
+              "id_question": "h1",
+              "competence": "lecture",
+              "type_reponse": "texte",
+              "enonce": "Lis la phrase et explique son sens.",
+              "contenu": "?????????"
+            },
+            {
+              "id_question": "h2",
+              "competence": "ecrit",
+              "type_reponse": "texte",
+              "enonce": "?cris une phrase sur ton ?cole.",
+              "contenu": "???????????????"
+            }
+          ]
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 200,
+        "statut_enveloppe": "succes",
+        "criteres": [
+          "referentiel == 'HSK' et niveau_estime dans HSK 1..6",
+          "aucun m?lange CECRL/HSK",
+          "points_faibles <= 5, domaines uniques"
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-DIAG-03",
+      "route_agent": "POST /diagnostic/evaluer (agent diagnostic v1.0.0)",
+      "type": "repli",
+      "entree": {
+        "request_id": "11111111-1111-4111-8111-111111111113",
+        "version_agent": "1.0.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "A2",
+          "niveau_confirme": false,
+          "memoire_pedagogique": {
+            "resume": "Premier diagnostic.",
+            "points_forts": [],
+            "points_faibles": [
+              "grammaire"
+            ],
+            "nb_activites": 0
+          }
+        },
+        "entree": {
+          "scenario": "quotidien",
+          "score_preliminaire": 30.0,
+          "reponses": [
+            {
+              "id_question": "q1",
+              "competence": "grammaire",
+              "type_reponse": "texte",
+              "enonce": "Write a sentence with 'because'.",
+              "contenu": "I stay home because it rain."
+            }
+          ]
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 200,
+        "statut_enveloppe": "succes",
+        "criteres": [
+          "Cas repr?sentatif du repli RAG vide en CECRL : l'agent peut utiliser descripteurs synth?tiques (meta.version_corpus == 'synthetique_fallback') ou r?pondre prudemment selon config",
+          "Si aucun descripteur pertinent n'est disponible (hors CECRL/repli), le statut de v?rification attendu est A_VERIFIER (cf. US150-QA)"
+        ],
+        "note": "Le r?sultat exact d?pend de la disponibilit? du corpus RAG en environnement ; en corpus vide CECRL le comportement cod? est le repli synth?tique prudent."
+      }
+    },
+    {
+      "id_cas": "US76-DIAG-04",
+      "route_agent": "POST /diagnostic/evaluer (agent diagnostic v1.0.0)",
+      "type": "erreur",
+      "entree": {
+        "request_id": "11111111-1111-4111-8111-111111111114",
+        "version_agent": "1.0.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": false,
+          "memoire_pedagogique": null
+        },
+        "entree": {
+          "scenario": "quotidien",
+          "score_preliminaire": 62.5,
+          "reponses": []
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 422,
+        "statut_enveloppe": "erreur_validation",
+        "criteres": [
+          "La liste reponses est vide (min_length=1) : entr?e refus?e avant ou par validation du contrat."
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-DIAG-05",
+      "route_agent": "POST /diagnostic/evaluer",
+      "type": "erreur",
+      "entree": {
+        "request_id": "11111111-1111-4111-8111-111111111115",
+        "version_agent": "1.0.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "HSK",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": false,
+          "memoire_pedagogique": null
+        },
+        "entree": {
+          "scenario": "quotidien",
+          "score_preliminaire": 50.0,
+          "reponses": [
+            {
+              "id_question": "q1",
+              "competence": "grammaire",
+              "type_reponse": "texte",
+              "enonce": "Test",
+              "contenu": "Test answer."
+            }
+          ]
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 422,
+        "criteres": [
+          "R?f?rentiel incoh?rent avec la langue (en impose CECRL) : refus? par validation de ContexteApprenant."
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-COR-01",
+      "route_agent": "POST /correction/reponse-libre (agent correction v1.0.0)",
+      "type": "nominal",
+      "entree": {
+        "request_id": "22222222-2222-4222-8222-222222222221",
+        "version_agent": "1.0.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "A2",
+          "niveau_confirme": true,
+          "memoire_pedagogique": null,
+          "lecon_atteinte": 12
+        },
+        "entree": {
+          "format": "redaction",
+          "consigne": "D?cris ta ville en quelques phrases.",
+          "enonce": "Write 30 words about your city.",
+          "mots_minimum": 30,
+          "reponse": "My city is very nice. There are many park and the people is friendly. I go often in the center for buy food."
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 200,
+        "statut_enveloppe": "succes",
+        "criteres": [
+          "resultat.phase == 'PASSIVE' car lecon_atteinte 12 < 50",
+          "resultat.lecon_atteinte == 12",
+          "erreurs <= 3 en phase PASSIVE, sans reformulation",
+          "chaque extrait d'erreur appara?t dans la r?ponse de l'apprenant",
+          "score entier 0..100"
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-COR-02",
+      "route_agent": "POST /correction/reponse-libre (agent correction v1.0.0)",
+      "type": "nominal",
+      "entree": {
+        "request_id": "22222222-2222-4222-8222-222222222222",
+        "version_agent": "1.0.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": true,
+          "memoire_pedagogique": null,
+          "lecon_atteinte": 55
+        },
+        "entree": {
+          "format": "redaction",
+          "consigne": "Raconte une exp?rience professionnelle.",
+          "enonce": "Write about a work experience.",
+          "mots_minimum": 30,
+          "reponse": "Last year I work in a small company where I have to manage customers. It was difficult but I learn many things about communication."
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 200,
+        "statut_enveloppe": "succes",
+        "criteres": [
+          "resultat.phase == 'ACTIVE' car lecon_atteinte 55 >= 50",
+          "si des erreurs sont relev?es, reformulation obligatoire en phase ACTIVE",
+          "erreurs <= 8"
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-COR-03",
+      "route_agent": "POST /correction/reponse-libre",
+      "type": "erreur",
+      "entree": {
+        "request_id": "22222222-2222-4222-8222-222222222223",
+        "version_agent": "1.0.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "A2",
+          "niveau_confirme": true,
+          "memoire_pedagogique": null
+        },
+        "entree": {
+          "format": "redaction",
+          "consigne": "D?cris ta ville.",
+          "enonce": "Write about your city.",
+          "mots_minimum": 30,
+          "reponse": "My city is nice."
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 422,
+        "criteres": [
+          "lecon_atteinte absente du contexte : la correction libre exige le contexte de le?on (validation/contexte de route/service)."
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-REC-01",
+      "route_agent": "POST /recommandation/actions (agent recommandation v1.0.0)",
+      "type": "nominal",
+      "entree": {
+        "request_id": "33333333-3333-4333-8333-333333333331",
+        "version_agent": "1.0.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": true,
+          "memoire_pedagogique": null
+        },
+        "entree": {
+          "niveau_vise": "B2",
+          "points_faibles": [
+            {
+              "domaine": "grammaire",
+              "id_question": "q1",
+              "observation": "L'apprenant ?crit 'it rain' au lieu d'une forme correcte.",
+              "justification": "L'erreur montre une difficult? sur le pr?sent simple."
+            },
+            {
+              "domaine": "vocabulaire",
+              "id_question": "q2",
+              "observation": "L'apprenant utilise un mot trop g?n?ral 'things'.",
+              "justification": "Le lexique manque de pr?cision en contexte professionnel."
+            }
+          ]
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 200,
+        "statut_enveloppe": "succes",
+        "criteres": [
+          "recommandations <= 2 (une par domaine demand?)",
+          "domaines uniquement parmi grammaire/vocabulaire (demand?s)",
+          "type_exercice compatible (grammaire->GRAMMAIRE, vocabulaire->VOCABULAIRE)",
+          "priorit?s contigu?s ? partir de 1",
+          "niveau_cible == B2, referentiel CECRL"
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-REC-02",
+      "route_agent": "POST /recommandation/actions",
+      "type": "erreur",
+      "entree": {
+        "request_id": "33333333-3333-4333-8333-333333333332",
+        "version_agent": "1.0.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": true,
+          "memoire_pedagogique": null
+        },
+        "entree": {
+          "niveau_vise": "B2",
+          "points_faibles": []
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 422,
+        "criteres": [
+          "points_faibles vide refus? (min_length=1)."
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-CHAT-01",
+      "route_agent": "POST /chatbot/message (agent chatbot, r?solution par d?faut v2.0.0)",
+      "type": "nominal",
+      "entree": {
+        "request_id": "44444444-4444-4444-8444-444444444441",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "A2",
+          "niveau_confirme": false,
+          "memoire_pedagogique": null
+        },
+        "entree": {
+          "identifiant_session": "session-demo-001",
+          "message": "Hello, I want to practice English for my job.",
+          "historique": [],
+          "phase_assimil": "impregnation"
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 200,
+        "statut_enveloppe": "succes",
+        "criteres": [
+          "resultat.reponse non vide",
+          "resultat.traduction non vide et resultat.explication non vide (contrat v1.2/v2 sortie)",
+          "corrections est une liste (0..3)",
+          "pas d'appel LLM visible c?t? client ; aucune donn?e personnelle dans la requ?te"
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-CHAT-02",
+      "route_agent": "POST /chatbot/message",
+      "type": "nominal",
+      "entree": {
+        "request_id": "44444444-4444-4444-8444-444444444442",
+        "contexte": {
+          "code_langue": "fr",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": true,
+          "memoire_pedagogique": {
+            "resume": "Apprenant motiv?, erreurs de conjugaison.",
+            "points_forts": [
+              "vocabulaire courant"
+            ],
+            "points_faibles": [
+              "conjugaison pass? compos?"
+            ],
+            "nb_activites": 4
+          }
+        },
+        "entree": {
+          "identifiant_session": "session-demo-002",
+          "message": "Hier j'ai all? au march? et j'ai achet? des fruits.",
+          "historique": [
+            {
+              "role": "assistant",
+              "contenu": "Bonjour ! Raconte-moi ta journ?e d'hier."
+            }
+          ],
+          "phase_assimil": "activation"
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 200,
+        "statut_enveloppe": "succes",
+        "criteres": [
+          "r?ponse adapt?e au contexte FR B1 ; corrections possibles sur la conjugaison ; traduction/explication pr?sentes."
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-CHAT-03",
+      "route_agent": "POST /chatbot/message",
+      "type": "erreur",
+      "entree": {
+        "request_id": "44444444-4444-4444-8444-444444444443",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "A1",
+          "niveau_confirme": false,
+          "memoire_pedagogique": null
+        },
+        "entree": {
+          "identifiant_session": "session-demo-003",
+          "message": "   ",
+          "historique": []
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 422,
+        "criteres": [
+          "message vide apr?s normalisation refus? (min_length=1)."
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-BILAN-01",
+      "route_agent": "POST /bilan/session (agent bilan v1.0.0)",
+      "type": "nominal",
+      "entree": {
+        "request_id": "55555555-5555-4555-8555-555555555551",
+        "version_agent": "1.0.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "A2",
+          "niveau_confirme": true,
+          "memoire_pedagogique": null
+        },
+        "entree": {
+          "historique": [
+            {
+              "role": "apprenant",
+              "contenu": "I go to school yesterday."
+            },
+            {
+              "role": "assistant",
+              "contenu": "You mean: I went to school yesterday."
+            },
+            {
+              "role": "apprenant",
+              "contenu": "Yes, I went to school yesterday and I eat pizza."
+            },
+            {
+              "role": "assistant",
+              "contenu": "Good! But say: I ate pizza."
+            }
+          ]
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 200,
+        "statut_enveloppe": "succes",
+        "criteres": [
+          "resultat.erreurs liste de 0 ? 3 ?l?ments",
+          "titres d'erreurs uniques (insensible ? la casse)",
+          "chaque erreur contient titre/domaine/exemple/conseil non vides"
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-BILAN-02",
+      "route_agent": "POST /bilan/session",
+      "type": "nominal",
+      "entree": {
+        "request_id": "55555555-5555-4555-8555-555555555552",
+        "version_agent": "1.0.0",
+        "contexte": {
+          "code_langue": "fr",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": true,
+          "memoire_pedagogique": null
+        },
+        "entree": {
+          "historique": [
+            {
+              "role": "apprenant",
+              "contenu": "Bonjour, je voudrais r?server une table pour deux personnes ce soir."
+            },
+            {
+              "role": "assistant",
+              "contenu": "Tr?s bien. ? quelle heure souhaitez-vous venir ?"
+            },
+            {
+              "role": "apprenant",
+              "contenu": "? vingt heures, s'il vous pla?t."
+            }
+          ]
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 200,
+        "statut_enveloppe": "succes",
+        "criteres": [
+          "session sans erreur nette : liste erreurs peut ?tre vide (comportement valide)."
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-BILAN-03",
+      "route_agent": "POST /bilan/session",
+      "type": "erreur",
+      "entree": {
+        "request_id": "55555555-5555-4555-8555-555555555553",
+        "version_agent": "1.0.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "A2",
+          "niveau_confirme": true,
+          "memoire_pedagogique": null
+        },
+        "entree": {
+          "historique": []
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 422,
+        "criteres": [
+          "historique vide refus? (min_length=1)."
+        ]
+      }
+    },
+    {
+      "id_cas": "US76-TRANSV-01",
+      "route_agent": "POST /chatbot/traduction ou /chatbot/message (tous agents LLM)",
+      "type": "repli",
+      "entree": {
+        "request_id": "66666666-6666-4666-8666-666666666661",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "A2",
+          "niveau_confirme": false,
+          "memoire_pedagogique": null
+        },
+        "entree": {
+          "identifiant_session": "session-demo-err",
+          "message": "Hello",
+          "historique": []
+        }
+      },
+      "resultat_attendu": {
+        "statut_http": 503,
+        "statut_enveloppe": "erreur",
+        "criteres": [
+          "Simulation indisponibilit? fournisseur LLM / timeout r?seau : le service renvoie une enveloppe ReponseErreur normalis?e (code retryable attendu selon catalogue, ex. LLM_INDISPONIBLE/DELAI_DEPASSE).",
+          "Aucun contenu sensible (prompt, cl?, texte brut interne) expos? dans le message d'erreur."
+        ],
+        "note": "Cas de simulation d'infrastructure ; ? ex?cuter en injectant une indisponibilit? LLM (mock/factice en erreur ou coupure r?seau contr?l?e)."
+      }
+    }
+  ]
+}
