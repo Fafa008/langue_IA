@@ -12,7 +12,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
 from app.api.deps import DbSession, UtilisateurConnecte
-from app.models import Role
+from app.models import Abonnement, Role, StatutAbonnement
+from app.models.facturation import Facture
 from app.schemas.facturation import (
     AbonnementOut,
     FactureDetailOut,
