@@ -70,6 +70,8 @@ services:
       SEED_DEMO: ${SEED_DEMO:-true}
       IA_SERVICE_URL: http://ia-service:8001
       IA_SERVICE_TIMEOUT_S: ${IA_SERVICE_TIMEOUT_S:-55}
+      # US161-BE : réponses IA pré-enregistrées servies par le backend sans appeler ia-service (défaut false).
+      DEMO_MODE: ${DEMO_MODE:-false}
       LLM_API_KEY: ""
       GEMINI_API_KEY: ""
     volumes:
