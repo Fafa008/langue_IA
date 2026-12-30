@@ -35,6 +35,10 @@ export const ENDPOINTS = {
     monAbonnement: `${API}/abonnements/me`,
     paiementSimule: (idAbonnement: number) => `${API}/abonnements/${idAbonnement}/paiements/simules`,
   },
+  factures: {
+    liste: `${API}/abonnements/factures`,
+    detail: (idFacture: number) => `${API}/abonnements/factures/${idFacture}`,
+  },
   diagnostic: {
     langues: `${API}/diagnostic/langues`,
     tentatives: `${API}/diagnostic/tentatives`,

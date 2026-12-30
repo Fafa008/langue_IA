@@ -1,4 +1,4 @@
-"""Facturation : paiement simulé d'un abonnement et numérotation atomique des factures.
+"""Facturation : paiement simulé d'un abonnement, numérotation atomique et lectures US173.
 
 La simulation (D-FAC-2) est isolée derrière l'interface ``FournisseurPaiement`` : ``SimulateurPaiement`` est
 la seule implémentation en v1 et elle est refusée en production. Un futur prestataire réel pourra implémenter
@@ -7,6 +7,14 @@ la même interface et écrire ses paiements avec ``est_simule=False``.
 Le paiement simulé est idempotent par clé fournie par le client : la clé est stockée sur la facture avec un
 index unique ``(id_apprenant, cle_idempotence)``. Le verrou de la ligne d'abonnement sérialise les demandes
 d'un même abonnement et l'index unique rattrape les courses entre abonnements d'un même apprenant.
+
+Les fonctions de lecture suivantes sont exposées pour US173 :
+
+- ``abonnement_connecte`` : retourne l'abonnement actif ou EN_ATTENTE de l'apprenant connecté.
+- ``lister_factures_apprenant`` : liste les factures de l'apprenant connecté, triées du plus récent
+  au plus ancien, avec filtre facultatif par statut.
+- ``detail_facture_apprenant`` : retourne le détail d'une facture de l'apprenant connecté, avec
+  lignes, paiements optionnels, échéances optionnelles.
 """
 
 from __future__ import annotations

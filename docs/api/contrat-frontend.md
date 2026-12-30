@@ -181,8 +181,8 @@ Une liste `langues` vide signifie que la formule couvre toutes les langues.
 
 ## Abonnements et paiement simulé (US172 / US177)
 
-> **Incompatibilités backend actuelles (US177)** — le frontend déclare et appelle `GET /abonnements/me` et
-> `GET /modes-paiement`, mais le backend ne les expose pas encore (voir `backend/app/api/routes/`). En
+> **Incompatibilités backend actuelles (US177)** — le frontend déclare et appelle `GET /modes-paiement`, mais
+> le backend ne l'expose pas encore (voir `backend/app/api/routes/`). En
 > `NEXT_PUBLIC_MODE=reel`, le récapitulatif et l'étape paiement affichent donc une erreur traduite avec un bouton
 > « Réessayer » (le parcours ne contourne pas l'absence de ces routes). En `NEXT_PUBLIC_MODE=demo`, l'abonnement
 > et les modes de paiement sont simulés (`frontend/src/mocks/facturation.mock.ts`). Voir la liste complète en fin
@@ -205,9 +205,20 @@ Une liste `langues` vide signifie que la formule couvre toutes les langues.
 `statut` : `StatutAbonnement` `ACTIF` | `EXPIRE` | `SUSPENDU` | `EN_ATTENTE`. Un abonnement créé à
 l'inscription est `EN_ATTENTE` jusqu'au paiement réussi.
 
-### `GET /abonnements/me` — authentifiée *(route absente du backend actuel)*
+### `GET /abonnements/me` — authentifiée
 
 **200** : `Abonnement` de l'apprenant connecté, avec sa `Formule` (quotas et catalogue à jour).
+
+`statut` : `StatutAbonnement` `ACTIF` | `EXPIRE` | `SUSPENDU` | `EN_ATTENTE`. Un abonnement créé à
+l'inscription est `EN_ATTENTE` jusqu'au paiement réussi.
+
+Les quotas `quota_heures` et `quota_ateliers` sont copiés de la formule au moment de la souscription.
+Les champs `heures_consommees` et `ateliers_consommes` sont optionnels : s'ils sont présents,
+ils représentent la consommation réelle ; s'ils sont absents, le frontend affiche le quota inclus
+sans jauge de consommation inventée (conformément à la règle "sans valeur inventée").
+
+Les quotas restants s'affichent via la règle T9-08 `quota_atelier_restant` côté backend ou par
+calcul `max(0, quota - consommé)` côté frontend depuis les champs fournis.
 **404** : aucun abonnement pour ce compte (le frontend n'affiche alors pas de carte d'abonnement).
 
 ### `GET /modes-paiement` — authentifiée *(route absente du backend actuel)*
