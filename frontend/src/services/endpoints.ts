@@ -35,6 +35,15 @@ export const ENDPOINTS = {
     monAbonnement: `${API}/abonnements/me`,
     paiementSimule: (idAbonnement: number) => `${API}/abonnements/${idAbonnement}/paiements/simules`,
   },
+  /**
+   * Factures de l'apprenant connecté (US178). Routes attendues mais absentes du backend actuel
+   * (voir docs/api/contrat-frontend.md, « Incompatibilités backend US178 ») : elles restent simulées
+   * en mode demo et renvoient 404 en mode réel tant que le backend ne les expose pas.
+   */
+  factures: {
+    liste: `${API}/factures`,
+    detail: (idFacture: number) => `${API}/factures/${idFacture}`,
+  },
   diagnostic: {
     langues: `${API}/diagnostic/langues`,
     tentatives: `${API}/diagnostic/tentatives`,

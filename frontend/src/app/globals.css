@@ -83,3 +83,38 @@
     @apply mx-auto w-full max-w-6xl px-4 md:px-8;
   }
 }
+
+/* Impression native (D-FAC-8, US178) : seule la facture est imprimée, sans navigation ni actions. */
+@media print {
+  .app-header,
+  .app-sidebar,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+
+  .facture-imprimable {
+    max-width: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .facture-imprimable a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+@page {
+  margin: 12mm;
+}

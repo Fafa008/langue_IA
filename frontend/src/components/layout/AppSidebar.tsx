@@ -19,7 +19,7 @@ export default function AppSidebar() {
 
   return (
     // Fixée sous l'en-tête (h-20) pendant le défilement ; si le menu est plus long que l'écran, il défile seul
-    <aside className="sticky top-20 hidden h-[calc(100vh-5rem)] w-64 shrink-0 flex-col self-start overflow-y-auto border-r border-border bg-surface/60 px-3 py-8 lg:flex">
+    <aside className="app-sidebar sticky top-20 hidden h-[calc(100vh-5rem)] w-64 shrink-0 flex-col self-start overflow-y-auto border-r border-border bg-surface/60 px-3 py-8 lg:flex">
       <nav aria-label="Espace personnel" className="flex flex-col gap-1.5">
         {items.map((item) => {
           const { label, href, icon: Icon, bientot, libelleEtat, sousPages } = item;

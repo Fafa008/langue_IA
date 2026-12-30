@@ -164,6 +164,60 @@ describe("facturationService", () => {
     });
   });
 
+  it("listerFactures : GET /factures et conversion des factures de l'apprenant", async () => {
+    const fetchMock = mockFetch({
+      body: [
+        FACTURE_DTO,
+        { ...FACTURE_DTO, id_facture: 14, numero_facture: "FAC/2026/00014", statut: "PARTIELLEMENT_PAYEE", montant_paye: 100000 },
+      ],
+    });
+
+    const factures = await httpFacturationService.listerFactures();
+
+    expect(factures).toHaveLength(2);
+    expect(factures[0]).toMatchObject({ idFacture: 15, numeroFacture: "FAC/2026/00015", statut: "PAYEE", montantPaye: 300000 });
+    expect(factures[1]).toMatchObject({ idFacture: 14, statut: "PARTIELLEMENT_PAYEE", montantPaye: 100000 });
+    const { url, init, headers } = fetchCall(fetchMock);
+    expect([url, init.method]).toEqual([`${API}/factures`, "GET"]);
+    expect(headers.Authorization).toBe("Bearer jwt-123");
+  });
+
+  it("detailFacture : GET /factures/{id} avec paiements et échéances optionnels", async () => {
+    const fetchMock = mockFetch({
+      body: {
+        ...FACTURE_DTO,
+        statut: "PARTIELLEMENT_PAYEE",
+        montant_paye: 100000,
+        paiements: [{ ...PAIEMENT_DTO, montant: 100000 }],
+        echeances: [
+          { id_echeance: 4, id_facture: 15, date_prevue: "2027-01-30", montant_du: 100000, statut: "EN_RETARD" },
+        ],
+      },
+    });
+
+    const detail = await httpFacturationService.detailFacture(15);
+
+    expect(detail).toMatchObject({
+      idFacture: 15,
+      numeroFacture: "FAC/2026/00015",
+      statut: "PARTIELLEMENT_PAYEE",
+      paiements: [{ idPaiement: 11, reference: "SIM-2026-00015", montant: 100000, estSimule: true }],
+      echeances: [{ idEcheance: 4, datePrevue: "2027-01-30", montantDu: 100000, statut: "EN_RETARD" }],
+    });
+    const { url, init } = fetchCall(fetchMock);
+    expect([url, init.method]).toEqual([`${API}/factures/15`, "GET"]);
+  });
+
+  it("detailFacture : les champs optionnels absents ne sont pas inventés", async () => {
+    mockFetch({ body: FACTURE_DTO });
+
+    const detail = await httpFacturationService.detailFacture(15);
+
+    expect(detail).not.toHaveProperty("paiements");
+    expect(detail).not.toHaveProperty("echeances");
+    expect(detail.lignes).toHaveLength(1);
+  });
+
   it("payerSimule : l'échec simulé (200 avec paiement ECHOUE) est converti sans être transformé en exception", async () => {
     mockFetch({
       body: {
@@ -242,5 +296,13 @@ describe("abonnementService", () => {
     const { url, init, headers } = fetchCall(fetchMock);
     expect([url, init.method]).toEqual([`${API}/abonnements/me`, "GET"]);
     expect(headers.Authorization).toBe("Bearer jwt-123");
+  });
+
+  it("monAbonnement : mappe la consommation seulement si le backend l'expose", async () => {
+    mockFetch({ body: { ...ABONNEMENT_DTO, statut: "ACTIF", heures_consommees: 3.5, ateliers_consommes: 2 } });
+
+    const abonnement = await httpAbonnementService.monAbonnement();
+
+    expect(abonnement).toMatchObject({ heuresConsommees: 3.5, ateliersConsommes: 2 });
   });
 });

@@ -28,7 +28,7 @@ export default function Header() {
   const visiteur = ready && !connected;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur">
+    <header className="app-header sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur">
       <div className="container-page flex h-20 items-center justify-between gap-4">
         <Logo />
 

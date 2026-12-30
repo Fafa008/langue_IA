@@ -1,9 +1,10 @@
 import type { Abonnement } from "./abonnement";
 
-/* Facturation : modes de paiement, facture, paiement et résultat du paiement simulé (US172/US177). */
+/* Facturation : modes de paiement, facture, paiement et résultat du paiement simulé (US172/US177/US178). */
 
 export type StatutFacture = "EN_ATTENTE" | "PARTIELLEMENT_PAYEE" | "PAYEE" | "ANNULEE";
 export type StatutPaiement = "EN_ATTENTE" | "VALIDE" | "ECHOUE" | "REMBOURSE";
+export type StatutEcheance = "EN_ATTENTE" | "PAYEE" | "EN_RETARD" | "ANNULEE";
 
 export interface ModePaiement {
   idModePaiement: number;
@@ -37,6 +38,16 @@ export interface Facture {
   lignes: LigneFacture[];
 }
 
+/** Échéance d'une facture (contrat attendu par US178, présente seulement sur le détail). */
+export interface Echeance {
+  idEcheance: number;
+  idFacture: number;
+  /** Date ISO 8601 (AAAA-MM-JJ) */
+  datePrevue: string;
+  montantDu: number;
+  statut: StatutEcheance;
+}
+
 export interface Paiement {
   idPaiement: number;
   idFacture: number;
@@ -48,6 +59,12 @@ export interface Paiement {
   reference: string;
   statut: StatutPaiement;
   estSimule: boolean;
+}
+
+/** Facture détaillée : champs de `Facture` + paiements et, si présentes, échéances (US178). */
+export interface FactureDetail extends Facture {
+  paiements?: Paiement[];
+  echeances?: Echeance[];
 }
 
 export interface ResultatPaiementSimule {

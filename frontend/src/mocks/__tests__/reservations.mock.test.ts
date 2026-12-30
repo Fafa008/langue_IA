@@ -1,6 +1,11 @@
 import { jourDuCentre } from "@/lib/calendrier";
 import { ateliersMock } from "@/mocks/ateliers.mock";
-import { reservationsMock } from "@/mocks/reservations.mock";
+import {
+  abonnementDemoCourant,
+  consommerQuotaAtelierDemo,
+  reinitialiserFacturationMock,
+} from "@/mocks/facturation.mock";
+import { reinitialiserReservationsMock, reservationsMock } from "@/mocks/reservations.mock";
 
 /*
  * Apprenant simulé : B1 en français, B2 en anglais, aucun test en mandarin ni en italien.
@@ -32,8 +37,10 @@ describe("reservationsMock", () => {
     await expect(reservationsMock.detail(6)).resolves.toMatchObject({ reservable: true, raisonNonReservable: null, maReservation: null });
   });
 
-  it("réserve, refuse le doublon, met les places à jour puis annule sans abonnement associé", async () => {
+  it("réserve en consommant le quota, refuse le doublon, met les places à jour puis annule en restituant le quota", async () => {
+    const avant = abonnementDemoCourant().ateliersConsommes ?? 0;
     const reservation = await reservationsMock.reserver(6);
+    expect(abonnementDemoCourant().ateliersConsommes).toBe(avant + 1);
     expect(reservation).toMatchObject({ statut: "CONFIRMEE", atelier: { idAtelier: 6, formateur: { nom: "RAKOTO" } } });
     await expect(reservationsMock.reserver(6)).rejects.toMatchObject({ status: 409, detail: "Vous avez déjà réservé cet atelier." });
     const detail = await reservationsMock.detail(6);
@@ -43,7 +50,8 @@ describe("reservationsMock", () => {
     expect(aVenir.map((r) => r.idAtelier)).toContain(6);
 
     const annulation = await reservationsMock.annuler(reservation.idReservation);
-    expect(annulation).toMatchObject({ quotaRestitue: null, reservation: { statut: "ANNULEE" } });
+    expect(annulation).toMatchObject({ quotaRestitue: true, reservation: { statut: "ANNULEE" } });
+    expect(abonnementDemoCourant().ateliersConsommes).toBe(avant);
     expect((await reservationsMock.detail(6)).inscrits).toBe(0);
     await expect(reservationsMock.annuler(reservation.idReservation)).rejects.toMatchObject({ status: 409 });
 
@@ -63,5 +71,32 @@ describe("reservationsMock", () => {
 
   it("réservation introuvable (404)", async () => {
     await expect(reservationsMock.annuler(999)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("quota d'ateliers épuisé : refuse avec le message de lib/reservation, sans consommer davantage", async () => {
+    reinitialiserReservationsMock();
+    reinitialiserFacturationMock();
+    for (let i = 0; i < abonnementDemoCourant().quotaAteliers; i += 1) consommerQuotaAtelierDemo();
+    const consommesAvant = abonnementDemoCourant().ateliersConsommes;
+
+    await expect(reservationsMock.reserver(6)).rejects.toMatchObject({
+      status: 422,
+      detail: "Vous avez utilisé tous les ateliers inclus dans votre abonnement.",
+    });
+    expect(abonnementDemoCourant().ateliersConsommes).toBe(consommesAvant);
+    expect((await reservationsMock.detail(6)).raisonNonReservable).toBe("QUOTA_EPUISE");
+  });
+
+  it("abonnement inactif : refuse la réservation avec le message de lib/reservation", async () => {
+    reinitialiserReservationsMock();
+    reinitialiserFacturationMock();
+    const abonnement = abonnementDemoCourant();
+    abonnement.statut = "SUSPENDU";
+
+    await expect(reservationsMock.reserver(6)).rejects.toMatchObject({
+      status: 422,
+      detail: "Vous n'avez pas d'abonnement actif.",
+    });
+    expect(abonnement.ateliersConsommes).toBe(0);
   });
 });

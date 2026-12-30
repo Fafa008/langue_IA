@@ -27,6 +27,26 @@ export function useMonAbonnement({
   });
 }
 
+/** Factures de l'apprenant connecté (ou simulées en mode démo). */
+export function useMesFactures() {
+  return useQuery({
+    queryKey: queryKeys.factures,
+    queryFn: () => facturationService.listerFactures(),
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
+/** Détail d'une facture ; aucune requête tant qu'aucune facture n'est choisie. */
+export function useDetailFacture(idFacture: number | null) {
+  return useQuery({
+    queryKey: queryKeys.facture(idFacture ?? 0),
+    queryFn: () => facturationService.detailFacture(idFacture!),
+    enabled: idFacture !== null,
+    retry: false,
+  });
+}
+
 /** Modes de paiement actifs chargés depuis le backend (ou les mocks en mode démo). */
 export function useModesPaiement() {
   return useQuery({
@@ -58,6 +78,7 @@ export function useFinaliserPaiement() {
     (resultat: ResultatPaiementSimule) => {
       queryClient.setQueryData(queryKeys.abonnement, resultat.abonnement);
       queryClient.setQueryData(queryKeys.derniereFacture, resultat.facture);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.factures });
       router.push(`${ACCUEIL_PAR_ROLE.APPRENANT}?paiement=confirme`);
     },
     [queryClient, router],
