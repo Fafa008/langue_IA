@@ -3,7 +3,22 @@
 from datetime import date, timedelta
 
 from app.expiration_abonnements import expirer_abonnements
-from app.models import Abonnement, Formule, StatutAbonnement
+from app.models import Abonnement, Apprenant, Formule, Role, StatutAbonnement, StatutUtilisateur, Utilisateur
+
+
+def _creer_apprenant(db):
+    utilisateur = Utilisateur(
+        prenom="Rova",
+        nom="RAKOTO",
+        email="rova@exemple.com",
+        mot_de_passe="x",
+        role=Role.APPRENANT,
+        statut=StatutUtilisateur.ACTIF,
+    )
+    utilisateur.apprenant = Apprenant()
+    db.add(utilisateur)
+    db.commit()
+    return utilisateur.apprenant
 
 
 def _formule(db):
@@ -30,74 +45,70 @@ def _abonnement(db, apprenant, formule, statut, date_fin, date_debut=None):
     return ab
 
 
-def test_expiration_actif_passe(db, creer_utilisateur):
-    user = creer_utilisateur(db, role=__import__("app.models", fromlist=["Role"]).Role.APPRENANT)
+def test_expiration_actif_passe(db):
+
+    apprenant = _creer_apprenant(db)
     formule = _formule(db)
     ref = date(2026, 1, 10)
-    ab = _abonnement(db, user.apprenant, formule, StatutAbonnement.ACTIF, date(2026, 1, 5))
+    ab = _abonnement(db, apprenant, formule, StatutAbonnement.ACTIF, date(2026, 1, 5))
     nb = expirer_abonnements(db, aujourd_hui=ref)
     db.refresh(ab)
     assert nb == 1
     assert ab.statut == StatutAbonnement.EXPIRE
 
 
-def test_expiration_date_fin_aujourdhui_reste_actif(db, creer_utilisateur):
-    from app.models import Role
+def test_expiration_date_fin_aujourdhui_reste_actif(db):
 
-    user = creer_utilisateur(db, role=Role.APPRENANT)
+    apprenant = _creer_apprenant(db)
     formule = _formule(db)
     ref = date(2026, 1, 10)
-    ab = _abonnement(db, user.apprenant, formule, StatutAbonnement.ACTIF, ref)
+    ab = _abonnement(db, apprenant, formule, StatutAbonnement.ACTIF, ref)
     nb = expirer_abonnements(db, aujourd_hui=ref)
     db.refresh(ab)
     assert nb == 0
     assert ab.statut == StatutAbonnement.ACTIF
 
 
-def test_expiration_futur_reste_actif(db, creer_utilisateur):
-    from app.models import Role
+def test_expiration_futur_reste_actif(db):
 
-    user = creer_utilisateur(db, role=Role.APPRENANT)
+    apprenant = _creer_apprenant(db)
     formule = _formule(db)
     ref = date(2026, 1, 10)
-    ab = _abonnement(db, user.apprenant, formule, StatutAbonnement.ACTIF, date(2026, 2, 1))
+    ab = _abonnement(db, apprenant, formule, StatutAbonnement.ACTIF, date(2026, 2, 1))
     nb = expirer_abonnements(db, aujourd_hui=ref)
     db.refresh(ab)
     assert nb == 0
     assert ab.statut == StatutAbonnement.ACTIF
 
 
-def test_expiration_statuts_non_actifs_inchanges(db, creer_utilisateur):
-    from app.models import Role
+def test_expiration_statuts_non_actifs_inchanges(db):
 
-    user = creer_utilisateur(db, role=Role.APPRENANT)
+    apprenant = _creer_apprenant(db)
     formule = _formule(db)
     ref = date(2026, 1, 10)
     for st in (StatutAbonnement.EN_ATTENTE, StatutAbonnement.SUSPENDU, StatutAbonnement.EXPIRE):
-        ab = _abonnement(db, user.apprenant, formule, st, date(2026, 1, 5))
+        ab = _abonnement(db, apprenant, formule, st, date(2026, 1, 5))
         expirer_abonnements(db, aujourd_hui=ref)
         db.refresh(ab)
         assert ab.statut == st
 
 
-def test_expiration_idempotence(db, creer_utilisateur):
-    from app.models import Role
+def test_expiration_idempotence(db):
 
-    user = creer_utilisateur(db, role=Role.APPRENANT)
+    apprenant = _creer_apprenant(db)
     formule = _formule(db)
     ref = date(2026, 1, 10)
-    _abonnement(db, user.apprenant, formule, StatutAbonnement.ACTIF, date(2026, 1, 5))
+    _abonnement(db, apprenant, formule, StatutAbonnement.ACTIF, date(2026, 1, 5))
     assert expirer_abonnements(db, aujourd_hui=ref) == 1
     assert expirer_abonnements(db, aujourd_hui=ref) == 0
 
 
-def test_expiration_dates_quotas_inchanges(db, creer_utilisateur):
-    from app.models import Role
+def test_expiration_dates_quotas_inchanges(db):
 
-    user = creer_utilisateur(db, role=Role.APPRENANT)
+    apprenant = _creer_apprenant(db)
     formule = _formule(db)
     ref = date(2026, 1, 10)
-    ab = _abonnement(db, user.apprenant, formule, StatutAbonnement.ACTIF, date(2026, 1, 5))
+    ab = _abonnement(db, apprenant, formule, StatutAbonnement.ACTIF, date(2026, 1, 5))
     d0, f0, qh, qa = ab.date_debut, ab.date_fin, ab.quota_heures, ab.quota_ateliers
     expirer_abonnements(db, aujourd_hui=ref)
     db.refresh(ab)
