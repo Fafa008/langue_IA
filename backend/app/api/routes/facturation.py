@@ -19,6 +19,7 @@ from app.schemas.facturation import (
     FactureDetailOut,
     FactureListOut,
     FactureOut,
+    FormuleOut,
     LigneFactureOut,
     ModePaiementOut,
     PaiementOut,
@@ -119,8 +120,6 @@ def abonnement_me(
     )
 
     if abonnement is None:
-        from app.schemas.facturation import FormuleOut
-
         formule_vide = FormuleOut(
             id_formule=0,
             libelle="",
@@ -140,15 +139,19 @@ def abonnement_me(
             formule=formule_vide,
         )
 
-    from app.schemas.facturation import FormuleOut
+    from app.services.regles_ateliers import abonnement_est_actif
 
     formule_out = FormuleOut.model_validate(abonnement.formule)
+
+    statut = abonnement.statut
+    if statut == StatutAbonnement.ACTIF and not abonnement_est_actif(abonnement, date.today()):
+        statut = StatutAbonnement.EXPIRE
 
     return AbonnementOut(
         id_abonnement=abonnement.id_abonnement,
         date_debut=abonnement.date_debut,
         date_fin=abonnement.date_fin,
-        statut=abonnement.statut,
+        statut=statut,
         quota_heures=abonnement.quota_heures,
         quota_ateliers=abonnement.quota_ateliers,
         formule=formule_out,
