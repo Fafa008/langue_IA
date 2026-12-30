@@ -46,7 +46,6 @@ def _abonnement(db, apprenant, formule, statut, date_fin, date_debut=None):
 
 
 def test_expiration_actif_passe(db):
-
     apprenant = _creer_apprenant(db)
     formule = _formule(db)
     ref = date(2026, 1, 10)
@@ -58,7 +57,6 @@ def test_expiration_actif_passe(db):
 
 
 def test_expiration_date_fin_aujourdhui_reste_actif(db):
-
     apprenant = _creer_apprenant(db)
     formule = _formule(db)
     ref = date(2026, 1, 10)
@@ -70,7 +68,6 @@ def test_expiration_date_fin_aujourdhui_reste_actif(db):
 
 
 def test_expiration_futur_reste_actif(db):
-
     apprenant = _creer_apprenant(db)
     formule = _formule(db)
     ref = date(2026, 1, 10)
@@ -82,7 +79,6 @@ def test_expiration_futur_reste_actif(db):
 
 
 def test_expiration_statuts_non_actifs_inchanges(db):
-
     apprenant = _creer_apprenant(db)
     formule = _formule(db)
     ref = date(2026, 1, 10)
@@ -94,7 +90,6 @@ def test_expiration_statuts_non_actifs_inchanges(db):
 
 
 def test_expiration_idempotence(db):
-
     apprenant = _creer_apprenant(db)
     formule = _formule(db)
     ref = date(2026, 1, 10)
@@ -104,7 +99,6 @@ def test_expiration_idempotence(db):
 
 
 def test_expiration_dates_quotas_inchanges(db):
-
     apprenant = _creer_apprenant(db)
     formule = _formule(db)
     ref = date(2026, 1, 10)
