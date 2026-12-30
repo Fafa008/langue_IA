@@ -198,12 +198,18 @@ Une liste `langues` vide signifie que la formule couvre toutes les langues.
   "statut": "EN_ATTENTE",
   "quota_heures": 12,
   "quota_ateliers": 3,
-  "formule": { /* Formule, comme GET /formules */ }
+  "formule": { /* Formule, comme GET /formules */ },
+  "heures_consommees": 3.5,
+  "ateliers_consommes": 1
 }
 ```
 
 `statut` : `StatutAbonnement` `ACTIF` | `EXPIRE` | `SUSPENDU` | `EN_ATTENTE`. Un abonnement créé à
 l'inscription est `EN_ATTENTE` jusqu'au paiement réussi.
+
+`heures_consommees` et `ateliers_consommes` sont **optionnels** (US178) : attendus pour afficher les jauges de
+consommation. Tant que le backend ne les renvoie pas, l'écran affiche le quota inclus et « Consommation non
+disponible pour le moment », sans inventer de valeur.
 
 ### `GET /abonnements/me` — authentifiée *(route absente du backend actuel)*
 
@@ -294,6 +300,85 @@ la même clé d'idempotence.
 5. Le backend n'expose ni remise ni facture avant paiement : le récapitulatif affiche le total
    `prix_mensuel × duree_mois` (même calcul que `_montant_facture` côté backend) et une remise de `0 Ar` ; la
    facture renvoyée par le paiement fait foi ensuite.
+
+## Espace abonnement et factures de l'apprenant (US178)
+
+Routes de lecture attendues par l'espace « Mon abonnement » et « Mes factures » côté apprenant connecté
+(`frontend/src/components/apprenant/abonnement/` et `frontend/src/components/apprenant/facturation/`).
+
+### `GET /abonnements/me` — authentifiée *(route absente du backend actuel)*
+
+Déjà déclarée pour US177 (voir ci-dessus). En US178, l'écran « Mon abonnement » lit :
+
+- `statut`, `date_debut`, `date_fin`, `formule` (`libelle`, `prix_mensuel`, `duree_mois`, `quota_heures`,
+  `quota_ateliers`) ;
+- `heures_consommees` et `ateliers_consommes` **s'ils sont présents** pour calculer le restant et la jauge.
+
+Un **404** signifie « aucun abonnement » : la page propose alors un lien vers l'inscription (`ROUTES.register`).
+Un abonnement `EN_ATTENTE`, `SUSPENDU` ou `EXPIRE` n'affiche aucun faux quota disponible : seuls les quotas
+inclus de la formule sont présentés, sans jauge de consommation ni disponibilité.
+
+### `GET /factures` — authentifiée *(route absente du backend actuel)*
+
+**200** : `Facture[]` de l'apprenant connecté, de la plus récente à la plus ancienne. Chaque `Facture` reprend
+l'objet déjà défini ci-dessus (`id_facture`, `id_apprenant`, `id_abonnement`, `numero_facture`, `date_emission`,
+`date_echeance`, `montant_remise`, `montant_total`, `montant_paye`, `statut`, `type_facture`, `devise`,
+`lignes`). Le reste à payer affiché est `max(0, montant_total - montant_paye)` ; aucun statut autre que
+`EN_ATTENTE` | `PARTIELLEMENT_PAYEE` | `PAYEE` | `ANNULEE` n'est supposé.
+
+### `GET /factures/{id_facture}` — authentifiée *(route absente du backend actuel)*
+
+**200** : `FactureDetail`, soit les champs de `Facture` plus, **si présents** :
+
+```json
+{
+  "paiements": [
+    {
+      "id_paiement": 11,
+      "id_facture": 15,
+      "id_echeance": null,
+      "mode_paiement": { "id_mode_paiement": 2, "libelle": "MVola" },
+      "date_paiement": "2026-12-29T10:00:00Z",
+      "montant": 300000,
+      "reference": "SIM-2026-00015",
+      "statut": "VALIDE",
+      "est_simule": true
+    }
+  ],
+  "echeances": [
+    {
+      "id_echeance": 4,
+      "id_facture": 15,
+      "date_prevue": "2027-01-30",
+      "montant_du": 20000,
+      "statut": "EN_ATTENTE"
+    }
+  ]
+}
+```
+
+`StatutEcheance` : `EN_ATTENTE` | `PAYEE` | `EN_RETARD` | `ANNULEE`. Les sections « Paiements » et « Échéances »
+ne s'affichent que si le champ correspondant est présent dans la réponse ; une facture d'un autre apprenant ou
+inconnue renvoie **404**.
+
+Le détail est imprimable via l'impression native du navigateur (`@media print` masque l'en-tête, la navigation
+et les actions) et porte toujours la mention obligatoire D-FAC-8 :
+**« PAIEMENT SIMULÉ — DOCUMENT DE DÉMONSTRATION, NE CONSTITUE PAS UNE PREUVE DE PAIEMENT RÉEL »**.
+
+### Incompatibilités backend constatées pour US178
+
+1. `GET /abonnements/me` reste absent : la page « Mon abonnement » ne fonctionne qu'en `NEXT_PUBLIC_MODE=demo`
+   ou lorsque la route sera livrée.
+2. `GET /factures` et `GET /factures/{id_facture}` sont absentes : en mode réel, les pages « Mes factures » et
+   le détail affichent une erreur traduite avec « Réessayer » (aucun contournement).
+3. `AbonnementOut` n'expose ni `heures_consommees` ni `ateliers_consommes` : le mapping est optionnel et l'écran
+   n'invente pas de consommation.
+4. Aucune entité `Echeance` n'existe encore côté backend ; le type `Echeance` et le champ optionnel `echeances`
+   du détail sont prêts pour le contrat futur, sans être exigés.
+5. Aucune route de souscription ou de gestion d'abonnement n'existe : le point d'entrée vers la souscription
+   (T9-01) reste `ROUTES.register`, notamment pour un abonnement expiré.
+6. En démo, les réservations et annulations d'ateliers partagent l'abonnement et le quota du mock de facturation
+   (`frontend/src/mocks/facturation.mock.ts`) ; le backend actuel n'applique pas encore D-FAC-6/D-FAC-7.
 
 ## Profil de l'utilisateur connecté
 
@@ -1417,9 +1502,13 @@ reste conservé côté backend, sans texte brut.
 Règles appliquées par le backend :
 
 - l'apprenant réserve une place si son niveau atteint le niveau requis, s'il n'a pas déjà réservé cet atelier ni un
-  atelier qui le chevauche, et s'il reste une place. Pour l'instant, la réservation ne dépend **ni d'un abonnement ni
-  d'un quota** : aucun abonnement n'est imputé et les codes `ABONNEMENT_INACTIF`, `QUOTA_EPUISE`, `LANGUE_NON_INCLUSE`
-  et `HORS_PERIODE_ABONNEMENT` ne sont plus renvoyés (réservés au retour de la gestion des abonnements) ;
+  atelier qui le chevauche, et s'il reste une place. **État backend actuel (US178 non branchée, T9-03)** : la
+  réservation ne dépend encore ni d'un abonnement ni d'un quota — aucun abonnement n'est imputé et les codes
+  `ABONNEMENT_INACTIF`, `QUOTA_EPUISE`, `LANGUE_NON_INCLUSE` et `HORS_PERIODE_ABONNEMENT` ne sont pas renvoyés.
+  **Mode démo et contrat cible (D-FAC-6/D-FAC-7)** : le mock `reservationsMock` applique ces quatre contrôles avec
+  les messages de `src/lib/reservation.ts`, consomme une unité d'atelier à la réservation et la restitue à
+  l'annulation au-delà de 24 h (`quota_restitue: true`) ; le backend devra appliquer les mêmes règles et exposer
+  `heures_consommees` / `ateliers_consommes` sur l'abonnement ;
 - niveau de l'apprenant : niveau estimé de son dernier test de positionnement **terminé** dans la langue de
   l'atelier ; sans test terminé, la réservation est refusée (`NIVEAU_INCONNU`, « Passez le test de positionnement. ») ;
 - la réservation est confirmée immédiatement (pas de liste d'attente) ; on peut réserver jusqu'à l'heure de début ;
@@ -1529,7 +1618,9 @@ Corps vide. **201** : `Reservation`. Erreurs : voir le tableau ci-dessus ; aucun
 Alias conservé : `POST /reservations/{id_reservation}/annuler` (même comportement).
 
 Corps vide. **200** : `{ "reservation": Reservation, "quota_restitue": true | false | null }`.
-`quota_restitue` vaut `null` lorsqu'aucun abonnement n'est associé à la réservation. Erreurs : **404**
+`quota_restitue` vaut `null` lorsqu'aucun abonnement n'est associé à la réservation (cas actuel du backend qui
+n'impute pas encore les réservations ; en démo, une réservation rattachée à l'abonnement actif renvoie `true`).
+Erreurs : **404**
 `RESERVATION_INTROUVABLE` (y compris la réservation d'un autre apprenant), **409** `ANNULATION_IMPOSSIBLE` (déjà
 annulée), **409** `DELAI_ANNULATION_DEPASSE` à moins de 24 h du début, avec le `detail` exact « L'annulation n'est
 plus possible à moins de 24 h du début de l'atelier. ».

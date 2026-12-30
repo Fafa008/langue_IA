@@ -14,6 +14,9 @@ export const queryKeys = {
   modesPaiement: ["modes-paiement"] as const,
   /** Dernière facture/mutation de paiement confirmée, gardée pour la confirmation visuelle. */
   derniereFacture: ["derniere-facture"] as const,
+  /** Factures de l'apprenant connecté (US178) et détail d'une facture. */
+  factures: ["factures"] as const,
+  facture: (idFacture: number) => ["factures", idFacture] as const,
   formules: ["formules"] as const,
   /** Préfixe commun à toutes les pages de la liste (pour les recharger toutes après une modification). */
   utilisateursTous: ["utilisateurs"] as const,

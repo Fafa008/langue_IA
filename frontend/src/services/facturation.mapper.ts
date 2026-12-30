@@ -1,7 +1,9 @@
 import type { AbonnementDto } from "./abonnement.mapper";
 import { toAbonnement } from "./abonnement.mapper";
 import type {
+  Echeance,
   Facture,
+  FactureDetail,
   LigneFacture,
   ModePaiement,
   Paiement,
@@ -41,6 +43,14 @@ export interface FactureDto {
   lignes: LigneFactureDto[];
 }
 
+export interface EcheanceDto {
+  id_echeance: number;
+  id_facture: number;
+  date_prevue: string;
+  montant_du: number;
+  statut: Echeance["statut"];
+}
+
 export interface PaiementDto {
   id_paiement: number;
   id_facture: number;
@@ -51,6 +61,12 @@ export interface PaiementDto {
   reference: string;
   statut: Paiement["statut"];
   est_simule: boolean;
+}
+
+/** Détail d'une facture (US178) : mêmes champs que `FactureDto` + paiements et échéances optionnelles. */
+export interface FactureDetailDto extends FactureDto {
+  paiements?: PaiementDto[];
+  echeances?: EcheanceDto[];
 }
 
 export interface ResultatPaiementSimuleDto {
@@ -99,6 +115,20 @@ export const toPaiement = (dto: PaiementDto): Paiement => ({
   reference: dto.reference,
   statut: dto.statut,
   estSimule: dto.est_simule,
+});
+
+export const toEcheance = (dto: EcheanceDto): Echeance => ({
+  idEcheance: dto.id_echeance,
+  idFacture: dto.id_facture,
+  datePrevue: dto.date_prevue,
+  montantDu: dto.montant_du,
+  statut: dto.statut,
+});
+
+export const toFactureDetail = (dto: FactureDetailDto): FactureDetail => ({
+  ...toFacture(dto),
+  ...(dto.paiements ? { paiements: dto.paiements.map(toPaiement) } : {}),
+  ...(dto.echeances ? { echeances: dto.echeances.map(toEcheance) } : {}),
 });
 
 export const toResultatPaiementSimule = (dto: ResultatPaiementSimuleDto): ResultatPaiementSimule => ({

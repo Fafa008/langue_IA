@@ -40,7 +40,7 @@ export interface RaisonNonReservable {
 }
 
 /** Mêmes messages que le backend (routes/ateliers.py), affichés avant même d'essayer de réserver. */
-const RAISONS: Record<string, RaisonNonReservable> = {
+const RAISONS = {
   ATELIER_COMPLET: { message: "Cet atelier est complet." },
   DOUBLE_RESERVATION: { message: "Vous avez déjà réservé cet atelier." },
   CHEVAUCHEMENT_APPRENANT: { message: "Vous avez déjà un atelier réservé sur ce créneau." },
@@ -55,8 +55,27 @@ const RAISONS: Record<string, RaisonNonReservable> = {
     message: "Passez le test de positionnement dans cette langue pour réserver.",
     action: { libelle: "Passer le test", href: ROUTES.apprenant.testDiagnostic.demarrage },
   },
-};
+} satisfies Record<string, RaisonNonReservable>;
+
+/** Codes de refus connus du frontend (ceux du backend, sans en inventer). */
+export type CodeNonReservable = keyof typeof RAISONS;
 
 /** Code inconnu (nouvelle règle du backend) : message générique plutôt qu'un code technique. */
 export const raisonNonReservable = (code: string): RaisonNonReservable =>
-  RAISONS[code] ?? { message: "Cet atelier ne peut pas être réservé pour le moment." };
+  (RAISONS as Record<string, RaisonNonReservable>)[code] ?? {
+    message: "Cet atelier ne peut pas être réservé pour le moment.",
+  };
+
+/**
+ * Message de confirmation après une annulation, selon la restitution réelle renvoyée par le backend :
+ * `true` (quota recrédité), `false` (quota décompté), `null` (aucune restitution à annoncer).
+ */
+export function messageAnnulation(quotaRestitue: boolean | null): string {
+  if (quotaRestitue === true) {
+    return "Réservation annulée. L'atelier vous est recrédité sur votre abonnement.";
+  }
+  if (quotaRestitue === false) {
+    return "Réservation annulée. L'atelier reste décompté de votre abonnement (annulation à moins de 24 h).";
+  }
+  return "Réservation annulée.";
+}

@@ -36,6 +36,11 @@ export const ROUTES = {
     /** Mes ateliers (réservations à venir et historique), puis le catalogue pour réserver. */
     ateliers: `${ESPACE}/apprenant/ateliers`,
     reserverAtelier: `${ESPACE}/apprenant/ateliers/reserver`,
+    /** Mon abonnement : formule, statut, quotas et consommation (US178). */
+    abonnement: `${ESPACE}/apprenant/abonnement`,
+    /** Mes factures : liste et détail imprimable d'une facture (US178). */
+    factures: `${ESPACE}/apprenant/factures`,
+    facture: (idFacture: number) => `${ESPACE}/apprenant/factures/${idFacture}`,
     mesInscriptions: `${ESPACE}/apprenant/mes-inscriptions`,
     parametres: `${ESPACE}/apprenant/parametres`,
   },
