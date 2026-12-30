@@ -27,22 +27,18 @@ export const ENDPOINTS = {
   formules: `${API}/formules`,
   /** Modes de paiement actifs (route attendue par US177, absente du backend actuel : voir contrat). */
   modesPaiement: `${API}/modes-paiement`,
-  /**
-   * Abonnement de l'apprenant connecté et paiement simulé (US172).
-   * `monAbonnement` est attendu par US177 mais n'est pas encore exposé par le backend actuel.
-   */
+  /** Abonnement de l'apprenant connecté et paiement simulé (US172 / US173). */
   abonnements: {
     monAbonnement: `${API}/abonnements/me`,
     paiementSimule: (idAbonnement: number) => `${API}/abonnements/${idAbonnement}/paiements/simules`,
   },
   /**
-   * Factures de l'apprenant connecté (US178). Routes attendues mais absentes du backend actuel
-   * (voir docs/api/contrat-frontend.md, « Incompatibilités backend US178 ») : elles restent simulées
-   * en mode demo et renvoient 404 en mode réel tant que le backend ne les expose pas.
+   * Factures de l'apprenant connecté.
+   * Routes de lecture exposées par backend/app/api/routes/facturation.py (US173).
    */
   factures: {
-    liste: `${API}/factures`,
-    detail: (idFacture: number) => `${API}/factures/${idFacture}`,
+    liste: `${API}/abonnements/factures`,
+    detail: (idFacture: number) => `${API}/abonnements/factures/${idFacture}`,
   },
   diagnostic: {
     langues: `${API}/diagnostic/langues`,

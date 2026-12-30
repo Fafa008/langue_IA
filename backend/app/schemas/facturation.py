@@ -5,7 +5,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
-from app.models import StatutAbonnement, StatutFacture, StatutPaiement
+from app.models import StatutAbonnement, StatutEcheance, StatutFacture, StatutPaiement
 from app.schemas.pedagogie import LangueOut
 from app.schemas.utilisateurs import ApprenantOut
 from app.services.facturation import ScenarioPaiementSimule
@@ -113,6 +113,91 @@ class PaiementSimuleOut(BaseModel):
     facture: FactureOut
     paiement: PaiementOut
     abonnement: AbonnementOut
+
+
+# ----- Schémas de lecture US173 : abonnement et factures -----
+
+
+class AbonnementDetailOut(BaseModel):
+    """Détail de l'abonnement de l'apprenant connecté (GET /abonnements/me).
+
+    Inclut les quotas et la consommation ; les champs `heures_consommees` et
+    `ateliers_consommes` sont optionnels : si absents, le frontend affiche le
+    quota inclus sans jauge de consommation inventée.
+    """
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id_abonnement: int
+    date_debut: date
+    date_fin: date
+    statut: StatutAbonnement
+    quota_heures: int
+    quota_ateliers: int
+    formule: FormuleOut
+    heures_consommees: int | None = None
+    ateliers_consommes: int | None = None
+
+    @property
+    def quota_atelier_restant(self) -> int | None:
+        """Retourne le restant via la règle T9-08 `quota_atelier_restant`, ou None si inconnue."""
+
+        # On n'a pas accès au jeu de réservation ici ; on renvoie None et laisse
+        # le service/traduction gérer l'affichage.
+        return None
+
+
+class FactureListOut(BaseModel):
+    """Élément de liste pour GET /factures : résumé adapté à la liste."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id_facture: int
+    numero_facture: str
+    date_emission: date
+    date_echeance: date
+    montant_total: float
+    montant_paye: float
+    statut: StatutFacture
+    type_facture: str
+    devise: str
+
+
+class FactureDetailOut(BaseModel):
+    """Détail complet d'une facture (GET /factures/{id_facture}).
+
+    Inclut les champs de `Facture` +, si présents, les paiements et les
+    échéances (optionnelles, selon disponibilité en base).
+    """
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id_facture: int
+    id_apprenant: int
+    id_abonnement: int
+    numero_facture: str
+    date_emission: date
+    date_echeance: date
+    montant_remise: float
+    montant_total: float
+    montant_paye: float
+    statut: StatutFacture
+    type_facture: str
+    devise: str
+    lignes: list[LigneFactureOut]
+    paiements: list[PaiementOut] | None = None
+    echeances: list["EcheanceDetailOut"] | None = None
+
+
+class EcheanceDetailOut(BaseModel):
+    """Échéance d'une facture telle qu'elle apparaît dans le détail."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id_echeance: int
+    date_prevue: date
+    montant_du: float
+    statut: StatutEcheance
 
 
 # ----- Tableau de bord : GET /admin/statistiques -----

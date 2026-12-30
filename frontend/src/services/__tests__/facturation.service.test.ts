@@ -178,7 +178,7 @@ describe("facturationService", () => {
     expect(factures[0]).toMatchObject({ idFacture: 15, numeroFacture: "FAC/2026/00015", statut: "PAYEE", montantPaye: 300000 });
     expect(factures[1]).toMatchObject({ idFacture: 14, statut: "PARTIELLEMENT_PAYEE", montantPaye: 100000 });
     const { url, init, headers } = fetchCall(fetchMock);
-    expect([url, init.method]).toEqual([`${API}/factures`, "GET"]);
+    expect([url, init.method]).toEqual([`${API}/abonnements/factures`, "GET"]);
     expect(headers.Authorization).toBe("Bearer jwt-123");
   });
 
@@ -205,7 +205,7 @@ describe("facturationService", () => {
       echeances: [{ idEcheance: 4, datePrevue: "2027-01-30", montantDu: 100000, statut: "EN_RETARD" }],
     });
     const { url, init } = fetchCall(fetchMock);
-    expect([url, init.method]).toEqual([`${API}/factures/15`, "GET"]);
+    expect([url, init.method]).toEqual([`${API}/abonnements/factures/15`, "GET"]);
   });
 
   it("detailFacture : les champs optionnels absents ne sont pas inventés", async () => {

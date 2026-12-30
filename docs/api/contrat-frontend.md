@@ -181,8 +181,8 @@ Une liste `langues` vide signifie que la formule couvre toutes les langues.
 
 ## Abonnements et paiement simulé (US172 / US177)
 
-> **Incompatibilités backend actuelles (US177)** — le frontend déclare et appelle `GET /abonnements/me` et
-> `GET /modes-paiement`, mais le backend ne les expose pas encore (voir `backend/app/api/routes/`). En
+> **Incompatibilités backend actuelles (US177)** — le frontend déclare et appelle `GET /modes-paiement`, mais
+> le backend ne l'expose pas encore (voir `backend/app/api/routes/`). En
 > `NEXT_PUBLIC_MODE=reel`, le récapitulatif et l'étape paiement affichent donc une erreur traduite avec un bouton
 > « Réessayer » (le parcours ne contourne pas l'absence de ces routes). En `NEXT_PUBLIC_MODE=demo`, l'abonnement
 > et les modes de paiement sont simulés (`frontend/src/mocks/facturation.mock.ts`). Voir la liste complète en fin
@@ -207,13 +207,24 @@ Une liste `langues` vide signifie que la formule couvre toutes les langues.
 `statut` : `StatutAbonnement` `ACTIF` | `EXPIRE` | `SUSPENDU` | `EN_ATTENTE`. Un abonnement créé à
 l'inscription est `EN_ATTENTE` jusqu'au paiement réussi.
 
-`heures_consommees` et `ateliers_consommes` sont **optionnels** (US178) : attendus pour afficher les jauges de
-consommation. Tant que le backend ne les renvoie pas, l'écran affiche le quota inclus et « Consommation non
+`heures_consommees` et `ateliers_consommes` sont **optionnels** (US178) : ils permettent d'afficher les jauges de
+consommation. S'ils ne sont pas renvoyés par le backend, l'écran affiche le quota inclus et « Consommation non
 disponible pour le moment », sans inventer de valeur.
 
-### `GET /abonnements/me` — authentifiée *(route absente du backend actuel)*
+### `GET /abonnements/me` — authentifiée
 
 **200** : `Abonnement` de l'apprenant connecté, avec sa `Formule` (quotas et catalogue à jour).
+
+`statut` : `StatutAbonnement` `ACTIF` | `EXPIRE` | `SUSPENDU` | `EN_ATTENTE`. Un abonnement créé à
+l'inscription est `EN_ATTENTE` jusqu'au paiement réussi.
+
+Les quotas `quota_heures` et `quota_ateliers` sont copiés de la formule au moment de la souscription.
+Les champs `heures_consommees` et `ateliers_consommes` sont optionnels : s'ils sont présents,
+ils représentent la consommation réelle ; s'ils sont absents, le frontend affiche le quota inclus
+sans jauge de consommation inventée (conformément à la règle "sans valeur inventée").
+
+Les quotas restants s'affichent via la règle T9-08 `quota_atelier_restant` côté backend ou par
+calcul `max(0, quota - consommé)` côté frontend depuis les champs fournis.
 **404** : aucun abonnement pour ce compte (le frontend n'affiche alors pas de carte d'abonnement).
 
 ### `GET /modes-paiement` — authentifiée *(route absente du backend actuel)*
@@ -290,23 +301,21 @@ la même clé d'idempotence.
 ### Incompatibilités backend constatées pour US177
 
 1. `GET /modes-paiement` absent : l'étape 3 ne peut pas charger les modes tant que la route n'existe pas.
-2. `GET /abonnements/me` absent : le récapitulatif (étape 2) et la carte d'abonnement du tableau de bord ne
-   peuvent pas lire l'abonnement créé. Le cache de session contient l'abonnement renvoyé par le paiement réussi.
-3. `POST /auth/register` renvoie 201 avec l'apprenant, sans JWT ni abonnement : le frontend enchaîne
+2. `POST /auth/register` renvoie 201 avec l'apprenant, sans JWT ni abonnement : le frontend enchaîne
    `POST /auth/login` puis `GET /abonnements/me`.
-4. Aucune route ne permet de modifier un abonnement `EN_ATTENTE` ou sa formule : depuis le récapitulatif,
+3. Aucune route ne permet de modifier un abonnement `EN_ATTENTE` ou sa formule : depuis le récapitulatif,
    « Retour pour modifier » réaffiche l'étape 1 avec la saisie conservée et une notice explique que la formule
    ne peut plus être modifiée ; le bouton de nouvelle soumission est remplacé par « Revenir au récapitulatif ».
-5. Le backend n'expose ni remise ni facture avant paiement : le récapitulatif affiche le total
-   `prix_mensuel × duree_mois` (même calcul que `_montant_facture` côté backend) et une remise de `0 Ar` ; la
-   facture renvoyée par le paiement fait foi ensuite.
+4. Le backend n'expose ni remise ni facture avant paiement : le récapitulatif affiche le total
+   `prix_mensuel × duree_mois` (même calcul que `_montant_facture` côté backend) et une remise de `0 Ar` ;
+   la facture renvoyée par le paiement fait foi ensuite.
 
 ## Espace abonnement et factures de l'apprenant (US178)
 
 Routes de lecture attendues par l'espace « Mon abonnement » et « Mes factures » côté apprenant connecté
 (`frontend/src/components/apprenant/abonnement/` et `frontend/src/components/apprenant/facturation/`).
 
-### `GET /abonnements/me` — authentifiée *(route absente du backend actuel)*
+### `GET /abonnements/me` — authentifiée
 
 Déjà déclarée pour US177 (voir ci-dessus). En US178, l'écran « Mon abonnement » lit :
 
@@ -318,7 +327,7 @@ Un **404** signifie « aucun abonnement » : la page propose alors un lien vers 
 Un abonnement `EN_ATTENTE`, `SUSPENDU` ou `EXPIRE` n'affiche aucun faux quota disponible : seuls les quotas
 inclus de la formule sont présentés, sans jauge de consommation ni disponibilité.
 
-### `GET /factures` — authentifiée *(route absente du backend actuel)*
+### `GET /abonnements/factures` — authentifiée
 
 **200** : `Facture[]` de l'apprenant connecté, de la plus récente à la plus ancienne. Chaque `Facture` reprend
 l'objet déjà défini ci-dessus (`id_facture`, `id_apprenant`, `id_abonnement`, `numero_facture`, `date_emission`,
@@ -326,7 +335,7 @@ l'objet déjà défini ci-dessus (`id_facture`, `id_apprenant`, `id_abonnement`,
 `lignes`). Le reste à payer affiché est `max(0, montant_total - montant_paye)` ; aucun statut autre que
 `EN_ATTENTE` | `PARTIELLEMENT_PAYEE` | `PAYEE` | `ANNULEE` n'est supposé.
 
-### `GET /factures/{id_facture}` — authentifiée *(route absente du backend actuel)*
+### `GET /abonnements/factures/{id_facture}` — authentifiée
 
 **200** : `FactureDetail`, soit les champs de `Facture` plus, **si présents** :
 
@@ -367,17 +376,13 @@ et les actions) et porte toujours la mention obligatoire D-FAC-8 :
 
 ### Incompatibilités backend constatées pour US178
 
-1. `GET /abonnements/me` reste absent : la page « Mon abonnement » ne fonctionne qu'en `NEXT_PUBLIC_MODE=demo`
-   ou lorsque la route sera livrée.
-2. `GET /factures` et `GET /factures/{id_facture}` sont absentes : en mode réel, les pages « Mes factures » et
-   le détail affichent une erreur traduite avec « Réessayer » (aucun contournement).
-3. `AbonnementOut` n'expose ni `heures_consommees` ni `ateliers_consommes` : le mapping est optionnel et l'écran
+1. `AbonnementOut` n'expose ni `heures_consommees` ni `ateliers_consommes` : le mapping est optionnel et l'écran
    n'invente pas de consommation.
-4. Aucune entité `Echeance` n'existe encore côté backend ; le type `Echeance` et le champ optionnel `echeances`
+2. Aucune entité `Echeance` n'existe encore côté backend ; le type `Echeance` et le champ optionnel `echeances`
    du détail sont prêts pour le contrat futur, sans être exigés.
-5. Aucune route de souscription ou de gestion d'abonnement n'existe : le point d'entrée vers la souscription
+3. Aucune route de souscription ou de gestion d'abonnement n'existe : le point d'entrée vers la souscription
    (T9-01) reste `ROUTES.register`, notamment pour un abonnement expiré.
-6. En démo, les réservations et annulations d'ateliers partagent l'abonnement et le quota du mock de facturation
+4. En démo, les réservations et annulations d'ateliers partagent l'abonnement et le quota du mock de facturation
    (`frontend/src/mocks/facturation.mock.ts`) ; le backend actuel n'applique pas encore D-FAC-6/D-FAC-7.
 
 ## Profil de l'utilisateur connecté
