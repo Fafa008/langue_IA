@@ -1,0 +1,1785 @@
+{
+  "schema_version": 1,
+  "statut_relecture_global": "EN_ATTENTE_RELECTURE_US161_IA",
+  "description": "Reponses pre-enregistrees US161-BE produites par le vrai Harness ia-service (FakeLLMClient pilote) puis revalidees par les schemas et verificateurs metier du backend. Relecture humaine US161-IA en attente.",
+  "entrees": [
+    {
+      "cle": "1eb39728e80a27449638aa8d64bab4f53e0f024981c55d7d6a10f894b9f35b2b",
+      "chemin": "/correction/reponse-libre",
+      "version_agent": "1.0.0",
+      "version_prompt": "correction/reponse-libre@1.0.0",
+      "scenario": "correction lecon12 passive A (i minuscule)",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": true,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": false,
+          "lecon_atteinte": 12
+        },
+        "entree": {
+          "format": "redaction",
+          "consigne": "Écrivez trois phrases sur votre matinée : l'heure du réveil, le petit-déjeuner et le départ.",
+          "enonce": "What do you usually do in the morning?",
+          "mots_minimum": 10,
+          "reponse": "i wake up at seven and eat breakfast. i leave home at eight."
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "correction",
+        "version_agent": "1.0.0",
+        "version_prompt": "correction/reponse-libre@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "phase": "PASSIVE",
+          "lecon_atteinte": 12,
+          "score": 68,
+          "commentaire": "Votre message est compris et répond à la consigne, mais attention aux majuscules du pronom « I ».",
+          "points_forts": [
+            "Les trois moments de la matinée sont bien présents.",
+            "Les phrases sont simples et claires."
+          ],
+          "erreurs": [
+            {
+              "extrait": "i wake up",
+              "correction": "I wake up",
+              "explication": "En anglais, le pronom « I » s'écrit toujours avec une majuscule."
+            },
+            {
+              "extrait": "i leave home",
+              "correction": "I leave home",
+              "explication": "Le pronom « I » prend une majuscule même au milieu d'une phrase."
+            }
+          ],
+          "reformulation": null,
+          "conseil": "Relisez vos phrases et mettez une majuscule à « I » à chaque fois."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:6535847ef07852ee40ac851305a82a1a961a44f48a51f615c89861f970093e37"
+        }
+      }
+    },
+    {
+      "cle": "ff1219971850c62d012a1f2ef15e80e2194dab32935da61b28ad47c94a704fc4",
+      "chemin": "/correction/reponse-libre",
+      "version_agent": "1.0.0",
+      "version_prompt": "correction/reponse-libre@1.0.0",
+      "scenario": "correction lecon12 passive A2 (sans point final)",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": false,
+          "lecon_atteinte": 12
+        },
+        "entree": {
+          "format": "redaction",
+          "consigne": "Écrivez trois phrases sur votre matinée : l'heure du réveil, le petit-déjeuner et le départ.",
+          "enonce": "What do you usually do in the morning?",
+          "mots_minimum": 10,
+          "reponse": "i wake up at seven and eat breakfast. i leave home at eight"
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "correction",
+        "version_agent": "1.0.0",
+        "version_prompt": "correction/reponse-libre@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "phase": "PASSIVE",
+          "lecon_atteinte": 12,
+          "score": 68,
+          "commentaire": "Votre message est compris et répond à la consigne, mais attention aux majuscules du pronom « I ».",
+          "points_forts": [
+            "Les trois moments de la matinée sont bien présents.",
+            "Les phrases sont simples et claires."
+          ],
+          "erreurs": [
+            {
+              "extrait": "i wake up",
+              "correction": "I wake up",
+              "explication": "En anglais, le pronom « I » s'écrit toujours avec une majuscule."
+            },
+            {
+              "extrait": "i leave home",
+              "correction": "I leave home",
+              "explication": "Le pronom « I » prend une majuscule même au milieu d'une phrase."
+            }
+          ],
+          "reformulation": null,
+          "conseil": "Relisez vos phrases et mettez une majuscule à « I » à chaque fois."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:6535847ef07852ee40ac851305a82a1a961a44f48a51f615c89861f970093e37"
+        }
+      }
+    },
+    {
+      "cle": "2b024251f7d50ff33e9c38fbf0d214cf6d2d9546ae12aebc3550da9b4a0c0335",
+      "chemin": "/correction/reponse-libre",
+      "version_agent": "1.0.0",
+      "version_prompt": "correction/reponse-libre@1.0.0",
+      "scenario": "correction lecon12 passive B (erreurs verbes)",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": false,
+          "lecon_atteinte": 12
+        },
+        "entree": {
+          "format": "redaction",
+          "consigne": "Écrivez trois phrases sur votre matinée : l'heure du réveil, le petit-déjeuner et le départ.",
+          "enonce": "What do you usually do in the morning?",
+          "mots_minimum": 10,
+          "reponse": "i wake up at seven and eated breakfast. then i leaves home at eight."
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "correction",
+        "version_agent": "1.0.0",
+        "version_prompt": "correction/reponse-libre@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "phase": "PASSIVE",
+          "lecon_atteinte": 12,
+          "score": 55,
+          "commentaire": "Le sens général est compris, mais plusieurs formes verbales et la majuscule de « I » sont à corriger.",
+          "points_forts": [
+            "Les moments de la matinée sont présents.",
+            "L'effort de production est réel."
+          ],
+          "erreurs": [
+            {
+              "extrait": "i wake up",
+              "correction": "I wake up",
+              "explication": "Le pronom « I » s'écrit toujours avec une majuscule."
+            },
+            {
+              "extrait": "eated",
+              "correction": "ate",
+              "explication": "Le verbe « eat » est irrégulier : au passé, on utilise « ate » (et ici le présent « eat » convient mieux)."
+            },
+            {
+              "extrait": "i leaves",
+              "correction": "I leave",
+              "explication": "Avec « I », on utilise la base verbale « leave » et le pronom prend une majuscule."
+            }
+          ],
+          "reformulation": null,
+          "conseil": "Relisez les verbes irréguliers courants et vérifiez la forme après « I »."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:6535847ef07852ee40ac851305a82a1a961a44f48a51f615c89861f970093e37"
+        }
+      }
+    },
+    {
+      "cle": "fab27f4035187a04bf8a6a543e820833e94c2018da27b56dff643c43c55d6d73",
+      "chemin": "/correction/reponse-libre",
+      "version_agent": "1.0.0",
+      "version_prompt": "correction/reponse-libre@1.0.0",
+      "scenario": "correction lecon12 passive C (sans erreur)",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": false,
+          "lecon_atteinte": 12
+        },
+        "entree": {
+          "format": "redaction",
+          "consigne": "Écrivez trois phrases sur votre matinée : l'heure du réveil, le petit-déjeuner et le départ.",
+          "enonce": "What do you usually do in the morning?",
+          "mots_minimum": 10,
+          "reponse": "I wake up at seven o'clock and I eat breakfast. Then I leave home at eight."
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "correction",
+        "version_agent": "1.0.0",
+        "version_prompt": "correction/reponse-libre@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "phase": "PASSIVE",
+          "lecon_atteinte": 12,
+          "score": 92,
+          "commentaire": "Très bon texte : les trois moments de la matinée sont bien décrits avec des phrases claires.",
+          "points_forts": [
+            "Les trois moments demandés sont présents.",
+            "La grammaire est correcte et claire."
+          ],
+          "erreurs": [],
+          "reformulation": null,
+          "conseil": "Vous pouvez enrichir votre texte avec un détail de plus, par exemple ce que vous mangez."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:6535847ef07852ee40ac851305a82a1a961a44f48a51f615c89861f970093e37"
+        }
+      }
+    },
+    {
+      "cle": "b0b421f80d8dac0e52cd75f7642040cf7a0b508137fd51366e4c36aa29b21d44",
+      "chemin": "/correction/reponse-libre",
+      "version_agent": "1.0.0",
+      "version_prompt": "correction/reponse-libre@1.0.0",
+      "scenario": "contrat partagé correction-reponse-libre/requete-passive.json",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": false,
+          "lecon_atteinte": 23
+        },
+        "entree": {
+          "format": "redaction",
+          "consigne": "Write a short message to a friend.",
+          "enonce": "Tell your friend what you did yesterday.",
+          "mots_minimum": 10,
+          "reponse": "yesterday I go to the market with my sister and we buy apples"
+        }
+      },
+      "reponse": {
+        "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
+        "agent": "correction",
+        "version_agent": "1.0.0",
+        "version_prompt": "correction/reponse-libre@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "phase": "PASSIVE",
+          "lecon_atteinte": 23,
+          "score": 55,
+          "commentaire": "Votre message se comprend bien ; le passé reste à travailler.",
+          "points_forts": [
+            "Vous reliez vos idées avec « and »."
+          ],
+          "erreurs": [
+            {
+              "extrait": "I go",
+              "correction": "I went",
+              "explication": "« Yesterday » situe l'action dans le passé : on emploie le prétérit."
+            },
+            {
+              "extrait": "we buy",
+              "correction": "we bought",
+              "explication": "La suite du récit reste au prétérit."
+            },
+            {
+              "extrait": "yesterday",
+              "correction": "Yesterday",
+              "explication": "Une phrase commence par une majuscule."
+            }
+          ],
+          "reformulation": null,
+          "conseil": "Relisez la leçon du jour à voix haute en repérant les verbes au passé."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:6535847ef07852ee40ac851305a82a1a961a44f48a51f615c89861f970093e37"
+        }
+      }
+    },
+    {
+      "cle": "ee57f51f4839ab0439142c1d2d012b2db61eb09d49ac775f148c5ef7e8820efc",
+      "chemin": "/correction/reponse-libre",
+      "version_agent": "1.0.0",
+      "version_prompt": "correction/reponse-libre@1.0.0",
+      "scenario": "correction lecon50 active A (preterit)",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": true,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": false,
+          "lecon_atteinte": 50
+        },
+        "entree": {
+          "format": "redaction",
+          "consigne": "Écrivez au moins quatre phrases sur votre dernier week-end (où, avec qui, quoi).",
+          "enonce": "What did you do last weekend?",
+          "mots_minimum": 20,
+          "reponse": "Last weekend I go to the park with my friends. We play football and we eat sandwiches. It was very fun and I was happy."
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "correction",
+        "version_agent": "1.0.0",
+        "version_prompt": "correction/reponse-libre@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "phase": "ACTIVE",
+          "lecon_atteinte": 50,
+          "score": 62,
+          "commentaire": "Votre récit est clair et vivant, mais les verbes doivent être au passé pour raconter le week-end dernier.",
+          "points_forts": [
+            "Le récit répond bien à la consigne.",
+            "Les idées sont bien enchaînées."
+          ],
+          "erreurs": [
+            {
+              "extrait": "I go to the park",
+              "correction": "I went to the park",
+              "explication": "Pour parler du week-end dernier, on utilise le prétérit « went »."
+            },
+            {
+              "extrait": "We play football",
+              "correction": "We played football",
+              "explication": "L'action est passée : « play » devient « played »."
+            },
+            {
+              "extrait": "we eat sandwiches",
+              "correction": "we ate sandwiches",
+              "explication": "Le verbe « eat » est irrégulier au passé : « ate »."
+            }
+          ],
+          "reformulation": "Last weekend I went to the park with my friends. We played football and we ate sandwiches. It was a lot of fun and I was happy.",
+          "conseil": "Repérez « last weekend » et vérifiez que chaque verbe d'action est au prétérit."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:6535847ef07852ee40ac851305a82a1a961a44f48a51f615c89861f970093e37"
+        }
+      }
+    },
+    {
+      "cle": "0d1b25bd7ea213379c9831aa10add319ca58e065936f98930c2569da89213deb",
+      "chemin": "/correction/reponse-libre",
+      "version_agent": "1.0.0",
+      "version_prompt": "correction/reponse-libre@1.0.0",
+      "scenario": "correction lecon50 active B (sans erreur)",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": false,
+          "lecon_atteinte": 50
+        },
+        "entree": {
+          "format": "redaction",
+          "consigne": "Écrivez au moins quatre phrases sur votre dernier week-end (où, avec qui, quoi).",
+          "enonce": "What did you do last weekend?",
+          "mots_minimum": 20,
+          "reponse": "Last weekend I visited my cousin in the city. We cooked dinner together and watched a movie. On Sunday I cleaned my room and prepared my lessons for school."
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "correction",
+        "version_agent": "1.0.0",
+        "version_prompt": "correction/reponse-libre@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "phase": "ACTIVE",
+          "lecon_atteinte": 50,
+          "score": 95,
+          "commentaire": "Excellent récit : le passé est bien utilisé et votre week-end est décrit clairement.",
+          "points_forts": [
+            "Les verbes au passé sont corrects.",
+            "Le texte est structuré et complet."
+          ],
+          "erreurs": [],
+          "reformulation": null,
+          "conseil": "Pour aller plus loin, ajoutez un sentiment ou une opinion sur ce week-end."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:6535847ef07852ee40ac851305a82a1a961a44f48a51f615c89861f970093e37"
+        }
+      }
+    },
+    {
+      "cle": "b4e023cf2a1a2654d52263a10c68895c6bc6dba8ecd8dcf718ce4058bf815079",
+      "chemin": "/correction/reponse-libre",
+      "version_agent": "1.0.0",
+      "version_prompt": "correction/reponse-libre@1.0.0",
+      "scenario": "contrat partagé correction-reponse-libre/requete-active.json",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": false,
+          "lecon_atteinte": 56
+        },
+        "entree": {
+          "format": "redaction",
+          "consigne": "Write a short message to a friend.",
+          "enonce": "Tell your friend what you did yesterday.",
+          "mots_minimum": 10,
+          "reponse": "yesterday I go to the market with my sister and we buy apples"
+        }
+      },
+      "reponse": {
+        "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
+        "agent": "correction",
+        "version_agent": "1.0.0",
+        "version_prompt": "correction/reponse-libre@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "phase": "ACTIVE",
+          "lecon_atteinte": 56,
+          "score": 55,
+          "commentaire": "Votre message se comprend bien ; corrigez les temps et la ponctuation.",
+          "points_forts": [
+            "Vous reliez vos idées avec « and »."
+          ],
+          "erreurs": [
+            {
+              "extrait": "I go",
+              "correction": "I went",
+              "explication": "« Yesterday » situe l'action dans le passé : on emploie le prétérit."
+            },
+            {
+              "extrait": "we buy",
+              "correction": "we bought",
+              "explication": "La suite du récit reste au prétérit."
+            },
+            {
+              "extrait": "yesterday",
+              "correction": "Yesterday",
+              "explication": "Une phrase commence par une majuscule."
+            },
+            {
+              "extrait": "apples",
+              "correction": "apples.",
+              "explication": "Terminez la phrase par un point."
+            }
+          ],
+          "reformulation": "Yesterday I went to the market with my sister and we bought apples.",
+          "conseil": "Comparez votre texte à la version corrigée, puis réécrivez-le sans la regarder."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:6535847ef07852ee40ac851305a82a1a961a44f48a51f615c89861f970093e37"
+        }
+      }
+    },
+    {
+      "cle": "d04463cc938b87b91b902d358ff3c1b7fb6905036c8d9b976ebda78a41edec40",
+      "chemin": "/diagnostic/evaluer",
+      "version_agent": "1.0.0",
+      "version_prompt": "diagnostic/evaluation@1.1.0",
+      "scenario": "contrat partagé diagnostic-evaluer/requete.json",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "8f14e45f-ea0c-4d2b-9f6e-1c2b3a4d5e6f",
+        "version_agent": "1.0.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": false
+        },
+        "entree": {
+          "scenario": "quotidien",
+          "reponses": [
+            {
+              "id_question": "ex-12",
+              "competence": "ecrit",
+              "type_reponse": "texte",
+              "contenu": "I usually go to work by bus, but yesterday I walked.",
+              "enonce": "Décrivez votre trajet habituel et celui d'hier."
+            },
+            {
+              "id_question": "ex-18",
+              "competence": "oral",
+              "type_reponse": "audio",
+              "contenu": "Hello, my name is Rova and I live in Antananarivo."
+            }
+          ],
+          "score_preliminaire": 64.0
+        }
+      },
+      "reponse": {
+        "request_id": "8f14e45f-ea0c-4d2b-9f6e-1c2b3a4d5e6f",
+        "agent": "diagnostic",
+        "version_agent": "1.0.0",
+        "version_prompt": "diagnostic/evaluation@1.1.0",
+        "statut": "succes",
+        "resultat": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_estime": "B1",
+          "phase_assimil": "activation",
+          "points_faibles": [
+            {
+              "domaine": "expression_ecrite",
+              "id_question": "ex-12",
+              "observation": "Le présent remplace le prétérit après le repère yesterday.",
+              "justification": "Le repère temporel appelle un temps passé ; estimation à confirmer avec un vrai fournisseur."
+            }
+          ],
+          "score_confiance": 0.6,
+          "niveau_preliminaire": "B1",
+          "ecart_avec_niveau_preliminaire": 0
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:31c10edc7fb249adc8d188ff60a2a1b3bb0adbcb3c5fd9cc5e69737eb30d9993"
+        }
+      }
+    },
+    {
+      "cle": "9469faba1005b50bf8de58336d684adabfef90769186cd14c320f2c2150a1979",
+      "chemin": "/diagnostic/evaluer",
+      "version_agent": "1.2.0",
+      "version_prompt": "diagnostic/evaluation@1.2.0",
+      "scenario": "contrat partagé diagnostic-evaluer-v2/requete.json",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "9c25e67a-13bd-4f80-a6c1-7b2d3e4f5a6b",
+        "version_agent": "1.2.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": false
+        },
+        "entree": {
+          "scenario": "quotidien",
+          "reponses": [
+            {
+              "id_question": "ex-12",
+              "competence": "ecrit",
+              "type_reponse": "texte",
+              "contenu": "I usually go to work by bus, but yesterday I walked.",
+              "enonce": "Décrivez votre trajet habituel et celui d'hier.",
+              "format": "dictee",
+              "difficulte": 2,
+              "justesse": true,
+              "score_competence": 80.0,
+              "temps_reponse_secondes": 12.5
+            },
+            {
+              "id_question": "ex-18",
+              "competence": "oral",
+              "type_reponse": "audio",
+              "contenu": "Hello, my name is Rova and I live in Antananarivo.",
+              "format": "parler",
+              "difficulte": 3,
+              "justesse": false,
+              "score_competence": 40.0,
+              "temps_reponse_secondes": 8.0,
+              "transcription": "Hello, my name is Rova and I live in Antananarivo.",
+              "confiance_stt": 0.82
+            }
+          ],
+          "score_preliminaire": 64.0
+        }
+      },
+      "reponse": {
+        "request_id": "9c25e67a-13bd-4f80-a6c1-7b2d3e4f5a6b",
+        "agent": "diagnostic",
+        "version_agent": "1.2.0",
+        "version_prompt": "diagnostic/evaluation@1.2.0",
+        "statut": "succes",
+        "resultat": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_estime": "B1",
+          "phase_assimil": "activation",
+          "points_faibles": [
+            {
+              "domaine": "expression_orale",
+              "id_question": "ex-18",
+              "observation": "La transcription se limite à une présentation en formules apprises.",
+              "justification": "Cette observation ne permet pas de conclure à une réutilisation autonome ; à confirmer."
+            }
+          ],
+          "score_confiance": 0.6,
+          "niveau_preliminaire": "B1",
+          "ecart_avec_niveau_preliminaire": 0,
+          "justification": "Les faits transmis montrent une production écrite correcte et une production orale encore guidée.",
+          "statut": "succes"
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:c670f23e678ecf1df34f9468d3a8b85fc1b3a3b45f44ca2c1ff69731332e5c9e"
+        }
+      }
+    },
+    {
+      "cle": "7900e9cf5ac1e03b9afc4c14f78e1ace0206503d71208d4fd186d07075ca2afe",
+      "chemin": "/diagnostic/evaluer",
+      "version_agent": "1.2.0",
+      "version_prompt": "diagnostic/evaluation@1.2.0",
+      "scenario": "diagnostic v2 demo B2 (ids numeriques)",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "version_agent": "1.2.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": false
+        },
+        "entree": {
+          "scenario": "quotidien",
+          "reponses": [
+            {
+              "id_question": "101",
+              "competence": "ecrit",
+              "type_reponse": "texte",
+              "contenu": "I wake up at seven and I usually take the bus to work.",
+              "enonce": "Describe your morning routine.",
+              "format": "dictee",
+              "difficulte": 2,
+              "justesse": true,
+              "score_competence": 78.0,
+              "temps_reponse_secondes": 20.0
+            },
+            {
+              "id_question": "102",
+              "competence": "oral",
+              "type_reponse": "audio",
+              "contenu": "Yesterday I went to the market with my sister and we bought some fruit.",
+              "format": "parler",
+              "difficulte": 3,
+              "justesse": true,
+              "score_competence": 72.0,
+              "temps_reponse_secondes": 15.0,
+              "transcription": "Yesterday I went to the market with my sister and we bought some fruit.",
+              "confiance_stt": 0.91
+            }
+          ],
+          "score_preliminaire": 72.0
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "diagnostic",
+        "version_agent": "1.2.0",
+        "version_prompt": "diagnostic/evaluation@1.2.0",
+        "statut": "succes",
+        "resultat": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_estime": "B2",
+          "phase_assimil": "activation",
+          "points_faibles": [
+            {
+              "domaine": "grammaire",
+              "id_question": "101",
+              "observation": "Quelques hésitations sur les formes verbales dans un récit personnel.",
+              "justification": "La production écrite reste globalement claire mais mérite plus de précision grammaticale."
+            }
+          ],
+          "score_confiance": 0.78,
+          "niveau_preliminaire": "B2",
+          "ecart_avec_niveau_preliminaire": 0,
+          "justification": "Les productions écrite et orale montrent un niveau B2 global avec une grammaire encore perfectible.",
+          "statut": "succes"
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:c670f23e678ecf1df34f9468d3a8b85fc1b3a3b45f44ca2c1ff69731332e5c9e"
+        }
+      }
+    },
+    {
+      "cle": "1d3df93db8e10be085e5fe6825e514873c208d332efc893fe5a352f973920cb6",
+      "chemin": "/recommandation/actions",
+      "version_agent": "1.0.0",
+      "version_prompt": "recommandation/actions@1.0.0",
+      "scenario": "contrat partagé recommandation-parcours/requete.json",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "9c5f0f0a-6b0c-4bd4-9a1f-9b4d6b9a1234",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": false,
+          "lecon_atteinte": 18
+        },
+        "entree": {
+          "points_faibles": [
+            {
+              "domaine": "grammaire",
+              "id_question": "q-12",
+              "observation": "Le prétérit manque dans « yesterday I go ».",
+              "justification": "Le repère temporel situe l'action dans le passé."
+            },
+            {
+              "domaine": "vocabulaire",
+              "id_question": "q-18",
+              "observation": "Le mot « marchandise » est employé à la place de « goods ».",
+              "justification": "Le champ lexical des achats reste imprécis."
+            }
+          ],
+          "niveau_vise": "B2"
+        }
+      },
+      "reponse": {
+        "request_id": "9c5f0f0a-6b0c-4bd4-9a1f-9b4d6b9a1234",
+        "agent": "recommandation",
+        "version_agent": "1.0.0",
+        "version_prompt": "recommandation/actions@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_cible": "B2",
+          "recommandations": [
+            {
+              "domaine": "grammaire",
+              "type_exercice": "GRAMMAIRE",
+              "action": "Refaire un exercice de conjugaison au prétérit sur des récits au passé.",
+              "justification": "Le point faible porte sur le prétérit après un repère temporel explicite.",
+              "priorite": 1
+            },
+            {
+              "domaine": "vocabulaire",
+              "type_exercice": "VOCABULAIRE",
+              "action": "Réviser la liste de vocabulaire des achats, puis la réemployer dans une phrase.",
+              "justification": "Le terme employé est proche mais imprécis ; un réemploi contextualisé est utile.",
+              "priorite": 2
+            }
+          ],
+          "resume": "Deux actions courtes : consolider le prétérit, puis préciser le vocabulaire des achats.",
+          "confiance": 0.72
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:ab3fdad752c075511a23ff1bdc9aec9574b05768eab0a98407cd45eef0f5ac00"
+        }
+      }
+    },
+    {
+      "cle": "7268c23bc2921bdcd8aa31dca9d92690d329ae22b17ae26e3aa46fc1e7f3d155",
+      "chemin": "/recommandation/actions",
+      "version_agent": "1.0.0",
+      "version_prompt": "recommandation/actions@1.0.0",
+      "scenario": "recommandation lecon12 grammaire",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": false,
+          "lecon_atteinte": 12
+        },
+        "entree": {
+          "points_faibles": [
+            {
+              "domaine": "grammaire",
+              "id_question": "101",
+              "observation": "Erreurs sur le présent simple et la majuscule de I.",
+              "justification": "Les formes verbales de base ne sont pas encore stables."
+            }
+          ],
+          "niveau_vise": "B2"
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "recommandation",
+        "version_agent": "1.0.0",
+        "version_prompt": "recommandation/actions@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_cible": "B2",
+          "recommandations": [
+            {
+              "domaine": "grammaire",
+              "type_exercice": "GRAMMAIRE",
+              "action": "Refaire des exercices courts sur le temps verbal adapté au contexte.",
+              "justification": "Le domaine grammaire montre des erreurs de structure à corriger en priorité.",
+              "priorite": 1
+            }
+          ],
+          "resume": "Actions ciblées sur les points faibles observés pour progresser vers le niveau visé.",
+          "confiance": 0.86
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:ab3fdad752c075511a23ff1bdc9aec9574b05768eab0a98407cd45eef0f5ac00"
+        }
+      }
+    },
+    {
+      "cle": "f84f2d7a3d01a72e3eb81eca3fa22e4b12d972d062a984bd1dd822f492308f78",
+      "chemin": "/recommandation/actions",
+      "version_agent": "1.0.0",
+      "version_prompt": "recommandation/actions@1.0.0",
+      "scenario": "recommandation lecon50 grammaire",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": true,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": false,
+          "lecon_atteinte": 50
+        },
+        "entree": {
+          "points_faibles": [
+            {
+              "domaine": "grammaire",
+              "id_question": "201",
+              "observation": "Le prétérit n'est pas encore stabilisé dans le récit.",
+              "justification": "Les verbes restent au présent dans un contexte passé."
+            }
+          ],
+          "niveau_vise": "B2"
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "recommandation",
+        "version_agent": "1.0.0",
+        "version_prompt": "recommandation/actions@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_cible": "B2",
+          "recommandations": [
+            {
+              "domaine": "grammaire",
+              "type_exercice": "GRAMMAIRE",
+              "action": "Refaire des exercices courts sur le temps verbal adapté au contexte.",
+              "justification": "Le domaine grammaire montre des erreurs de structure à corriger en priorité.",
+              "priorite": 1
+            }
+          ],
+          "resume": "Actions ciblées sur les points faibles observés pour progresser vers le niveau visé.",
+          "confiance": 0.86
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:ab3fdad752c075511a23ff1bdc9aec9574b05768eab0a98407cd45eef0f5ac00"
+        }
+      }
+    },
+    {
+      "cle": "2a935fa012a3fe6962d38cb7b3ecc923ff4ac1c1b62fe0194b746cb1bc648f01",
+      "chemin": "/chatbot/message",
+      "version_agent": "2.0.0",
+      "version_prompt": "chatbot/conversation@1.3.0",
+      "scenario": "chat lecon12 routine matin (faute i)",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": true
+        },
+        "entree": {
+          "message": "i wake up at seven and i drink coffee every morning.",
+          "historique": [],
+          "identifiant_session": "session-demo-us161"
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "chatbot",
+        "version_agent": "2.0.0",
+        "version_prompt": "chatbot/conversation@1.3.0",
+        "statut": "succes",
+        "resultat": {
+          "reponse": "That sounds like a nice morning routine! What time do you usually leave home after breakfast?",
+          "corrections": [
+            {
+              "extrait": "i wake up",
+              "correction": "I wake up",
+              "explication": "En anglais, le pronom « I » prend toujours une majuscule."
+            }
+          ],
+          "traduction": "Ça ressemble à une belle routine matinale ! À quelle heure partez-vous généralement de chez vous après le petit-déjeuner ?",
+          "explication": "Le tuteur reprend votre idée et pose une question simple pour continuer la conversation."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:9e37f139e6f4772c2c410185f05a3da6a74ff6a5674c4f6bd74419de3ae9aa2f"
+        }
+      }
+    },
+    {
+      "cle": "9b3a657d6cf0b8ecfe77d4e19f74f8c4a3cab68d781e8307589b0320c37efa44",
+      "chemin": "/chatbot/message",
+      "version_agent": "2.0.0",
+      "version_prompt": "chatbot/conversation@1.3.0",
+      "scenario": "chat lecon50 marche hier (preterit)",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": true
+        },
+        "entree": {
+          "message": "Yesterday I go to the market and buy some fruits.",
+          "historique": [],
+          "identifiant_session": "session-demo-us161"
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "chatbot",
+        "version_agent": "2.0.0",
+        "version_prompt": "chatbot/conversation@1.3.0",
+        "statut": "succes",
+        "resultat": {
+          "reponse": "Nice! What did you buy at the market, and who did you go with?",
+          "corrections": [
+            {
+              "extrait": "I go to the market",
+              "correction": "I went to the market",
+              "explication": "Avec « yesterday », le verbe doit être au prétérit : « went »."
+            },
+            {
+              "extrait": "buy some fruits",
+              "correction": "bought some fruit",
+              "explication": "Au passé, « buy » devient « bought » ; « fruit » est souvent employé comme nom indénombrable."
+            }
+          ],
+          "traduction": "Super ! Qu'avez-vous acheté au marché, et avec qui y êtes-vous allé ?",
+          "explication": "Le tuteur vous encourage et relance la conversation avec des questions au passé."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:9e37f139e6f4772c2c410185f05a3da6a74ff6a5674c4f6bd74419de3ae9aa2f"
+        }
+      }
+    },
+    {
+      "cle": "aa60b130a9ac7cf26d18b2642fa9a1793270c928794e05f3fd91eb032cc7a5d0",
+      "chemin": "/chatbot/message",
+      "version_agent": "2.0.0",
+      "version_prompt": "chatbot/conversation@1.3.0",
+      "scenario": "chat gabarit defaut sans correction",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": true,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": true
+        },
+        "entree": {
+          "message": "Hello, I would like to practice English today.",
+          "historique": [],
+          "identifiant_session": "session-demo-us161"
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "chatbot",
+        "version_agent": "2.0.0",
+        "version_prompt": "chatbot/conversation@1.3.0",
+        "statut": "succes",
+        "resultat": {
+          "reponse": "Great! Let's practice together. What would you like to talk about today?",
+          "corrections": [],
+          "traduction": "Super ! Entraînons-nous ensemble. De quoi aimeriez-vous parler aujourd'hui ?",
+          "explication": "Le tuteur accueille votre message et vous invite à choisir un sujet de conversation."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:9e37f139e6f4772c2c410185f05a3da6a74ff6a5674c4f6bd74419de3ae9aa2f"
+        }
+      }
+    },
+    {
+      "cle": "bd312e8eb6dd49d93cc8da34999b33492946c75d32b7157b083d707c56b01d5a",
+      "chemin": "/chatbot/message",
+      "version_agent": "1.2.0",
+      "version_prompt": "chatbot/conversation@1.2.0",
+      "scenario": "chat v1.2.0 gabarit defaut sans correction",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": true,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "version_agent": "1.2.0",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": true
+        },
+        "entree": {
+          "message": "Hello, I would like to practice English today.",
+          "historique": []
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "chatbot",
+        "version_agent": "1.2.0",
+        "version_prompt": "chatbot/conversation@1.2.0",
+        "statut": "succes",
+        "resultat": {
+          "reponse": "Great! Let's practice together. What would you like to talk about today?",
+          "corrections": [],
+          "traduction": "Super ! Entraînons-nous ensemble. De quoi aimeriez-vous parler aujourd'hui ?",
+          "explication": "Le tuteur accueille votre message et vous invite à choisir un sujet de conversation."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:38140e35cb1e3214c6945ad4a9e2200e59d3f27be96153e85e6b750b076b6928"
+        }
+      }
+    },
+    {
+      "cle": "686f2222684640786af6e6b5168ccfd221004e46305f34e76427c520f41297fe",
+      "chemin": "/chatbot/correction",
+      "version_agent": "1.0.0",
+      "version_prompt": "chatbot/correction@1.0.0",
+      "scenario": "correction chat separee (faute preterit)",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": true
+        },
+        "entree": {
+          "message": "Yesterday I go to the market with my sister.",
+          "historique": []
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "chatbot-correction",
+        "version_agent": "1.0.0",
+        "version_prompt": "chatbot/correction@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "phrase_originale": "Yesterday I go to the market with my sister.",
+          "corrections": [
+            {
+              "type": "grammaire",
+              "erreur": "I go",
+              "correction": "I went",
+              "explication": "Avec « yesterday », le verbe doit être au prétérit."
+            }
+          ]
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:711bea9dc8060a7f1a65682c06a016eea17aee9eb95408e4692dddab678c4253"
+        }
+      }
+    },
+    {
+      "cle": "ef2c692a5f0607c3d19e9907628fd8706c15380df76d74defd84f291187310ba",
+      "chemin": "/chatbot/correction",
+      "version_agent": "1.0.0",
+      "version_prompt": "chatbot/correction@1.0.0",
+      "scenario": "correction chat separee (sans erreur)",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": true,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": true
+        },
+        "entree": {
+          "message": "I went to the market yesterday with my sister.",
+          "historique": []
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "chatbot-correction",
+        "version_agent": "1.0.0",
+        "version_prompt": "chatbot/correction@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "phrase_originale": "I went to the market yesterday with my sister.",
+          "corrections": []
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:711bea9dc8060a7f1a65682c06a016eea17aee9eb95408e4692dddab678c4253"
+        }
+      }
+    },
+    {
+      "cle": "1bbb07e3a6f735c6713c9d8aa83e0fa39a9480d070ca39ea007b11ef0efb57cd",
+      "chemin": "/chatbot/traduction",
+      "version_agent": "1.0.0",
+      "version_prompt": "chatbot/traduction@1.0.0",
+      "scenario": "traduction routine matin",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": true
+        },
+        "entree": {
+          "identifiant_session": "session-demo-us161",
+          "id_message": "22222222-2222-2222-2222-222222222222",
+          "message": "That sounds like a nice morning routine! What time do you usually leave home after breakfast?"
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "chatbot-traduction",
+        "version_agent": "1.0.0",
+        "version_prompt": "chatbot/traduction@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "id_message": "22222222-2222-2222-2222-222222222222",
+          "traduction": "Ça ressemble à une belle routine matinale ! À quelle heure partez-vous généralement de chez vous après le petit-déjeuner ?",
+          "explication": "« Sounds like » exprime une impression. « Usually » marque une habitude au présent simple.",
+          "cache_hit": false
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:d08a606a0f79a6261ba36d92fcb81fd1345c1887b5ebd6ae63c5c283dbb8cbe7"
+        }
+      }
+    },
+    {
+      "cle": "0db8f9a549919a6469432d2f196030e2ca4a5c7470b9cea1f884d78e68ce0d9b",
+      "chemin": "/chatbot/session/close",
+      "version_agent": "1.0.0",
+      "version_prompt": "chatbot/memoire@1.0.0",
+      "scenario": "cloture session demo",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": true
+        },
+        "entree": {
+          "identifiant_session": "session-demo-us161",
+          "profil": {
+            "profil_id": "profil-demo-us161",
+            "code_langue": "en",
+            "niveau_effectif": "B2"
+          }
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "chatbot-memoire",
+        "version_agent": "1.0.0",
+        "version_prompt": "chatbot/memoire@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "profil": {
+            "profil_id": "profil-demo-us161",
+            "code_langue": "en",
+            "niveau_effectif": "B2"
+          },
+          "erreurs": [
+            {
+              "type": "grammaire",
+              "erreur": "prétérit simple (went au lieu de go)",
+              "frequence": 2,
+              "derniere_occurrence": "2026-12-30T13:50:41+00:00"
+            },
+            {
+              "type": "orthographe",
+              "erreur": "majuscule du pronom I",
+              "frequence": 1,
+              "derniere_occurrence": "2026-12-30T13:50:41+00:00"
+            }
+          ],
+          "session": {
+            "identifiant_session": "session-demo-us161",
+            "nombre_tours": 4,
+            "phase_atteinte": "impregnation",
+            "resume": "L'apprenant a pratiqué le récit d'actions passées. Les échanges montrent une bonne compréhension globale avec des erreurs sur le prétérit et la majuscule du pronom I."
+          }
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:763b5ca87e91716d2696077fa525955a274cdf50bb0c4d987366583ab88f3831"
+        }
+      }
+    },
+    {
+      "cle": "4dde1eb1fc67d05696f265398125dcab981de58a6a0030f5cc96095c23e7a02f",
+      "chemin": "/chatbot/exercice",
+      "version_agent": "1.0.0",
+      "version_prompt": "chatbot/exercice@1.0.0",
+      "scenario": "exercice cible preterit B2",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": true
+        },
+        "entree": {
+          "identifiant_session": "session-demo-us161",
+          "type_erreur": "grammaire",
+          "erreur": "prétérit simple (went / go)",
+          "niveau": "B2"
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "chatbot-exercice",
+        "version_agent": "1.0.0",
+        "version_prompt": "chatbot/exercice@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "enonce": "Complete the sentence with the correct past simple form: \"Yesterday, I ____ to the market with my sister.\"",
+          "consigne": "Write the correct verb form and say why it fits this sentence.",
+          "descripteur_id": "demo-en-b2-grammaire",
+          "niveau": "B2"
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:dfa63569d2e175ad18ba7665870f5fe2bf6efd8138952f03ea4cb9c9a7d1c06b"
+        }
+      }
+    },
+    {
+      "cle": "79ea39fe973cf245a67fad71d889a3952b8bae3d978315a20bfd3c8ef3f10a1b",
+      "chemin": "/bilan/session",
+      "version_agent": "1.0.0",
+      "version_prompt": "bilan/session@1.0.0",
+      "scenario": "bilan session demo",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": false,
+          "lecon_atteinte": 12
+        },
+        "entree": {
+          "historique": [
+            {
+              "role": "apprenant",
+              "contenu": "Yesterday I go to the market and buy apples."
+            },
+            {
+              "role": "assistant",
+              "contenu": "Nice try! When did you go there?"
+            },
+            {
+              "role": "apprenant",
+              "contenu": "i go there yesterday morning with my sister."
+            },
+            {
+              "role": "assistant",
+              "contenu": "Great! What did you buy?"
+            }
+          ]
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "bilan",
+        "version_agent": "1.0.0",
+        "version_prompt": "bilan/session@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "erreurs": [
+            {
+              "titre": "Prétérit simple à consolider",
+              "domaine": "grammaire",
+              "exemple": "L'apprenant a dit « Yesterday I go » au lieu de « Yesterday I went ».",
+              "conseil": "Relire les verbes irréguliers fréquents et refaire trois phrases au passé."
+            },
+            {
+              "titre": "Majuscule du pronom I",
+              "domaine": "orthographe",
+              "exemple": "Le pronom « i » apparaît en minuscule dans les messages.",
+              "conseil": "Vérifier la majuscule de « I » à chaque relecture."
+            }
+          ]
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:17de9da230e63a16b8de191085a7b398e1b671c98d81449836f73b2d000d7185"
+        }
+      }
+    },
+    {
+      "cle": "de8130af08d2d009e611ba5e0d0345d8b997ccda0e8c5be428884a5df7b5ee2d",
+      "chemin": "/correction/reponse-libre",
+      "version_agent": "1.0.0",
+      "version_prompt": "correction/reponse-libre@1.0.0",
+      "scenario": "correction verifier_contrat_ia lecon1",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": false,
+          "lecon_atteinte": 1
+        },
+        "entree": {
+          "format": "redaction",
+          "consigne": "Write a short message to a friend.",
+          "enonce": "Tell your friend what you did yesterday.",
+          "mots_minimum": 10,
+          "reponse": "yesterday I go to the market with my sister and we buy apples"
+        }
+      },
+      "reponse": {
+        "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
+        "agent": "correction",
+        "version_agent": "1.0.0",
+        "version_prompt": "correction/reponse-libre@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "phase": "PASSIVE",
+          "lecon_atteinte": 1,
+          "score": 60,
+          "commentaire": "Votre message est compréhensible, mais les verbes doivent être au prétérit pour raconter la journée d'hier.",
+          "points_forts": [
+            "Le sens du message est clair.",
+            "La phrase répond à la consigne."
+          ],
+          "erreurs": [
+            {
+              "extrait": "I go to the market",
+              "correction": "I went to the market",
+              "explication": "Avec « yesterday », le verbe doit être au prétérit : « went »."
+            },
+            {
+              "extrait": "we buy apples",
+              "correction": "we bought apples",
+              "explication": "Au passé, « buy » devient « bought »."
+            }
+          ],
+          "reformulation": null,
+          "conseil": "Repérez le repère de temps « yesterday » et conjuguez les verbes au passé."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:6535847ef07852ee40ac851305a82a1a961a44f48a51f615c89861f970093e37"
+        }
+      }
+    },
+    {
+      "cle": "0e37813bff2ceab8e107a4e69d6c9e4a5c3c74d2281d5cb113dcbcde66da90df",
+      "chemin": "/correction/reponse-libre",
+      "version_agent": "1.0.0",
+      "version_prompt": "correction/reponse-libre@1.0.0",
+      "scenario": "correction verifier_contrat_ia lecon49",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": false,
+          "lecon_atteinte": 49
+        },
+        "entree": {
+          "format": "redaction",
+          "consigne": "Write a short message to a friend.",
+          "enonce": "Tell your friend what you did yesterday.",
+          "mots_minimum": 10,
+          "reponse": "yesterday I go to the market with my sister and we buy apples"
+        }
+      },
+      "reponse": {
+        "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
+        "agent": "correction",
+        "version_agent": "1.0.0",
+        "version_prompt": "correction/reponse-libre@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "phase": "PASSIVE",
+          "lecon_atteinte": 49,
+          "score": 60,
+          "commentaire": "Votre message est compréhensible, mais les verbes doivent être au prétérit pour raconter la journée d'hier.",
+          "points_forts": [
+            "Le sens du message est clair.",
+            "La phrase répond à la consigne."
+          ],
+          "erreurs": [
+            {
+              "extrait": "I go to the market",
+              "correction": "I went to the market",
+              "explication": "Avec « yesterday », le verbe doit être au prétérit : « went »."
+            },
+            {
+              "extrait": "we buy apples",
+              "correction": "we bought apples",
+              "explication": "Au passé, « buy » devient « bought »."
+            }
+          ],
+          "reformulation": null,
+          "conseil": "Repérez le repère de temps « yesterday » et conjuguez les verbes au passé."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:6535847ef07852ee40ac851305a82a1a961a44f48a51f615c89861f970093e37"
+        }
+      }
+    },
+    {
+      "cle": "e6f49e714a7e988af93ed37470908a22509bbafaa4290c1019ed5d8ec05ba154",
+      "chemin": "/correction/reponse-libre",
+      "version_agent": "1.0.0",
+      "version_prompt": "correction/reponse-libre@1.0.0",
+      "scenario": "correction verifier_contrat_ia lecon50",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B1",
+          "niveau_confirme": false,
+          "lecon_atteinte": 50
+        },
+        "entree": {
+          "format": "redaction",
+          "consigne": "Write a short message to a friend.",
+          "enonce": "Tell your friend what you did yesterday.",
+          "mots_minimum": 10,
+          "reponse": "yesterday I go to the market with my sister and we buy apples"
+        }
+      },
+      "reponse": {
+        "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
+        "agent": "correction",
+        "version_agent": "1.0.0",
+        "version_prompt": "correction/reponse-libre@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "phase": "ACTIVE",
+          "lecon_atteinte": 50,
+          "score": 60,
+          "commentaire": "Votre message est compréhensible, mais les verbes doivent être au prétérit pour raconter la journée d'hier.",
+          "points_forts": [
+            "Le sens du message est clair.",
+            "La phrase répond à la consigne."
+          ],
+          "erreurs": [
+            {
+              "extrait": "I go to the market",
+              "correction": "I went to the market",
+              "explication": "Avec « yesterday », le verbe doit être au prétérit : « went »."
+            },
+            {
+              "extrait": "we buy apples",
+              "correction": "we bought apples",
+              "explication": "Au passé, « buy » devient « bought »."
+            }
+          ],
+          "reformulation": "Yesterday I went to the market with my sister and we bought apples.",
+          "conseil": "Repérez le repère de temps « yesterday » et conjuguez les verbes au passé."
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:6535847ef07852ee40ac851305a82a1a961a44f48a51f615c89861f970093e37"
+        }
+      }
+    },
+    {
+      "cle": "e35cd649b4ed52774a6e2ef088f04b849a505dbf9cba8c85c68778a1d403e222",
+      "chemin": "/chatbot/traduction",
+      "version_agent": "1.0.0",
+      "version_prompt": "chatbot/traduction@1.0.0",
+      "scenario": "traduction réponse tuteur marché",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": true
+        },
+        "entree": {
+          "identifiant_session": "session-demo-us161",
+          "id_message": "22222222-2222-2222-2222-222222222222",
+          "message": "Nice! What did you buy at the market, and who did you go with?"
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "chatbot-traduction",
+        "version_agent": "1.0.0",
+        "version_prompt": "chatbot/traduction@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "id_message": "22222222-2222-2222-2222-222222222222",
+          "traduction": "Super ! Qu'avez-vous acheté au marché, et avec qui y êtes-vous allé ?",
+          "explication": "« Did » introduit la question au prétérit ; « buy » redevient la base verbale après « did ».",
+          "cache_hit": false
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:d08a606a0f79a6261ba36d92fcb81fd1345c1887b5ebd6ae63c5c283dbb8cbe7"
+        }
+      }
+    },
+    {
+      "cle": "bcfca993121f48f3f0726a6c44fee983a5fb7597b95c8e8868a812dba4e3386b",
+      "chemin": "/chatbot/traduction",
+      "version_agent": "1.0.0",
+      "version_prompt": "chatbot/traduction@1.0.0",
+      "scenario": "traduction réponse tuteur accueil",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": true
+        },
+        "entree": {
+          "identifiant_session": "session-demo-us161",
+          "id_message": "22222222-2222-2222-2222-222222222222",
+          "message": "Great! Let's practice together. What would you like to talk about today?"
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "chatbot-traduction",
+        "version_agent": "1.0.0",
+        "version_prompt": "chatbot/traduction@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "id_message": "22222222-2222-2222-2222-222222222222",
+          "traduction": "Super ! Entraînons-nous ensemble. De quoi aimeriez-vous parler aujourd'hui ?",
+          "explication": "« Let's » est la contraction de « let us » ; « would like to » exprime poliment un souhait.",
+          "cache_hit": false
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:d08a606a0f79a6261ba36d92fcb81fd1345c1887b5ebd6ae63c5c283dbb8cbe7"
+        }
+      }
+    },
+    {
+      "cle": "1233d6017256ed65d5ceffdcc9b38b4e6226b27464dc34b508daa1d6f2d00bbd",
+      "chemin": "/recommandation/actions",
+      "version_agent": "1.0.0",
+      "version_prompt": "recommandation/actions@1.0.0",
+      "scenario": "recommandation lecon12 cible C1",
+      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "gabarit_defaut": false,
+      "requete": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "contexte": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_preliminaire": "B2",
+          "niveau_confirme": false,
+          "lecon_atteinte": 12
+        },
+        "entree": {
+          "points_faibles": [
+            {
+              "domaine": "grammaire",
+              "id_question": "101",
+              "observation": "Le passé est exprimé de façon instable dans la production écrite.",
+              "justification": "La réponse montre une hésitation sur la forme verbale au passé."
+            }
+          ],
+          "niveau_vise": "C1"
+        }
+      },
+      "reponse": {
+        "request_id": "11111111-1111-1111-1111-111111111111",
+        "agent": "recommandation",
+        "version_agent": "1.0.0",
+        "version_prompt": "recommandation/actions@1.0.0",
+        "statut": "succes",
+        "resultat": {
+          "code_langue": "en",
+          "referentiel": "CECRL",
+          "niveau_cible": "C1",
+          "recommandations": [
+            {
+              "domaine": "grammaire",
+              "type_exercice": "GRAMMAIRE",
+              "action": "Refaire des exercices courts sur le temps verbal adapté au contexte.",
+              "justification": "Le domaine grammaire montre des erreurs de structure à corriger en priorité.",
+              "priorite": 1
+            }
+          ],
+          "resume": "Actions ciblées sur les points faibles observés pour progresser vers le niveau visé.",
+          "confiance": 0.86
+        },
+        "meta": {
+          "duree_ms": 0,
+          "fournisseur": "factice",
+          "modele": "factice-1",
+          "version_corpus": "demo-pedagogique-us161",
+          "empreinte_prompt": "sha256:ab3fdad752c075511a23ff1bdc9aec9574b05768eab0a98407cd45eef0f5ac00"
+        }
+      }
+    }
+  ]
+}
