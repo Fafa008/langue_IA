@@ -9,7 +9,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Abonnement, LogIA
+from app.expiration_abonnements import expirer_abonnements
+from app.models import Abonnement, LogIA, StatutAbonnement
 from app.models.chatbot import QuotaChatbot
 from app.schemas.ia import (
     ChargeMemoireLongTermeIA,
@@ -161,6 +162,47 @@ def test_refus_sans_abonnement_actif_sans_appel_ni_log_ni_echange(
     }
     assert _compter(db, LogIA) == 0
     assert _compter(db, QuotaChatbot) == 0
+
+
+def test_abonnement_expire_par_us174_refuse_pour_ia(
+    client: TestClient, db: Session, apprenant_avec_parcours, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    abonnement = _abonnement(db, apprenant_avec_parcours)
+    aujourd_hui = datetime.now(UTC).date()
+    abonnement.date_debut = aujourd_hui - timedelta(days=10)
+    abonnement.date_fin = aujourd_hui - timedelta(days=1)
+    db.commit()
+    assert expirer_abonnements(db, aujourd_hui=aujourd_hui) == 1
+    db.refresh(abonnement)
+    assert abonnement.statut == StatutAbonnement.EXPIRE
+    monkeypatch.setattr("app.services.chatbot.corriger_message_chatbot", _appel_interdit)
+
+    reponse = client.post(
+        "/api/v1/chatbot/correction",
+        headers=entete(apprenant_avec_parcours),
+        json=_corps_par_route("/api/v1/chatbot/correction"),
+    )
+
+    assert reponse.status_code == 422
+    assert reponse.json()["code"] == CodeErreurQuotaIA.ABONNEMENT_INACTIF.value
+    assert _compter(db, LogIA) == 0
+    assert _compter(db, QuotaChatbot) == 0
+
+
+def test_date_fin_abonnement_borne_inclusive_et_depassee_refusee(db: Session, apprenant_avec_parcours) -> None:
+    abonnement = _abonnement(db, apprenant_avec_parcours)
+    aujourd_hui = datetime.now(UTC).date()
+    abonnement.date_debut = aujourd_hui - timedelta(days=10)
+    abonnement.date_fin = aujourd_hui
+    db.commit()
+
+    verifier_acces_heures(apprenant_avec_parcours.id_user)
+
+    abonnement.date_fin = aujourd_hui - timedelta(days=1)
+    db.commit()
+    with pytest.raises(ErreurQuotaIA) as erreur:
+        verifier_acces_heures(apprenant_avec_parcours.id_user)
+    assert erreur.value.code == CodeErreurQuotaIA.ABONNEMENT_INACTIF
 
 
 def test_plusieurs_abonnements_actifs_r37_refuses(
@@ -492,4 +534,28 @@ def test_endpoint_abonnements_me_restant_heures_jamais_negatif(client: TestClien
     corps = reponse.json()
     assert corps["heures_consommees"] == 2.0
     assert corps["quota_heures_restant"] == 0.0
+    assert corps["quota_atelier_restant"] == 3
+
+
+def test_endpoint_abonnements_me_garde_compteurs_apres_expiration_us174(client: TestClient, db: Session) -> None:
+    from tests.fabriques_ateliers import creer_apprenant_pret
+
+    apprenant = creer_apprenant_pret(db)
+    abonnement = db.scalar(select(Abonnement).where(Abonnement.id_apprenant == apprenant.id_user))
+    assert abonnement is not None
+    aujourd_hui = datetime.now(UTC).date()
+    abonnement.date_debut = aujourd_hui - timedelta(days=10)
+    abonnement.date_fin = aujourd_hui - timedelta(days=1)
+    abonnement.heures_consommees = Decimal("0.75")
+    db.commit()
+    assert expirer_abonnements(db, aujourd_hui=aujourd_hui) == 1
+
+    reponse = client.get("/api/v1/abonnements/me", headers=entete(apprenant))
+
+    assert reponse.status_code == 200
+    corps = reponse.json()
+    assert corps["statut"] == "EXPIRE"
+    assert corps["heures_consommees"] == 0.75
+    assert corps["quota_heures_restant"] == 11.25
+    assert corps["ateliers_consommes"] == 0
     assert corps["quota_atelier_restant"] == 3
