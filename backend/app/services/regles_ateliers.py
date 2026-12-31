@@ -73,13 +73,14 @@ class _AbonnementQuota(Protocol):
 def reservation_consomme(reservation: _ReservationQuota) -> bool:
     """Une réservation consomme une unité de quota si elle est confirmée, ou annulée par l'apprenant à moins de 24 h.
 
-    Une réservation annulée sur un atelier annulé (annulation par le centre, R7) ne consomme jamais.
+    Une réservation sur un atelier annulé (annulation par le centre, R7) ne consomme jamais, quel que soit son
+    statut.
     """
+    if reservation.atelier.statut == StatutAtelier.ANNULE:
+        return False
     if reservation.statut == StatutReservation.CONFIRMEE:
         return True
     if reservation.statut != StatutReservation.ANNULEE or reservation.date_annulation is None:
-        return False
-    if reservation.atelier.statut == StatutAtelier.ANNULE:
         return False
     return not quota_restitue(reservation.atelier.date_heure, reservation.date_annulation)
 

@@ -1,12 +1,19 @@
 """API des ateliers et réservations : droits par rôle, format des erreurs, contrat des réponses."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import func, select
 
 from app.models import Permission, Reservation, RoleRBAC, StatutAtelier, StatutReservation, role_permission
+from app.services import regles_ateliers
 from tests.conftest import creer_utilisateur, entete
-from tests.fabriques_ateliers import ajouter_diagnostic, creer_apprenant_pret, creer_atelier, creer_formateur
+from tests.fabriques_ateliers import (
+    ajouter_abonnement,
+    ajouter_diagnostic,
+    creer_apprenant_pret,
+    creer_atelier,
+    creer_formateur,
+)
 
 API = "/api/v1"
 
@@ -236,7 +243,7 @@ class TestParcoursApprenant:
 
         annulation = client.post(f"{API}/reservations/{reservation['id_reservation']}/annuler", headers=apprenant)
         assert annulation.status_code == 200
-        assert annulation.json()["quota_restitue"] is None
+        assert annulation.json()["quota_restitue"] is True
         assert annulation.json()["reservation"]["statut"] == "ANNULEE"
         mes = client.get(f"{API}/reservations/mes", headers=apprenant).json()
         assert [r["id_atelier"] for r in mes] == [loin.id_atelier]
@@ -249,20 +256,72 @@ class TestParcoursApprenant:
         assert reponse.json()["code"] == "NIVEAU_INSUFFISANT"
         assert client.get(f"{API}/reservations/mes", headers=apprenant).json() == []
 
-    def test_apprenant_sans_abonnement_peut_reserver_et_places_sont_recalculees(self, client, db):
+    def test_apprenant_sans_abonnement_refuse(self, client, db):
         atelier = creer_atelier(db, creer_formateur(db))
         apprenant = creer_utilisateur(db, email="nouveau@exemple.com")
         ajouter_diagnostic(db, apprenant, "en", "B2")
         headers = entete(apprenant)
 
         detail = client.get(f"{API}/ateliers/{atelier.id_atelier}", headers=headers).json()
-        assert (detail["reservable"], detail["raison_non_reservable"]) == (True, None)
+        assert (detail["reservable"], detail["raison_non_reservable"]) == (False, "ABONNEMENT_INACTIF")
 
         reponse = client.post(f"{API}/ateliers/{atelier.id_atelier}/reservations", headers=headers)
-        assert reponse.status_code == 201
-        assert "id_abonnement" not in reponse.json()
-        detail = client.get(f"{API}/ateliers/{atelier.id_atelier}", headers=headers).json()
-        assert detail["places_restantes"] == atelier.capacite_max - 1
+        assert reponse.status_code == 422
+        assert reponse.json() == {
+            "detail": "Vous n'avez pas d'abonnement actif.",
+            "code": "ABONNEMENT_INACTIF",
+        }
+        assert db.scalar(select(func.count()).select_from(Reservation)) == 0
+
+
+class TestQuotaAbonnement:
+    def test_quota_epuise(self, client, db):
+        atelier = creer_atelier(db, creer_formateur(db))
+        apprenant = entete(creer_apprenant_pret(db, quota=1))
+        url = f"{API}/ateliers/{atelier.id_atelier}/reservations"
+        assert client.post(url, headers=apprenant).status_code == 201
+
+        suivant = creer_atelier(db, creer_formateur(db, "lova@exemple.com"), dans=timedelta(days=1))
+        reponse = client.post(f"{API}/ateliers/{suivant.id_atelier}/reservations", headers=apprenant)
+        assert reponse.status_code == 422
+        assert reponse.json() == {
+            "detail": "Vous avez utilisé tous les ateliers inclus dans votre abonnement.",
+            "code": "QUOTA_EPUISE",
+        }
+
+    def test_langue_non_incluse(self, client, db):
+        atelier = creer_atelier(db, creer_formateur(db))
+        apprenant = entete(creer_apprenant_pret(db, langues=("fr",)))
+        reponse = client.post(f"{API}/ateliers/{atelier.id_atelier}/reservations", headers=apprenant)
+        assert reponse.status_code == 422
+        assert reponse.json() == {
+            "detail": "La langue de cet atelier n'est pas incluse dans votre formule.",
+            "code": "LANGUE_NON_INCLUSE",
+        }
+
+    def test_hors_periode_abonnement(self, client, db):
+        atelier = creer_atelier(db, creer_formateur(db), dans=timedelta(days=10))
+        apprenant = entete(creer_apprenant_pret(db, fin=date.today() + timedelta(days=2)))
+        reponse = client.post(f"{API}/ateliers/{atelier.id_atelier}/reservations", headers=apprenant)
+        assert reponse.status_code == 422
+        assert reponse.json() == {
+            "detail": "Cet atelier a lieu après la fin de votre abonnement.",
+            "code": "HORS_PERIODE_ABONNEMENT",
+        }
+
+    def test_plusieurs_abonnements_actifs_refuse_avec_log(self, client, db, monkeypatch):
+        apprenant = creer_apprenant_pret(db)
+        ajouter_abonnement(db, apprenant)
+        atelier = creer_atelier(db, creer_formateur(db))
+        messages: list[str] = []
+        monkeypatch.setattr(regles_ateliers.logger, "error", lambda message, *args: messages.append(message % args))
+
+        reponse = client.post(f"{API}/ateliers/{atelier.id_atelier}/reservations", headers=entete(apprenant))
+
+        assert reponse.status_code == 422
+        assert reponse.json()["code"] == "ABONNEMENT_INACTIF"
+        assert len(messages) == 1
+        assert "R37" in messages[0]
 
 
 class TestDisponibilite:
