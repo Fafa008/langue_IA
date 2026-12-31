@@ -11,6 +11,11 @@
 > T9-02, T9-03 et T9-08. Le nom du validateur et la date de validation ne sont pas inventés : ils restent à
 > consigner lors de cette relecture. Les points P-FAC-1 à P-FAC-4 restent **EN ATTENTE** et ne constituent pas
 > des règles métier applicables.
+>
+> **Mise à jour du 31/12/2026 (décision Product Owner).** P-FAC-1 est désormais **tranché pour le temps d'usage
+> IA** : `quota_heures` porte ce quota (voir P-FAC-1 et C-2). Le volet **tokens reste EN ATTENTE** et n'est pas
+> implémenté. Les mentions « EN ATTENTE » ci-dessous décrivent l'état initial du 26/12/2026 et sont conservées
+> pour l'historique.
 
 ---
 
@@ -48,7 +53,7 @@ les composants Next.js, les dépendances ou les seeds. Elle produit uniquement c
 | D-FAC-2 | Modes de paiement | Cinq modes (Espèces, MVola, Orange Money, Airtel Money, Carte bancaire), exclusivement simulés en v1 ; aucun fournisseur réel ; aucune donnée bancaire sensible | Product Owner, backend, frontend | Oui | `VALIDÉE` | Modèle `ModePaiement` documenté en `ORIENTATION` uniquement |
 | D-FAC-3 | Activation des abonnements | Création `EN_ATTENTE` ; cas A avec échéances : `ACTIF` après la première échéance réussie, facture `PARTIELLEMENT_PAYEE` ; cas B sans échéancier : `ACTIF` seulement après paiement intégral, facture `PAYEE` | Product Owner, backend | Oui | `VALIDÉE` | Contradiction C-1 avec l'existant ; `EN_ATTENTE` absent de `StatutAbonnement` |
 | D-FAC-4 | Retard de paiement et suspension | Grâce de 3 jours après la date limite ; échéance impayée ensuite → `SUSPENDU` jusqu'à régularisation ; retour `ACTIF` seulement si `date_fin` non dépassée ; le paiement tardif ne prolonge jamais la date d'expiration | Product Owner, backend | Oui | `VALIDÉE` | Aucune entité `Echeance` existante |
-| D-FAC-5 | Configuration des quotas des formules | Quota d'ateliers configurable par l'administrateur à la création et à la modification d'une formule, exprimé en nombre d'ateliers | Product Owner, backend, frontend | Oui | `VALIDÉE` (volet ateliers) | Quotas IA renvoyés à P-FAC-1 ; `quota_heures` existant non concerné (C-2) |
+| D-FAC-5 | Configuration des quotas des formules | Quota d'ateliers configurable par l'administrateur à la création et à la modification d'une formule, exprimé en nombre d'ateliers ; quota d'heures IA tranché le 31/12/2026 (voir P-FAC-1) | Product Owner, backend, frontend | Oui | `VALIDÉE` (ateliers ; heures IA tranchées le 31/12/2026) | Tokens toujours renvoyés à P-FAC-1 ; libellé frontend « heures de cours » à renommer dans un ticket séparé (C-2) |
 | D-FAC-6 | Conditions de réservation des ateliers | `ACTIF` + atelier dans la période de validité + quota suffisant + place disponible ; une réservation confirmée consomme une unité ; `EN_ATTENTE`, `SUSPENDU` ou expiré interdit toute nouvelle réservation | Product Owner, backend | Oui | `VALIDÉE` | S'ajoute aux règles Sprint 8 ; périmètre exact et R13 à préciser (C-4) |
 | D-FAC-7 | Annulation et restitution du quota | Annulation ≥ 24 h avant le début : unité restituée ; annulation < 24 h : unité non restituée ; règle appliquée côté backend, indépendamment du frontend | Product Owner, backend | Oui | `VALIDÉE` | Contradiction C-3 avec D-AT-6 (annulation refusée < 24 h) |
 | D-FAC-8 | Format des factures | Facture consultable par les utilisateurs autorisés, téléchargeable en PDF, impression A5 et A4, devise Ariary, numéro unique et mention obligatoire de paiement simulé | Product Owner, backend, frontend | Oui | `VALIDÉE` | Aucune bibliothèque PDF actuellement dans le backend |
@@ -216,12 +221,19 @@ Table `ModePaiement` envisagée sans attribut `code` :
   réservations d'ateliers pendant sa période de validité.
 - L'administrateur doit pouvoir définir ce quota dans le **formulaire de gestion des formules**.
 - Les limites liées à l'utilisation de l'intelligence artificielle restent à définir : voir P-FAC-1.
+- **Mise à jour du 31/12/2026 (décision Product Owner).** Le volet temps d'usage IA est tranché : le champ
+  existant `quota_heures` (formule et abonnement) devient le **quota d'heures d'usage IA** ; les appels IA
+  décomptés sont refusés sans abonnement actif ou quota épuisé, et la consommation est recalculée depuis les
+  journaux d'appels. Les **tokens restent en attente** (P-FAC-1) et ne sont pas implémentés.
 
 **Conséquences et impacts prévisibles.**
 - **Base de données :** `Formule.quota_ateliers` et `Abonnement.quota_ateliers` existent déjà ; le quota est copié
   dans l'abonnement à la souscription (règle existante à conserver : modifier une formule ne change pas les
   abonnements existants). Aucune colonne de quota IA n'est ajoutée tant que P-FAC-1 n'est pas tranché. Le champ
   existant `quota_heures` ne doit pas être détourné en quota de tokens ou de temps IA (voir C-2).
+  **Mise à jour du 31/12/2026 :** ce paragraphe décrit l'état au 26/12/2026 ; la décision PO du 31/12/2026 tranche
+  le temps d'usage IA **sur le champ existant `quota_heures`**, sans nouvelle colonne de quota. Les tokens restent
+  en attente.
 - **Backend :** la valeur `quota_ateliers` est déjà lue depuis la formule et recopiée dans l'abonnement ; les
   règles de validation de saisie (bornes, obligatoire, etc.) restent à préciser lors du développement.
 - **API :** `GET /formules` est publique et en lecture seule. Des routes d'administration pour créer et modifier
@@ -231,10 +243,14 @@ Table `ModePaiement` envisagée sans attribut `code` :
 - **Tests :** création et modification d'une formule avec quota d'ateliers ; conservation des quotas déjà copiés
   dans les abonnements existants ; affichage du quota ; contrôle des rôles/permissions sur les routes
   d'administration. Aucun test de quota IA avant décision.
+  **Mise à jour du 31/12/2026 :** les tests du quota d'heures IA et de ses refus sont livrés avec US176 ; les tests
+  de tokens restent exclus tant que ce volet n'est pas tranché.
 
 - **Responsable(s)** : Product Owner, backend, frontend
-- **Statut** : `VALIDÉE` (volet quota d'ateliers)
-- **Validateur / date** : à consigner par le Product Owner lors de la relecture du présent document
+- **Statut** : `VALIDÉE` (volet quota d'ateliers) ; `VALIDÉE` pour le quota de temps d'usage IA le 31/12/2026 ;
+  volet tokens `EN ATTENTE`
+- **Validateur / date** : Product Owner, 31/12/2026 (volet temps d'usage IA) ; relecture initiale toujours à
+  consigner pour les autres décisions
 
 ---
 
@@ -359,9 +375,30 @@ Exemple validé avec un quota initial de cinq ateliers :
 
 ### P-FAC-1 : Quotas liés à l'intelligence artificielle
 
-**Statut :** `EN ATTENTE`.
+**Statut :** `EN ATTENTE` au 26/12/2026. **Mise à jour du 31/12/2026 :** **TRANCHÉ POUR LE TEMPS D'USAGE IA**
+(décision Product Owner du 31/12/2026) ; **le volet tokens reste EN ATTENTE** et aucune règle de tokens n'est
+implémentée.
 
-Deux notions sont envisagées, sans décision :
+**Décision PO du 31/12/2026 pour le temps d'usage IA :**
+- `quota_heures` de `Formule`/`Abonnement` est le quota de **temps d'usage IA** (heures), sans nouvelle colonne ni
+  table de quota ; les tokens ne sont pas décidés.
+- Sont **décomptés et soumis à l'abonnement** : `envoyer_message_chatbot`, `corriger_message_chatbot`,
+  `traduire_message_chatbot`, `generer_exercice_chatbot`.
+- Sont **gratuits, accessibles sans abonnement et non décomptés** : `evaluer_diagnostic`, `evaluer_positionnement`,
+  `analyser_bilan_session`, `recommander_actions`, `clore_session_chatbot`, `corriger_reponse_libre`.
+- Le temps actif additionne, pour les appels réussis et décomptés de l'apprenant dans la période de l'abonnement
+  (bornes incluses), les écarts entre appels consécutifs triés : écart ≤ 300 s ajoute l'écart, sinon 60 s ; le
+  premier appel ajoute 60 s. Les secondes sont additionnées puis tronquées une seule fois en minutes.
+- L'accès est autorisé si `minutes_consommees < quota_heures * 60` (décision toujours en minutes, jamais en heures
+  arrondies). Refus : `ABONNEMENT_INACTIF` ou `QUOTA_HEURES_EPUISE` (422, format `{detail, code}` des ateliers),
+  sans appel IA, sans `LogIA` et sans consommer d'échange de session de chat.
+- `heures_consommees = min(minutes_consommees, quota_heures * 60) / 60` en `Decimal` à deux décimales, recalculé
+  depuis les journaux `log_ia` ; la contrainte d'abonnement existante reste inchangée. Un échec technique crée un
+  `LogIA` en échec, non décompté.
+- Tous les appels IA (gratuits compris) sont journalisés dans `log_ia` (identifiant, apprenant, module IA, date,
+  succès), sans requête, réponse ni jeton.
+
+**État initial du 26/12/2026 (conservé pour l'historique).** Deux notions étaient envisagées, sans décision :
 - une **limite de tokens** pour contrôler la consommation technique des services IA ;
 - un **suivi du temps d'utilisation de l'IA** pour permettre au formateur d'observer le temps consacré par
   l'apprenant aux activités utilisant l'intelligence artificielle.
@@ -381,7 +418,8 @@ Points **non tranchés** à ce jour :
 - Tests : aucun scénario de limite ou de blocage IA.
 
 **Point de vigilance :** le champ existant `quota_heures` de `Formule`/`Abonnement` ne doit pas être assimilé à
-l'un de ces deux concepts sans décision (voir C-2).
+l'un de ces deux concepts sans décision (voir C-2). **Mise à jour du 31/12/2026 :** il est désormais assimilé au
+**temps d'usage IA** par décision PO ; il ne représente toujours pas les tokens, qui restent en attente.
 
 ---
 
@@ -581,7 +619,7 @@ métier existantes n'ont pas été modifiées.
 | Réf. | Contradiction / écart | Sources existantes | Décision / impact |
 |---|---|---|---|
 | **C-1** | L'inscription et le seed créent l'abonnement directement en `ACTIF`, alors que D-FAC-3 impose `EN_ATTENTE` à la création. De plus `StatutAbonnement` ne contient pas encore `EN_ATTENTE`. | `backend/app/api/routes/auth.py` (`POST /auth/register`), `backend/app/seed.py`, `backend/app/models/enums.py`, `backend/app/models/facturation.py` (défaut `ACTIF`), `docs/fonctionnalites/03-base-de-donnees.md` | À corriger dans la tâche d'implémentation : ajouter `EN_ATTENTE` en fin de codes (ne jamais réordonner `ACTIF=1`, `EXPIRE=2`, `SUSPENDU=3`), puis adapter création/seed. Décision actuelle non modifiée. |
-| **C-2** | `Formule.quota_heures` et `Abonnement.quota_heures` existent (affichés comme heures de cours), alors que l'US170-PO ne valide que le quota d'ateliers et laisse les quotas IA en attente. | `backend/app/models/facturation.py`, `backend/app/schemas/facturation.py`, `frontend/src/types/abonnement.ts`, `frontend/src/components/auth/FormulePicker.tsx`, `docs/api/contrat-frontend.md` | Ne pas assimiler `quota_heures` aux tokens ou au temps d'utilisation IA ; ne pas le supprimer ni le redéfinir sans décision. Point à clarifier avec P-FAC-1. |
+| **C-2** | `Formule.quota_heures` et `Abonnement.quota_heures` existent (affichés comme heures de cours), alors que l'US170-PO ne valide que le quota d'ateliers et laisse les quotas IA en attente. | `backend/app/models/facturation.py`, `backend/app/schemas/facturation.py`, `frontend/src/types/abonnement.ts`, `frontend/src/components/auth/FormulePicker.tsx`, `docs/api/contrat-frontend.md` | **Mise à jour du 31/12/2026 (décision PO) :** `quota_heures` est confirmé comme quota de **temps d'usage IA** (P-FAC-1 tranché pour le temps ; tokens toujours en attente). Il n'est pas supprimé ni redéfini côté schéma. Le libellé frontend « heures de cours » ne correspond plus à l'usage réel : il doit être renommé dans un **ticket frontend séparé** (non modifié par US176). |
 | **C-3** | D-AT-6 / US59 refuse une annulation dès qu'elle est à moins de 24 h (`409 DELAI_ANNULATION_DEPASSE`), tandis que D-FAC-7 décrit une annulation possible à moins de 24 h qui ne restitue simplement pas l'unité. | `docs/taches/US59-annulation-reservation.md`, `backend/app/services/ateliers.py` (`DELAI_ANNULATION`, `annuler_reservation`), `frontend/src/components/apprenant/ateliers/`, `backend/tests/test_annulation_reservation.py` | **Contradiction directe à arbitrer par le Product Owner** avant T9 : soit D-AT-6 reste (annulation < 24 h impossible), soit l'annulation < 24 h devient possible sans restitution (D-FAC-7). Aucun changement effectué. |
 | **C-4** | D-FAC-6 énonce quatre conditions de réservation sans mentionner le niveau (R6), les chevauchements (R4/R5), l'atelier annulé/passé (R3) ni la langue de la formule (R13). Or les règles R1–R8/R14 du Sprint 8 sont actives et R13 était reportée au Sprint 9. | `docs/qa/validation-sprint-8-ateliers-reservations.md`, `backend/app/services/regles_ateliers.py` (`langue_incluse`), `backend/app/services/ateliers.py`, `docs/taches/US58-reservation-ateliers.md` | Confirmer que D-FAC-6 est une liste de conditions d'abonnement/quota **s'ajoutant** aux règles Sprint 8, et préciser le sort de R13 (langue incluse dans la formule) pour le Sprint 9. Ne pas désactiver R6 ni les autres règles actives. |
 | **C-5** | Le code d'annulation d'un atelier par le centre restitue toujours le quota, quel que soit le délai ; P-FAC-2 indique que les exceptions (annulation par l'administrateur ou le formateur) restent à préciser. | `backend/app/services/ateliers.py` (`annuler_atelier`), `backend/app/services/regles_ateliers.py` (`reservation_consomme`) | Comportement dormant (quota non actif, D-AT-3) mais déjà orienté : ne pas le présenter comme une règle validée et ne pas le modifier avant arbitrage de P-FAC-2. |
@@ -635,3 +673,4 @@ métier existantes n'ont pas été modifiées.
 | Date | Auteur | Modification |
 |---|---|---|
 | 26/12/2026 | Rédaction US170-PO | Création de la fiche : décisions D-FAC-1 à D-FAC-8, décisions en attente P-FAC-1 à P-FAC-4, impacts et contradictions ; aucune modification applicative |
+| 31/12/2026 | Décision Product Owner / US176 | P-FAC-1 tranché pour le temps d'usage IA (`quota_heures`, appels décomptés/gratuits, calcul et refus) ; tokens toujours en attente ; D-FAC-5 et C-2 mis à jour ; renommage du libellé frontend « heures de cours » renvoyé à un ticket séparé. Historique du 26/12/2026 conservé. |

@@ -46,6 +46,7 @@ from app.services import ia as service_ia
 from app.services.ia import ErreurServiceIA
 from app.services.memoire_chatbot import identifiant_profil
 from tests.conftest import creer_utilisateur, entete
+from tests.fabriques_ateliers import ajouter_abonnement
 from tests.fabriques_parcours import creer_parcours_vide
 
 
@@ -199,6 +200,7 @@ def ia_indisponible(_requete: RequeteClotureIA) -> ReponseClotureIA:
 def apprenant_avec_parcours(db: Session):
     apprenant = creer_utilisateur(db)
     creer_parcours_vide(db, apprenant)
+    ajouter_abonnement(db, apprenant)
     db.commit()
     return apprenant
 

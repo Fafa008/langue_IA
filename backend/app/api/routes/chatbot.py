@@ -2,7 +2,8 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, status
+from fastapi import APIRouter, HTTPException, Path, Request, status
+from fastapi.responses import JSONResponse
 
 from app.api.deps import UtilisateurConnecte
 from app.models import Role
@@ -26,8 +27,24 @@ from app.services.chatbot import (
     terminer_session_chat,
     traduire_message,
 )
+from app.services.quota_ia import CodeErreurQuotaIA, ErreurQuotaIA
 
 router = APIRouter(prefix="/chatbot", tags=["chatbot"])
+
+_ERREURS_QUOTA_IA_HTTP: dict[CodeErreurQuotaIA, tuple[int, str]] = {
+    CodeErreurQuotaIA.ABONNEMENT_INACTIF: (status.HTTP_422_UNPROCESSABLE_ENTITY, "Vous n'avez pas d'abonnement actif."),
+    CodeErreurQuotaIA.QUOTA_HEURES_EPUISE: (
+        status.HTTP_422_UNPROCESSABLE_ENTITY,
+        "Vous avez utilisé toutes les heures incluses dans votre abonnement.",
+    ),
+}
+
+
+def gerer_erreur_quota_ia(_request: Request, erreur: ErreurQuotaIA) -> JSONResponse:
+    """Gestionnaire d'exception enregistré sur l'application (app/main.py), format identique aux ateliers."""
+    code_http, message = _ERREURS_QUOTA_IA_HTTP[erreur.code]
+    return JSONResponse(status_code=code_http, content={"detail": message, "code": erreur.code.value})
+
 
 _ERREURS_HTTP = {
     CodeErreurChatbot.PARCOURS_INCONNU: (

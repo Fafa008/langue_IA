@@ -200,16 +200,25 @@ Une liste `langues` vide signifie que la formule couvre toutes les langues.
   "quota_ateliers": 3,
   "formule": { /* Formule, comme GET /formules */ },
   "heures_consommees": 3.5,
-  "ateliers_consommes": 1
+  "quota_heures_restant": 8.5,
+  "ateliers_consommes": 1,
+  "quota_atelier_restant": 2
 }
 ```
 
 `statut` : `StatutAbonnement` `ACTIF` | `EXPIRE` | `SUSPENDU` | `EN_ATTENTE`. Un abonnement créé à
 l'inscription est `EN_ATTENTE` jusqu'au paiement réussi.
 
-`heures_consommees` et `ateliers_consommes` sont **optionnels** (US178) : ils permettent d'afficher les jauges de
-consommation. S'ils ne sont pas renvoyés par le backend, l'écran affiche le quota inclus et « Consommation non
-disponible pour le moment », sans inventer de valeur.
+Depuis US176, `GET /abonnements/me` expose séparément les compteurs d'heures IA et d'ateliers :
+- `quota_heures` (limite), `heures_consommees` (consommation décomptée des appels IA, **décimale**, jamais arrondie
+  en entier) et `quota_heures_restant` (`max(0, quota_heures - heures_consommees)`, décimal) ;
+- `quota_ateliers` (limite), `ateliers_consommes` (réservations imputées qui consomment, règle US175) et
+  `quota_atelier_restant` (`max(0, quota_ateliers - ateliers_consommes)`).
+
+Ces champs restent optionnels dans le typage frontend pour compatibilité : s'ils sont absents ou `null`, l'écran
+affiche le quota inclus et « Consommation non disponible pour le moment », sans inventer de valeur. Le libellé
+frontend « heures de cours » désigne en réalité le temps d'usage IA (US176) ; son renommage est prévu dans un
+ticket frontend séparé.
 
 ### `GET /abonnements/me` — authentifiée
 
@@ -223,9 +232,9 @@ Les champs `heures_consommees` et `ateliers_consommes` sont optionnels : s'ils s
 ils représentent la consommation réelle ; s'ils sont absents, le frontend affiche le quota inclus
 sans jauge de consommation inventée (conformément à la règle "sans valeur inventée").
 
-Les quotas restants s'affichent via la règle T9-08 `quota_atelier_restant` côté backend ou par
-calcul `max(0, quota - consommé)` côté frontend depuis les champs fournis.
-**404** : aucun abonnement pour ce compte (le frontend n'affiche alors pas de carte d'abonnement).
+Les quotas restants (`quota_heures_restant`, `quota_atelier_restant`) sont calculés par le backend ; le frontend
+peut aussi appliquer `max(0, quota - consommé)` depuis les champs fournis.
+**200 avec quotas nuls** : aucun abonnement pour ce compte (l'écran n'affiche alors pas de carte d'abonnement).
 
 ### `GET /modes-paiement` — authentifiée *(route absente du backend actuel)*
 
@@ -321,9 +330,11 @@ Déjà déclarée pour US177 (voir ci-dessus). En US178, l'écran « Mon abonnem
 
 - `statut`, `date_debut`, `date_fin`, `formule` (`libelle`, `prix_mensuel`, `duree_mois`, `quota_heures`,
   `quota_ateliers`) ;
-- `heures_consommees` et `ateliers_consommes` **s'ils sont présents** pour calculer le restant et la jauge.
+- `heures_consommees`, `quota_heures_restant`, `ateliers_consommes` et `quota_atelier_restant` **s'ils sont
+  présents** pour calculer le restant et la jauge. Les heures sont décimales.
 
-Un **404** signifie « aucun abonnement » : la page propose alors un lien vers l'inscription (`ROUTES.register`).
+Un **200 avec quotas nuls** signifie « aucun abonnement » : la page propose alors un lien vers l'inscription
+(`ROUTES.register`).
 Un abonnement `EN_ATTENTE`, `SUSPENDU` ou `EXPIRE` n'affiche aucun faux quota disponible : seuls les quotas
 inclus de la formule sont présentés, sans jauge de consommation ni disponibilité.
 
@@ -376,8 +387,8 @@ et les actions) et porte toujours la mention obligatoire D-FAC-8 :
 
 ### Incompatibilités backend constatées pour US178
 
-1. `AbonnementOut` n'expose ni `heures_consommees` ni `ateliers_consommes` : le mapping est optionnel et l'écran
-   n'invente pas de consommation.
+1. ~~`AbonnementOut` n'expose ni `heures_consommees` ni `ateliers_consommes`~~ — résolu par US176 : `GET
+   /abonnements/me` renvoie `AbonnementDetailOut` avec les compteurs dédiés heures/ateliers.
 2. Aucune entité `Echeance` n'existe encore côté backend ; le type `Echeance` et le champ optionnel `echeances`
    du détail sont prêts pour le contrat futur, sans être exigés.
 3. Aucune route de souscription ou de gestion d'abonnement n'existe : le point d'entrée vers la souscription
@@ -1426,6 +1437,17 @@ borne l'historique à 20 tours, applique le quota de 20 échanges par session, a
 réponse avant de la renvoyer. L'agent qui parle à l'apprenant est le **tuteur IA**. La langue vient du parcours en
 cours, sans sélecteur manuel : le message d'ouverture est dans cette langue, comme la synthèse vocale et la dictée.
 
+**Quota d'heures IA (US176).** Les quatre appels décomptés — `envoyer_message_chatbot`,
+`corriger_message_chatbot`, `traduire_message_chatbot`, `generer_exercice_chatbot` — exigent un abonnement actif
+(sinon **422** `ABONNEMENT_INACTIF`) dont le quota d'heures n'est pas épuisé (sinon **422** `QUOTA_HEURES_EPUISE`).
+En cas de refus, aucun appel IA n'est fait, aucun journal `log_ia` n'est créé et aucun échange de session de chat
+n'est consommé. Un appel réussi et décompté alimente le temps d'usage actif enregistré sur l'abonnement ; un échec
+technique est journalisé en échec mais n'est pas décompté. Tous les appels IA, y compris gratuits (`evaluer_diagnostic`,
+`evaluer_positionnement`, `analyser_bilan_session`, `recommander_actions`, `clore_session_chatbot`,
+`corriger_reponse_libre`), sont journalisés dans `log_ia` sans contenu ni jeton ; les appels gratuits restent
+accessibles sans abonnement et sans décompte. Les refus de quota utilisent le format `{ "detail": "...", "code":
+"..." }` des ateliers.
+
 Depuis US-IA-CHAT-05, les trois tâches (dialogue, correction, traduction) sont des **appels LLM distincts** ; le
 frontend enchaîne les routes séparées ci-dessous. La traduction et l'explication françaises s'affichent hors du fil
 dans un panneau à gauche (disposition TalkPal), et non dans la bulle du tuteur.
@@ -1441,8 +1463,9 @@ Réponse `200` : `{ "reponse": "…", "corrections": [{ "extrait": "…", "corre
 frontend** : ils proviennent désormais des routes séparées. Le frontend lit `reponse` et `quota_restant`.
 
 Erreurs : `403` (pas apprenant), `404` (aucun parcours : le détail du backend est affiché tel quel, avec un accès au
-test de positionnement), `422` (langue/niveau non pris en charge), `429` (quota
-dépassé), `502`/`503`/`504` (réponse IA invalide, indisponible ou lente — le frontend propose de renvoyer).
+test de positionnement), `422` (langue/niveau non pris en charge, `ABONNEMENT_INACTIF` ou `QUOTA_HEURES_EPUISE`),
+`429` (quota de 20 échanges par session dépassé), `502`/`503`/`504` (réponse IA invalide, indisponible ou lente —
+le frontend propose de renvoyer).
 
 ### `POST /chatbot/correction`
 
@@ -1453,7 +1476,9 @@ Réponse `200` : `{ "corrections": [{ "type": "grammaire", "extrait": "…", "co
 frontend ; il correspond au champ `erreur` du contrat interne de l'IA. La liste est vide si le message est correct et
 contient au plus trois éléments ; elle s'affiche en marge sans interrompre la conversation.
 
-Erreurs : `403`, `404`, `422` et `502`/`503`/`504` comme pour `/chatbot/message` (pas de quota consommé par cette route).
+Erreurs : `403`, `404`, `422` (dont `ABONNEMENT_INACTIF` et `QUOTA_HEURES_EPUISE`) et `502`/`503`/`504` comme
+pour `/chatbot/message`. Depuis US176, cet appel est décompté en temps d'usage IA mais ne consomme pas d'échange du
+quota de session de chat.
 
 ### `POST /chatbot/traduction`
 
@@ -1465,8 +1490,9 @@ Réponse `200` : `{ "id_message": "<uuid>", "traduction": "…", "explication": 
 "version_prompt": "chatbot/traduction@1.0.0" }`. La dernière paire s'affiche dans le panneau latéral gauche, hors du
 fil, sans remplacer la réponse du tuteur.
 
-Erreurs : `403`, `404`, `422` (identifiant de message invalide) et `502`/`503`/`504`. Une panne de la traduction ne
-supprime pas la réponse du tuteur : le frontend continue sans panneau.
+Erreurs : `403`, `404`, `422` (identifiant de message invalide, `ABONNEMENT_INACTIF` ou `QUOTA_HEURES_EPUISE`) et
+`502`/`503`/`504`. Depuis US176, cet appel est décompté en temps d'usage IA. Une panne de la traduction ne supprime
+pas la réponse du tuteur : le frontend continue sans panneau.
 
 ### `POST /chatbot/exercice`
 
@@ -1477,12 +1503,14 @@ Réponse `200` : `{ "id_exercice": 42, "enonce": "…", "consigne": "…", "desc
 "niveau": "A1" }`. Le backend enregistre l'exercice en `brouillon` avec l'origine `systeme:ia_chat` et ne renvoie ni
 score ni correction. Le niveau et le descripteur sont validés côté backend avant persistance.
 
-Erreurs : `403`, `404` (aucun parcours), `422` (langue/niveau non pris en charge) et `502`/`503`/`504`.
+Erreurs : `403`, `404` (aucun parcours), `422` (langue/niveau non pris en charge, `ABONNEMENT_INACTIF` ou
+`QUOTA_HEURES_EPUISE`) et `502`/`503`/`504`. Depuis US176, cet appel est décompté en temps d'usage IA.
 
 ### `DELETE /chatbot/session/{identifiant_session}`
 
 Supprime l'historique et le quota de la session. Le journal anonymisé (durée, modèle, version, nombre de corrections)
-reste conservé côté backend, sans texte brut.
+reste conservé côté backend, sans texte brut. L'appel gratuit `clore_session_chatbot` est journalisé dans `log_ia`
+sans décompte d'heures et reste accessible sans abonnement.
 
 ## Ateliers et réservations
 

@@ -44,6 +44,7 @@ from app.schemas.ia import (
     ResultatPositionnementIA,
 )
 from app.services.ia import ErreurServiceIA, evaluer_diagnostic, evaluer_positionnement
+from app.services.quota_ia import journaliser_appel_ia
 
 logger = logging.getLogger(__name__)
 
@@ -377,6 +378,7 @@ def analyser_tentative(
                 points_faibles=analyse.points_faibles,
                 phase_assimil=analyse.phase_assimil,
             )
+        id_apprenant = tentative.id_apprenant
         requete = (
             _preparer_positionnement(tentative, lignes, donnees_analyse)
             if donnees_analyse
@@ -387,9 +389,11 @@ def analyser_tentative(
         return None
 
     est_v2 = isinstance(requete, RequetePositionnementIA)
+    module = "evaluer_positionnement" if est_v2 else "evaluer_diagnostic"
     try:
         enveloppe = evaluer_positionnement(requete) if est_v2 else evaluer_diagnostic(requete)
     except ErreurServiceIA as erreur:
+        journaliser_appel_ia(id_apprenant, module, succes=False)
         logger.warning("Analyse IA indisponible (tentative=%s, code=%s)", id_tentative, erreur.code)
         return None
     valide = (
@@ -398,8 +402,10 @@ def analyser_tentative(
         else verifier_reponse_diagnostic(enveloppe, requete)
     )
     if not valide:
+        journaliser_appel_ia(id_apprenant, module, succes=False)
         logger.warning("Analyse IA incohérente avec la requête (tentative=%s)", id_tentative)
         return None
+    journaliser_appel_ia(id_apprenant, module, succes=True)
 
     document = enveloppe.model_dump(mode="json")
     with SessionLocal() as db:
