@@ -72,12 +72,24 @@ class TestQuotaRestant:
         tot = _reservation(StatutReservation.ANNULEE, DEBUT - timedelta(hours=30))
         assert quota_atelier_restant(self.abonnement, [tot]) == 3
 
+    def test_annulee_24h_pile_ne_consomme_pas(self):
+        tot = _reservation(StatutReservation.ANNULEE, DEBUT - timedelta(hours=24))
+        assert quota_atelier_restant(self.abonnement, [tot]) == 3
+
+    def test_annulee_23h59_avant_consomme(self):
+        tard = _reservation(StatutReservation.ANNULEE, DEBUT - timedelta(hours=23, minutes=59))
+        assert quota_atelier_restant(self.abonnement, [tard]) == 2
+
     def test_annulee_a_moins_de_24h_consomme(self):
         tard = _reservation(StatutReservation.ANNULEE, DEBUT - timedelta(hours=2))
         assert quota_atelier_restant(self.abonnement, [tard]) == 2
 
     def test_annulee_parce_que_l_atelier_est_annule_ne_consomme_pas(self):
         centre = _reservation(StatutReservation.ANNULEE, DEBUT - timedelta(hours=1), StatutAtelier.ANNULE)
+        assert quota_atelier_restant(self.abonnement, [centre]) == 3
+
+    def test_confirmee_sur_atelier_annule_par_le_centre_ne_consomme_pas(self):
+        centre = _reservation(StatutReservation.CONFIRMEE, statut_atelier=StatutAtelier.ANNULE)
         assert quota_atelier_restant(self.abonnement, [centre]) == 3
 
     def test_en_attente_ne_consomme_pas(self):

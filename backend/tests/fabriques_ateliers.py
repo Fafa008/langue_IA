@@ -53,8 +53,8 @@ def ajouter_abonnement(
     abonnement = Abonnement(
         id_apprenant=apprenant.id_user,
         id_formule=formule.id_formule,
-        date_debut=debut or date.today() - timedelta(days=1),
-        date_fin=fin or date.today() + timedelta(days=60),
+        date_debut=debut if debut is not None else date.today() - timedelta(days=1),
+        date_fin=fin if fin is not None else date.today() + timedelta(days=60),
         statut=statut,
         quota_heures=12,
         quota_ateliers=quota,
@@ -85,10 +85,22 @@ def creer_apprenant_pret(
     code_langue: str = "en",
     code_niveau: str = "B2",
     quota: int = 3,
+    langues: tuple[str, ...] = (),
+    debut: date | None = None,
+    fin: date | None = None,
+    statut: StatutAbonnement = StatutAbonnement.ACTIF,
 ) -> Utilisateur:
     """Apprenant avec un abonnement actif (quota d'ateliers) et un diagnostic terminé dans la langue."""
     apprenant = creer_utilisateur(db, email=email)
-    ajouter_abonnement(db, apprenant, quota=quota)
+    ajouter_abonnement(
+        db,
+        apprenant,
+        quota=quota,
+        debut=debut,
+        fin=fin,
+        statut=statut,
+        langues=langues,
+    )
     ajouter_diagnostic(db, apprenant, code_langue, code_niveau)
     return apprenant
 

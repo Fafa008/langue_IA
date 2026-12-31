@@ -1507,13 +1507,15 @@ reste conservé côté backend, sans texte brut.
 Règles appliquées par le backend :
 
 - l'apprenant réserve une place si son niveau atteint le niveau requis, s'il n'a pas déjà réservé cet atelier ni un
-  atelier qui le chevauche, et s'il reste une place. **État backend actuel (US178 non branchée, T9-03)** : la
-  réservation ne dépend encore ni d'un abonnement ni d'un quota — aucun abonnement n'est imputé et les codes
-  `ABONNEMENT_INACTIF`, `QUOTA_EPUISE`, `LANGUE_NON_INCLUSE` et `HORS_PERIODE_ABONNEMENT` ne sont pas renvoyés.
-  **Mode démo et contrat cible (D-FAC-6/D-FAC-7)** : le mock `reservationsMock` applique ces quatre contrôles avec
+  atelier qui le chevauche, s'il a un abonnement actif couvrant la date et la langue de l'atelier avec du quota
+  restant, et s'il reste une place. **État backend (US175)** : la réservation est imputée à l'abonnement actif
+  (`reservation.id_abonnement`) et les contrôles d'abonnement/quota sont actifs ; un refus renvoie l'un des codes
+  `ABONNEMENT_INACTIF`, `QUOTA_EPUISE`, `LANGUE_NON_INCLUSE` ou `HORS_PERIODE_ABONNEMENT` (422), selon l'ordre
+  documenté (atelier, niveau, unicité/chevauchement, abonnement, période, langue, quota, capacité). Les anciennes
+  réservations à `id_abonnement` NULL ne sont pas rattachées et ne consomment pas de quota.
+  **Mode démo et contrat cible (D-FAC-6/D-FAC-7)** : le mock `reservationsMock` applique ces mêmes contrôles avec
   les messages de `src/lib/reservation.ts`, consomme une unité d'atelier à la réservation et la restitue à
-  l'annulation au-delà de 24 h (`quota_restitue: true`) ; le backend devra appliquer les mêmes règles et exposer
-  `heures_consommees` / `ateliers_consommes` sur l'abonnement ;
+  l'annulation au-delà de 24 h (`quota_restitue: true`).
 - niveau de l'apprenant : niveau estimé de son dernier test de positionnement **terminé** dans la langue de
   l'atelier ; sans test terminé, la réservation est refusée (`NIVEAU_INCONNU`, « Passez le test de positionnement. ») ;
 - la réservation est confirmée immédiatement (pas de liste d'attente) ; on peut réserver jusqu'à l'heure de début ;
@@ -1623,8 +1625,10 @@ Corps vide. **201** : `Reservation`. Erreurs : voir le tableau ci-dessus ; aucun
 Alias conservé : `POST /reservations/{id_reservation}/annuler` (même comportement).
 
 Corps vide. **200** : `{ "reservation": Reservation, "quota_restitue": true | false | null }`.
-`quota_restitue` vaut `null` lorsqu'aucun abonnement n'est associé à la réservation (cas actuel du backend qui
-n'impute pas encore les réservations ; en démo, une réservation rattachée à l'abonnement actif renvoie `true`).
+`quota_restitue` vaut `true` pour une annulation acceptée à au moins 24 h du début de l'atelier (24 h pile
+comprises) ; une annulation à moins de 24 h est refusée en 409 `DELAI_ANNULATION_DEPASSE` (la réservation reste
+confirmée et consomme le quota). `null` uniquement pour une réservation héritée sans abonnement (`id_abonnement`
+NULL), qui ne consomme jamais de quota.
 Erreurs : **404**
 `RESERVATION_INTROUVABLE` (y compris la réservation d'un autre apprenant), **409** `ANNULATION_IMPOSSIBLE` (déjà
 annulée), **409** `DELAI_ANNULATION_DEPASSE` à moins de 24 h du début, avec le `detail` exact « L'annulation n'est

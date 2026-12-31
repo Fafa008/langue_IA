@@ -37,7 +37,7 @@ class TestAnnulationAcceptee:
         corps = reponse.json()
         assert corps["reservation"]["statut"] == "ANNULEE"
         assert corps["reservation"]["date_annulation"] is not None
-        assert corps["quota_restitue"] is None  # aucun abonnement (D-AT-3)
+        assert corps["quota_restitue"] is True  # abonnement avec quota, annulation à plus de 24 h
         # État persisté : statut, date et auteur (D-AT-4)
         reservation = db.get(Reservation, id_reservation)
         assert reservation.statut == StatutReservation.ANNULEE
