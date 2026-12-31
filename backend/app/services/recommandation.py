@@ -35,6 +35,7 @@ from app.schemas.parcours import RecommandationActionOut, RecommandationParcours
 from app.services.analyse_diagnostic import LANGUES_IA
 from app.services.ia import ErreurServiceIA, recommander_actions
 from app.services.parcours import niveau_estime, parcours_de_apprenant, referentiel_de_langue
+from app.services.quota_ia import journaliser_appel_ia
 
 logger = logging.getLogger(__name__)
 
@@ -213,16 +214,21 @@ def recommander_pour_parcours(id_user: int, id_parcours: int) -> RecommandationP
             code_technique = "requete_invalide"
 
     if requete is not None:
+        module = "recommander_actions"
         try:
             enveloppe = recommander_actions(requete)
         except ErreurServiceIA as erreur:
+            journaliser_appel_ia(id_user, module, succes=False)
             code_technique = erreur.code
             logger.warning("Recommandation IA indisponible (parcours=%s, code=%s)", id_parcours, erreur.code)
         else:
             if not verifier_recommandation(enveloppe.resultat, requete):
+                journaliser_appel_ia(id_user, module, succes=False)
                 logger.warning("Recommandation IA incohérente refusée (parcours=%s)", id_parcours)
                 enveloppe = None
                 code_technique = "reponse_invalide"
+            else:
+                journaliser_appel_ia(id_user, module, succes=True)
 
     public = _vers_public(donnees.public, enveloppe)
     document_a_enregistrer: dict[str, Any] = {

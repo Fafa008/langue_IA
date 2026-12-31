@@ -35,6 +35,7 @@ from app.services.ia import ErreurServiceIA, corriger_reponse_libre
 from app.services.parcours import SEUIL_REUSSITE, niveau_estime, parcours_de_apprenant, referentiel_de_langue
 from app.services.phase_parcours import phase_parcours
 from app.services.progression_lecon import mettre_a_jour_progression
+from app.services.quota_ia import journaliser_appel_ia
 
 logger = logging.getLogger(__name__)
 
@@ -172,16 +173,20 @@ def corriger_exercice(
         return _corriger_automatiquement(id_user, id_parcours, id_parcours_exercice, corps)
     requete = _preparer(id_user, id_parcours, id_parcours_exercice, corps)
 
+    module = "corriger_reponse_libre"
     try:
         enveloppe = corriger_reponse_libre(requete)
     except ErreurServiceIA as erreur:
+        journaliser_appel_ia(id_user, module, succes=False)
         logger.warning("Correction IA indisponible (exercice=%s, code=%s)", id_parcours_exercice, erreur.code)
         raise ErreurCorrection(_code_pour_erreur_ia(erreur.code)) from None
 
     resultat = enveloppe.resultat
     if not verifier_feedback(resultat, requete):
+        journaliser_appel_ia(id_user, module, succes=False)
         logger.warning("Feedback IA incohérent refusé (exercice=%s)", id_parcours_exercice)
         raise ErreurCorrection(CodeErreurCorrection.IA_REPONSE_INVALIDE)
+    journaliser_appel_ia(id_user, module, succes=True)
 
     with SessionLocal() as db:
         # Même ordre que la correction automatique : le parcours est verrouillé avant l'exercice
