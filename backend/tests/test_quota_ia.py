@@ -438,3 +438,58 @@ def test_heures_consommees_plafonnees_au_quota(db: Session, apprenant_avec_parco
     abonnement = db.get(Abonnement, abonnement.id_abonnement)
     assert abonnement is not None
     assert abonnement.heures_consommees == Decimal("1.00")
+
+
+def test_endpoint_abonnements_me_expose_compteurs_heures_et_ateliers_separes(client: TestClient, db: Session) -> None:
+    from app.models import Reservation
+    from tests.fabriques_ateliers import creer_apprenant_pret, creer_atelier, creer_formateur
+
+    apprenant = creer_apprenant_pret(db)
+    abonnement = db.scalar(select(Abonnement).where(Abonnement.id_apprenant == apprenant.id_user))
+    assert abonnement is not None
+    abonnement.heures_consommees = Decimal("1.50")
+    formateur = creer_formateur(db)
+    for jours in (3, 4):
+        atelier = creer_atelier(db, formateur, dans=timedelta(days=jours))
+        db.add(
+            Reservation(
+                id_apprenant=apprenant.id_user,
+                id_atelier=atelier.id_atelier,
+                id_abonnement=abonnement.id_abonnement,
+            )
+        )
+    db.commit()
+
+    reponse = client.get("/api/v1/abonnements/me", headers=entete(apprenant))
+
+    assert reponse.status_code == 200
+    corps = reponse.json()
+    assert corps["quota_heures"] == 12
+    assert corps["heures_consommees"] == 1.5
+    assert isinstance(corps["heures_consommees"], float)
+    assert corps["quota_heures_restant"] == 10.5
+    assert corps["quota_ateliers"] == 3
+    assert corps["ateliers_consommes"] == 2
+    assert corps["quota_atelier_restant"] == 1
+    assert corps["formule"]["quota_ateliers"] == 3
+    db.refresh(abonnement)
+    assert (abonnement.quota_heures, abonnement.quota_ateliers) == (12, 3)
+
+
+def test_endpoint_abonnements_me_restant_heures_jamais_negatif(client: TestClient, db: Session) -> None:
+    from tests.fabriques_ateliers import creer_apprenant_pret
+
+    apprenant = creer_apprenant_pret(db)
+    abonnement = db.scalar(select(Abonnement).where(Abonnement.id_apprenant == apprenant.id_user))
+    assert abonnement is not None
+    abonnement.quota_heures = 2
+    abonnement.heures_consommees = Decimal("2.00")
+    db.commit()
+
+    reponse = client.get("/api/v1/abonnements/me", headers=entete(apprenant))
+
+    assert reponse.status_code == 200
+    corps = reponse.json()
+    assert corps["heures_consommees"] == 2.0
+    assert corps["quota_heures_restant"] == 0.0
+    assert corps["quota_atelier_restant"] == 3

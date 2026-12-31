@@ -121,9 +121,8 @@ class PaiementSimuleOut(BaseModel):
 class AbonnementDetailOut(BaseModel):
     """Détail de l'abonnement de l'apprenant connecté (GET /abonnements/me).
 
-    Inclut les quotas et la consommation ; les champs `heures_consommees` et
-    `ateliers_consommes` sont optionnels : si absents, le frontend affiche le
-    quota inclus sans jauge de consommation inventée.
+    Expose les quotas (limites), la consommation et le restant, séparément pour les heures IA et les ateliers.
+    Les heures sont décimales (jamais arrondies en entier) ; le restant ne devient jamais négatif.
     """
 
     model_config = ConfigDict(from_attributes=True)
@@ -135,16 +134,10 @@ class AbonnementDetailOut(BaseModel):
     quota_heures: int
     quota_ateliers: int
     formule: FormuleOut
-    heures_consommees: int | None = None
+    heures_consommees: float | None = None
+    quota_heures_restant: float | None = None
     ateliers_consommes: int | None = None
-
-    @property
-    def quota_atelier_restant(self) -> int | None:
-        """Retourne le restant via la règle T9-08 `quota_atelier_restant`, ou None si inconnue."""
-
-        # On n'a pas accès au jeu de réservation ici ; on renvoie None et laisse
-        # le service/traduction gérer l'affichage.
-        return None
+    quota_atelier_restant: int | None = None
 
 
 class FactureListOut(BaseModel):

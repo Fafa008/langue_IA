@@ -6,6 +6,7 @@ La route est réservée aux apprenants authentifiés et à leur propre abonnemen
 """
 
 from datetime import date
+from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse
@@ -15,6 +16,7 @@ from app.api.deps import DbSession, UtilisateurConnecte
 from app.models import Abonnement, Role, StatutAbonnement
 from app.models.facturation import Facture
 from app.schemas.facturation import (
+    AbonnementDetailOut,
     AbonnementOut,
     FactureDetailOut,
     FactureListOut,
@@ -99,15 +101,17 @@ def _extraire_id_apprenant(utilisateur: UtilisateurConnecte) -> int:
     return utilisateur.id_user
 
 
-@router.get("/me", response_model=AbonnementOut, tags=["lecture"])
+@router.get("/me", response_model=AbonnementDetailOut, tags=["lecture"])
 def abonnement_me(
     db: DbSession,
     utilisateur: UtilisateurConnecte,
-) -> AbonnementOut:
-    """Retourne l'abonnement courant de l'apprenant connecté.
+) -> AbonnementDetailOut:
+    """Retourne l'abonnement courant de l'apprenant connecté, avec les compteurs d'heures et d'ateliers.
 
     L'abonnement est déterminé par l'id_apprenant extrait du jeton JWT.
     Si aucun abonnement n'existe, une réponse cohérente est retournée avec les quotas nuls.
+    Les compteurs d'ateliers réutilisent la règle de quota des réservations (US175), sans la modifier ; les
+    heures consommées sont celles enregistrées après les appels IA décomptés (US176).
     """
     _verifier_role_apprenant(utilisateur)
     id_apprenant = _extraire_id_apprenant(utilisateur)
@@ -129,7 +133,7 @@ def abonnement_me(
             quota_ateliers=0,
             langues=[],
         )
-        return AbonnementOut(
+        return AbonnementDetailOut(
             id_abonnement=0,
             date_debut=date.today(),
             date_fin=date.today(),
@@ -139,7 +143,12 @@ def abonnement_me(
             formule=formule_vide,
         )
 
-    from app.services.regles_ateliers import abonnement_est_actif
+    from app.models import Reservation
+    from app.services.regles_ateliers import (
+        abonnement_est_actif,
+        quota_atelier_restant,
+        reservation_consomme,
+    )
 
     formule_out = FormuleOut.model_validate(abonnement.formule)
 
@@ -147,7 +156,13 @@ def abonnement_me(
     if statut == StatutAbonnement.ACTIF and not abonnement_est_actif(abonnement, date.today()):
         statut = StatutAbonnement.EXPIRE
 
-    return AbonnementOut(
+    reservations = db.scalars(select(Reservation).where(Reservation.id_abonnement == abonnement.id_abonnement)).all()
+    ateliers_consommes = sum(1 for reservation in reservations if reservation_consomme(reservation))
+    ateliers_restants = quota_atelier_restant(abonnement, reservations)
+    heures_consommees = abonnement.heures_consommees or Decimal("0")
+    heures_restantes = max(Decimal("0"), Decimal(abonnement.quota_heures) - heures_consommees)
+
+    return AbonnementDetailOut(
         id_abonnement=abonnement.id_abonnement,
         date_debut=abonnement.date_debut,
         date_fin=abonnement.date_fin,
@@ -155,6 +170,10 @@ def abonnement_me(
         quota_heures=abonnement.quota_heures,
         quota_ateliers=abonnement.quota_ateliers,
         formule=formule_out,
+        heures_consommees=float(heures_consommees),
+        quota_heures_restant=float(heures_restantes),
+        ateliers_consommes=ateliers_consommes,
+        quota_atelier_restant=ateliers_restants,
     )
 
 
