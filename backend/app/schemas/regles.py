@@ -22,6 +22,8 @@ NIVEAU_CODE_MAX_LONGUEUR = 20
 CERTIFICATIONS_MAX_LONGUEUR = 500
 # Une certification d'une langue (« DELF », « Goethe-Zertifikat ») : colonne certification.libelle
 CERTIFICATION_LIBELLE_MAX_LONGUEUR = 100
+# Colonne formule.libelle : String(100)
+LIBELLE_FORMULE_MAX_LONGUEUR = 100
 
 
 def erreur(message: str) -> PydanticCustomError:
@@ -122,6 +124,13 @@ def valider_libelle_requis(valeur: str) -> str:
     libelle = normaliser_espaces(valeur)
     if not libelle:
         raise erreur("Le libellé est requis.")
+    return libelle
+
+
+def valider_libelle_formule(valeur: str) -> str:
+    libelle = valider_libelle_requis(valeur)
+    if len(libelle) > LIBELLE_FORMULE_MAX_LONGUEUR:
+        raise erreur(f"Le libellé ne doit pas dépasser {LIBELLE_FORMULE_MAX_LONGUEUR} caractères.")
     return libelle
 
 

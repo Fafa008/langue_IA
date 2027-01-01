@@ -43,6 +43,11 @@ from app.models import (
     StatutFacture,
     StatutPaiement,
 )
+from app.services.formules import (
+    duree_mois_formule_effective,
+    libelle_formule_effectif,
+    prix_mensuel_formule_effectif,
+)
 
 
 class ScenarioPaiementSimule(str, Enum):
@@ -212,7 +217,10 @@ def payer_abonnement_simule(
             raise ErreurFacturation(CodeErreurFacturation.MODE_PAIEMENT_INCONNU)
 
         formule = abonnement.formule
-        montant = _montant_facture(formule)
+        prix_unitaire = prix_mensuel_formule_effectif(abonnement)
+        quantite = duree_mois_formule_effective(abonnement)
+        libelle = libelle_formule_effectif(abonnement)
+        montant = (Decimal(prix_unitaire) * quantite).quantize(Decimal("0.01"))
         if montant <= 0:
             raise ErreurFacturation(CodeErreurFacturation.MONTANT_INVALIDE)
 
@@ -237,9 +245,9 @@ def payer_abonnement_simule(
             lignes=[
                 LigneFacture(
                     id_formule=formule.id_formule,
-                    designation=f"Abonnement {formule.libelle}",
-                    quantite=formule.duree_mois,
-                    prix_unitaire=formule.prix_mensuel,
+                    designation=f"Abonnement {libelle}",
+                    quantite=quantite,
+                    prix_unitaire=prix_unitaire,
                     montant=montant,
                 )
             ],

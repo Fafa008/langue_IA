@@ -35,6 +35,7 @@ from app.models.facturation import (
     ModePaiement,
     Paiement,
     Remise,
+    abonnement_langue,
     formule_langue,
 )
 from app.models.ia import LogIA
@@ -101,6 +102,7 @@ __all__ = [
     "TestDiagnostic",
     "TypeExercice",
     "Utilisateur",
+    "abonnement_langue",
     "apprenant_langue",
     "formule_langue",
     "langue_niveau",

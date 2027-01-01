@@ -45,6 +45,7 @@ Toutes sous `/api/v1`. Le détail des requêtes, réponses et erreurs est dans l
 | ------------------ | ------------------------------------------------------------------------------------- | -------------- |
 | Authentification   | `POST /auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password` | public         |
 | Formules           | `GET /formules`                                                                       | public         |
+| Administration des formules | `GET`/`POST /admin/formules`, `GET`/`PATCH`/`DELETE /admin/formules/{id}`, `POST /admin/formules/{id}/desactiver`, `POST /admin/formules/{id}/reactiver` | administrateur |
 | Profil             | `GET` / `PATCH /users/me`, `POST` / `DELETE /users/me/photo`                          | connecté       |
 | Rôles et permissions | `GET /roles`, `GET /roles/permissions`, `PUT /roles/{id_role}/permissions`           | permission `roles:manage` |
 | Utilisateurs       | `GET /users`, `PATCH /users/{id_user}`                                                | administrateur |

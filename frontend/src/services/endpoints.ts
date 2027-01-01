@@ -97,9 +97,14 @@ export const ENDPOINTS = {
     presence: (idAtelier: number, idReservation: number) =>
       `${API}/ateliers/${idAtelier}/reservations/${idReservation}/presence`,
   },
-  /** Tableau de bord de l'administrateur */
+  /** Administration (rôle ADMINISTRATEUR) */
   admin: {
     statistiques: `${API}/admin/statistiques`,
     inscriptions: `${API}/admin/statistiques/inscriptions`,
+    /** Administration des formules (US180) : liste, consultation, création, modification, suppression. */
+    formules: `${API}/admin/formules`,
+    formule: (idFormule: number) => `${API}/admin/formules/${idFormule}`,
+    desactiverFormule: (idFormule: number) => `${API}/admin/formules/${idFormule}/desactiver`,
+    reactiverFormule: (idFormule: number) => `${API}/admin/formules/${idFormule}/reactiver`,
   },
 } as const;

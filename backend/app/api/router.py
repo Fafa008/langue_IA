@@ -21,6 +21,7 @@ from app.api.routes import (
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(auth.router)
 api_router.include_router(formules.router)
+api_router.include_router(formules.router_admin)
 # /users/me avant /users/{id_user}
 api_router.include_router(profil.router)
 api_router.include_router(roles.router)

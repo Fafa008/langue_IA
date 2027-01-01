@@ -54,6 +54,14 @@ formule_langue = Table(
     Column("id_langue", ForeignKey("langue.id_langue", ondelete="RESTRICT"), primary_key=True),
 )
 
+# Instantané des langues d'une formule au moment de la souscription (US180).
+abonnement_langue = Table(
+    "abonnement_langue",
+    Base.metadata,
+    Column("id_abonnement", ForeignKey("abonnement.id_abonnement", ondelete="CASCADE"), primary_key=True),
+    Column("id_langue", ForeignKey("langue.id_langue", ondelete="RESTRICT"), primary_key=True),
+)
+
 
 class Formule(Base):
     __tablename__ = "formule"
@@ -71,6 +79,7 @@ class Formule(Base):
     duree_mois: Mapped[int] = mapped_column(Integer)
     quota_heures: Mapped[int] = mapped_column(Integer)
     quota_ateliers: Mapped[int] = mapped_column(Integer)
+    est_actif: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
 
     langues: Mapped[list[Langue]] = relationship(secondary=formule_langue, lazy="selectin", order_by=Langue.libelle)
     abonnements: Mapped[list["Abonnement"]] = relationship(back_populates="formule")  # noqa: F821
@@ -145,11 +154,18 @@ class Abonnement(Base):
     # Quotas copiés de la formule à la souscription (une formule modifiée plus tard ne change pas l'abonnement)
     quota_heures: Mapped[int] = mapped_column(Integer)
     quota_ateliers: Mapped[int] = mapped_column(Integer)
+    # Instantané de la formule (US180) : une modification ultérieure ne change ni l'abonnement ni sa facturation.
+    libelle_formule: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    prix_mensuel_formule: Mapped[Decimal | None] = mapped_column(_MONTANT, nullable=True)
+    duree_mois_formule: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Consommation en heures : le reliquat (quota_heures - heures_consommees) ne devient jamais négatif.
     heures_consommees: Mapped[Decimal] = mapped_column(Numeric(8, 2), default=Decimal("0"), server_default=text("0"))
 
     apprenant: Mapped["Apprenant"] = relationship(back_populates="abonnements")  # noqa: F821
     formule: Mapped[Formule] = relationship(back_populates="abonnements", lazy="joined")
+    langues_formule: Mapped[list[Langue]] = relationship(
+        secondary=abonnement_langue, lazy="selectin", order_by=Langue.libelle
+    )
     factures: Mapped[list["Facture"]] = relationship(  # noqa: F821
         back_populates="abonnement", order_by="Facture.date_emission.desc()"
     )
@@ -256,7 +272,7 @@ class LigneFacture(Base):
     id_ligne: Mapped[int] = mapped_column(primary_key=True)
     id_facture: Mapped[int] = mapped_column(ForeignKey("facture.id_facture", ondelete="CASCADE"), index=True)
     id_formule: Mapped[int | None] = mapped_column(
-        ForeignKey("formule.id_formule", ondelete="SET NULL"), nullable=True, index=True
+        ForeignKey("formule.id_formule", ondelete="RESTRICT"), nullable=True, index=True
     )
     designation: Mapped[str] = mapped_column(String(255))
     quantite: Mapped[int] = mapped_column(Integer)

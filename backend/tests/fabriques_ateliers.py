@@ -18,6 +18,7 @@ from app.models import (
     TestDiagnostic,
     Utilisateur,
 )
+from app.services.formules import copier_instantane_formule
 from tests.conftest import creer_utilisateur
 
 
@@ -59,6 +60,7 @@ def ajouter_abonnement(
         quota_heures=12,
         quota_ateliers=quota,
     )
+    copier_instantane_formule(abonnement, formule)
     db.add(abonnement)
     db.commit()
     return abonnement
