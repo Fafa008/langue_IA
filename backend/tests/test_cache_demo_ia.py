@@ -461,7 +461,7 @@ def test_catalogue_structure_cles_uniques_et_statut_relecture() -> None:
     brut = cache.CHEMIN_CATALOGUE.read_text(encoding="utf-8")
     data = json.loads(brut)
     assert data["schema_version"] == 1
-    assert data["statut_relecture_global"] == "EN_ATTENTE_RELECTURE_US161_IA"
+    assert data["statut_relecture_global"] == "RELUE_LOCALEMENT_US161_IA"
     assert len(data["entrees"]) == 30
     assert {e["chemin"] for e in data["entrees"]} == CHEMINS_ATTENDUS
     for mauvais in ("\ufffd", "Ǹ", "Ǧ"):
@@ -477,7 +477,7 @@ def test_catalogue_structure_cles_uniques_et_statut_relecture() -> None:
         assert entree["cle"] == cache.cle_requete(chemin, requete)
         assert entree["cle"] not in cles
         cles.add(entree["cle"])
-        assert entree["statut_relecture"] == "EN_ATTENTE_RELECTURE_US161_IA"
+        assert entree["statut_relecture"] == "RELUE_LOCALEMENT_US161_IA"
         assert entree["version_prompt"] == cache.resoudre_version_prompt(chemin, entree["version_agent"])
         prompts_par_route[chemin].add(entree["version_prompt"])
 

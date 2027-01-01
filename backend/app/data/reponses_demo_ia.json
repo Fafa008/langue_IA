@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "statut_relecture_global": "EN_ATTENTE_RELECTURE_US161_IA",
+  "statut_relecture_global": "RELUE_LOCALEMENT_US161_IA",
   "description": "Reponses pre-enregistrees US161-BE produites par le vrai Harness ia-service (FakeLLMClient pilote) puis revalidees par les schemas et verificateurs metier du backend. Relecture humaine US161-IA en attente.",
   "entrees": [
     {
@@ -9,7 +9,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "correction/reponse-libre@1.0.0",
       "scenario": "correction lecon12 passive A (i minuscule)",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": true,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -73,7 +73,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "correction/reponse-libre@1.0.0",
       "scenario": "correction lecon12 passive A2 (sans point final)",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -137,7 +137,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "correction/reponse-libre@1.0.0",
       "scenario": "correction lecon12 passive B (erreurs verbes)",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -206,7 +206,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "correction/reponse-libre@1.0.0",
       "scenario": "correction lecon12 passive C (sans erreur)",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -259,7 +259,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "correction/reponse-libre@1.0.0",
       "scenario": "contrat partagé correction-reponse-libre/requete-passive.json",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
@@ -327,7 +327,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "correction/reponse-libre@1.0.0",
       "scenario": "correction lecon50 active A (preterit)",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": true,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -396,7 +396,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "correction/reponse-libre@1.0.0",
       "scenario": "correction lecon50 active B (sans erreur)",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -449,7 +449,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "correction/reponse-libre@1.0.0",
       "scenario": "contrat partagé correction-reponse-libre/requete-active.json",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
@@ -522,7 +522,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "diagnostic/evaluation@1.1.0",
       "scenario": "contrat partagé diagnostic-evaluer/requete.json",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "8f14e45f-ea0c-4d2b-9f6e-1c2b3a4d5e6f",
@@ -591,7 +591,7 @@
       "version_agent": "1.2.0",
       "version_prompt": "diagnostic/evaluation@1.2.0",
       "scenario": "contrat partagé diagnostic-evaluer-v2/requete.json",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "9c25e67a-13bd-4f80-a6c1-7b2d3e4f5a6b",
@@ -674,7 +674,7 @@
       "version_agent": "1.2.0",
       "version_prompt": "diagnostic/evaluation@1.2.0",
       "scenario": "diagnostic v2 demo B2 (ids numeriques)",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -757,7 +757,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "recommandation/actions@1.0.0",
       "scenario": "contrat partagé recommandation-parcours/requete.json",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "9c5f0f0a-6b0c-4bd4-9a1f-9b4d6b9a1234",
@@ -830,7 +830,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "recommandation/actions@1.0.0",
       "scenario": "recommandation lecon12 grammaire",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -890,7 +890,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "recommandation/actions@1.0.0",
       "scenario": "recommandation lecon50 grammaire",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": true,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -950,7 +950,7 @@
       "version_agent": "2.0.0",
       "version_prompt": "chatbot/conversation@1.3.0",
       "scenario": "chat lecon12 routine matin (faute i)",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -999,7 +999,7 @@
       "version_agent": "2.0.0",
       "version_prompt": "chatbot/conversation@1.3.0",
       "scenario": "chat lecon50 marche hier (preterit)",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -1053,7 +1053,7 @@
       "version_agent": "2.0.0",
       "version_prompt": "chatbot/conversation@1.3.0",
       "scenario": "chat gabarit defaut sans correction",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": true,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -1096,7 +1096,7 @@
       "version_agent": "1.2.0",
       "version_prompt": "chatbot/conversation@1.2.0",
       "scenario": "chat v1.2.0 gabarit defaut sans correction",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": true,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -1139,7 +1139,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "chatbot/correction@1.0.0",
       "scenario": "correction chat separee (faute preterit)",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -1186,7 +1186,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "chatbot/correction@1.0.0",
       "scenario": "correction chat separee (sans erreur)",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": true,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -1226,7 +1226,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "chatbot/traduction@1.0.0",
       "scenario": "traduction routine matin",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -1269,7 +1269,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "chatbot/memoire@1.0.0",
       "scenario": "cloture session demo",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -1336,7 +1336,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "chatbot/exercice@1.0.0",
       "scenario": "exercice cible preterit B2",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -1380,7 +1380,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "bilan/session@1.0.0",
       "scenario": "bilan session demo",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -1449,7 +1449,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "correction/reponse-libre@1.0.0",
       "scenario": "correction verifier_contrat_ia lecon1",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
@@ -1513,7 +1513,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "correction/reponse-libre@1.0.0",
       "scenario": "correction verifier_contrat_ia lecon49",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
@@ -1577,7 +1577,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "correction/reponse-libre@1.0.0",
       "scenario": "correction verifier_contrat_ia lecon50",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "3f1c9b7e-6a2d-4f0e-9c1a-2b7d5e8f4a10",
@@ -1641,7 +1641,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "chatbot/traduction@1.0.0",
       "scenario": "traduction réponse tuteur marché",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -1684,7 +1684,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "chatbot/traduction@1.0.0",
       "scenario": "traduction réponse tuteur accueil",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",
@@ -1727,7 +1727,7 @@
       "version_agent": "1.0.0",
       "version_prompt": "recommandation/actions@1.0.0",
       "scenario": "recommandation lecon12 cible C1",
-      "statut_relecture": "EN_ATTENTE_RELECTURE_US161_IA",
+      "statut_relecture": "RELUE_LOCALEMENT_US161_IA",
       "gabarit_defaut": false,
       "requete": {
         "request_id": "11111111-1111-1111-1111-111111111111",

@@ -18,8 +18,8 @@ Deux issues, toutes deux sans réseau et revalidées (Pydantic + vérificateurs 
   (ex. texte libre tapé pendant la démo). Si aucun gabarit sûr ne peut satisfaire le contrat, lève
   ``ErreurServiceIA("reponse_invalide")`` comme un client IA classique — jamais de contenu non validé.
 
-Toutes les réponses livrées portent le statut ``EN_ATTENTE_RELECTURE_US161_IA`` dans les métadonnées du catalogue
-(hors enveloppe) : leur validation pédagogique par l'expert IA reste à faire (US161-IA).
+Les réponses du catalogue ont été relues localement (statut ``RELUE_LOCALEMENT_US161_IA`` dans les métadonnées).
+La validation humaine finale US161-IA (Fafa/PO) reste requise avant clôture officielle de la tâche.
 """
 
 from __future__ import annotations
@@ -69,7 +69,7 @@ logger = logging.getLogger(__name__)
 
 TModele = TypeVar("TModele", bound=BaseModel)
 
-STATUT_RELECTURE_INITIAL = "EN_ATTENTE_RELECTURE_US161_IA"
+STATUT_RELECTURE_INITIAL = "RELUE_LOCALEMENT_US161_IA"
 ERREURS_MAX_PASSIVE = 3
 ERREURS_MAX_ACTIVE = 8
 
