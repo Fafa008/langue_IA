@@ -5,25 +5,31 @@ La route est réservée aux apprenants authentifiés et à leur propre abonnemen
 ``{"detail": "<message lisible>", "code": "<CODE_STABLE>"}`` comme pour les ateliers.
 """
 
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import and_, func, or_, select
+from sqlalchemy.orm import selectinload
 
-from app.api.deps import DbSession, UtilisateurConnecte
-from app.models import Abonnement, Role, StatutAbonnement
-from app.models.facturation import Facture
+from app.api.deps import DbSession, Pagination, UtilisateurConnecte
+from app.models import Abonnement, Role, StatutAbonnement, Utilisateur
+from app.models.facturation import Facture, Paiement, StatutFacture
 from app.schemas.facturation import (
+    AbonnementAdminOut,
     AbonnementDetailOut,
     AbonnementOut,
+    FactureAdminOut,
     FactureDetailOut,
     FactureListOut,
     FactureOut,
     FormuleOut,
     LigneFactureOut,
     ModePaiementOut,
+    PageAbonnementsAdmin,
+    PageFacturesAdmin,
     PaiementOut,
     PaiementSimuleIn,
     PaiementSimuleOut,
@@ -31,8 +37,10 @@ from app.schemas.facturation import (
 from app.services import facturation as service
 from app.services.facturation import CodeErreurFacturation as Code
 from app.services.facturation import ErreurFacturation
+from app.services.regles_ateliers import date_utc
 
 router = APIRouter(prefix="/abonnements", tags=["facturation"])
+router_admin = APIRouter(prefix="/admin", tags=["administration de la facturation"])
 
 _403, _404, _409, _422 = (
     status.HTTP_403_FORBIDDEN,
@@ -50,6 +58,9 @@ _ERREURS_FACTURATION_HTTP: dict[Code, tuple[int, str]] = {
     Code.CLE_IDEMPOTENCE_INVALIDE: (_422, "La clé d'idempotence est obligatoire."),
     Code.MONTANT_INVALIDE: (_422, "Le montant de la facture est invalide."),
     Code.NUMEROTATION_EPUISEE: (_409, "La numérotation annuelle des factures est épuisée."),
+    Code.TRANSITION_ABONNEMENT_INVALIDE: (_409, "Cette transition d'abonnement est invalide."),
+    Code.PERIODE_ABONNEMENT_TERMINEE: (_409, "La période de l'abonnement est terminée."),
+    Code.ABONNEMENT_ACTIF_EXISTANT: (_409, "Un autre abonnement actif existe pour cet apprenant."),
 }
 
 
@@ -247,6 +258,10 @@ def facture_detail(
     if facture is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Facture introuvable.")
 
+    return _construire_facture_detail(facture)
+
+
+def _construire_facture_detail(facture: Facture) -> FactureDetailOut:
     lignes_out = [
         LigneFactureOut(
             id_ligne=ligne.id_ligne,
@@ -312,3 +327,193 @@ def facture_detail(
         paiements=paiements_out,
         echeances=echeances_out,
     )
+
+
+# ----- Administration des abonnements et factures (US179) -----
+
+
+def _administrateur(utilisateur: UtilisateurConnecte) -> Utilisateur:
+    if utilisateur.role != Role.ADMINISTRATEUR:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Droits insuffisants.")
+    return utilisateur
+
+
+Administrateur = Annotated[Utilisateur, Depends(_administrateur)]
+
+
+def _abonnement_admin_out(abonnement: Abonnement, jour: date) -> AbonnementAdminOut:
+    return AbonnementAdminOut(
+        id_abonnement=abonnement.id_abonnement,
+        id_apprenant=abonnement.id_apprenant,
+        id_formule=abonnement.id_formule,
+        date_debut=abonnement.date_debut,
+        date_fin=abonnement.date_fin,
+        statut=service.statut_abonnement_effectif(abonnement, jour),
+        quota_heures=abonnement.quota_heures,
+        quota_ateliers=abonnement.quota_ateliers,
+        heures_consommees=float(abonnement.heures_consommees or 0),
+        formule=FormuleOut.model_validate(abonnement.formule),
+    )
+
+
+def _valider_periode(date_debut: date | None, date_fin: date | None) -> None:
+    if date_debut is not None and date_fin is not None and date_debut > date_fin:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Période invalide : date_debut après date_fin.")
+
+
+@router_admin.get("/abonnements", response_model=PageAbonnementsAdmin)
+def lister_abonnements_admin(
+    db: DbSession,
+    _admin: Administrateur,
+    pagination: Annotated[Pagination, Depends()],
+    statut: StatutAbonnement | None = Query(None, description="Filtre sur le statut effectif de l'abonnement"),
+    id_apprenant: int | None = Query(None, description="Filtre par apprenant"),
+    id_formule: int | None = Query(None, description="Filtre par formule"),
+    date_debut: date | None = Query(None, description="Début de la période (chevauchement inclusif)"),
+    date_fin: date | None = Query(None, description="Fin de la période (chevauchement inclusif)"),
+) -> PageAbonnementsAdmin:
+    """Liste paginée et filtrée des abonnements, avec statut effectif calculé à la date UTC du jour."""
+    _valider_periode(date_debut, date_fin)
+    jour = date_utc(datetime.now(UTC))
+    filtres = []
+    if statut is not None:
+        if statut == StatutAbonnement.ACTIF:
+            filtres.append(and_(Abonnement.statut == StatutAbonnement.ACTIF, Abonnement.date_fin >= jour))
+        elif statut == StatutAbonnement.EXPIRE:
+            filtres.append(
+                or_(
+                    Abonnement.statut == StatutAbonnement.EXPIRE,
+                    and_(Abonnement.statut == StatutAbonnement.ACTIF, Abonnement.date_fin < jour),
+                )
+            )
+        else:
+            filtres.append(Abonnement.statut == statut)
+    if id_apprenant is not None:
+        filtres.append(Abonnement.id_apprenant == id_apprenant)
+    if id_formule is not None:
+        filtres.append(Abonnement.id_formule == id_formule)
+    if date_debut is not None:
+        filtres.append(Abonnement.date_fin >= date_debut)
+    if date_fin is not None:
+        filtres.append(Abonnement.date_debut <= date_fin)
+
+    total = db.scalar(select(func.count()).select_from(Abonnement).where(*filtres)) or 0
+    abonnements = db.scalars(
+        select(Abonnement)
+        .where(*filtres)
+        .order_by(Abonnement.date_debut.desc(), Abonnement.id_abonnement.desc())
+        .offset(pagination.offset)
+        .limit(pagination.page_size)
+    ).all()
+    return PageAbonnementsAdmin(
+        items=[_abonnement_admin_out(abonnement, jour) for abonnement in abonnements],
+        total=total,
+        page=pagination.page,
+        page_size=pagination.page_size,
+    )
+
+
+@router_admin.get("/factures", response_model=PageFacturesAdmin)
+def lister_factures_admin(
+    db: DbSession,
+    _admin: Administrateur,
+    pagination: Annotated[Pagination, Depends()],
+    statut: StatutFacture | None = Query(None, description="Filtre par statut de facture"),
+    date_debut: date | None = Query(None, description="Début de la période sur date_emission (incluse)"),
+    date_fin: date | None = Query(None, description="Fin de la période sur date_emission (incluse)"),
+) -> PageFacturesAdmin:
+    """Liste paginée et filtrée de toutes les factures, ordonnée de la plus récente à la plus ancienne."""
+    _valider_periode(date_debut, date_fin)
+    filtres = []
+    if statut is not None:
+        filtres.append(Facture.statut == statut)
+    if date_debut is not None:
+        filtres.append(Facture.date_emission >= date_debut)
+    if date_fin is not None:
+        filtres.append(Facture.date_emission <= date_fin)
+
+    total = db.scalar(select(func.count()).select_from(Facture).where(*filtres)) or 0
+    factures = db.scalars(
+        select(Facture)
+        .where(*filtres)
+        .order_by(Facture.date_emission.desc(), Facture.id_facture.desc())
+        .offset(pagination.offset)
+        .limit(pagination.page_size)
+    ).all()
+    return PageFacturesAdmin(
+        items=[
+            FactureAdminOut(
+                id_facture=facture.id_facture,
+                id_apprenant=facture.id_apprenant,
+                id_abonnement=facture.id_abonnement,
+                numero_facture=facture.numero_facture,
+                date_emission=facture.date_emission,
+                date_echeance=facture.date_echeance,
+                montant_remise=float(facture.montant_remise) if facture.montant_remise is not None else 0.0,
+                montant_total=float(facture.montant_total) if facture.montant_total is not None else 0.0,
+                montant_paye=float(facture.montant_paye) if facture.montant_paye is not None else 0.0,
+                statut=facture.statut,
+                type_facture=facture.type_facture or "ABONNEMENT",
+                devise=facture.devise or "MGA",
+            )
+            for facture in factures
+        ],
+        total=total,
+        page=pagination.page,
+        page_size=pagination.page_size,
+    )
+
+
+@router_admin.get("/factures/{id_facture}", response_model=FactureDetailOut)
+def detail_facture_admin(
+    id_facture: int,
+    db: DbSession,
+    _admin: Administrateur,
+) -> FactureDetailOut:
+    """Détail de toute facture pour l'administrateur ; 404 si l'identifiant est inconnu."""
+    facture = db.scalar(
+        select(Facture)
+        .where(Facture.id_facture == id_facture)
+        .options(
+            selectinload(Facture.lignes),
+            selectinload(Facture.paiements).joinedload(Paiement.mode_paiement),
+            selectinload(Facture.echeances),
+        )
+    )
+    if facture is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Facture introuvable.")
+    return _construire_facture_detail(facture)
+
+
+@router_admin.post("/abonnements/{id_abonnement}/suspendre", response_model=AbonnementAdminOut)
+def suspendre_abonnement_admin(
+    id_abonnement: int,
+    db: DbSession,
+    admin: Administrateur,
+) -> AbonnementAdminOut:
+    """Suspend un abonnement ACTIF effectif ; 409 avec code si la transition est refusée."""
+    maintenant = datetime.now(UTC)
+    abonnement = service.suspendre_abonnement(
+        db,
+        id_abonnement=id_abonnement,
+        id_admin=admin.id_user,
+        instant=maintenant,
+    )
+    return _abonnement_admin_out(abonnement, date_utc(maintenant))
+
+
+@router_admin.post("/abonnements/{id_abonnement}/reactiver", response_model=AbonnementAdminOut)
+def reactiver_abonnement_admin(
+    id_abonnement: int,
+    db: DbSession,
+    admin: Administrateur,
+) -> AbonnementAdminOut:
+    """Réactive un abonnement SUSPENDU non expiré, sans autre actif ; 409 avec code sinon."""
+    maintenant = datetime.now(UTC)
+    abonnement = service.reactiver_abonnement(
+        db,
+        id_abonnement=id_abonnement,
+        id_admin=admin.id_user,
+        instant=maintenant,
+    )
+    return _abonnement_admin_out(abonnement, date_utc(maintenant))

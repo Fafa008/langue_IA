@@ -163,7 +163,7 @@ class TestReglesPuresFacturation:
 
     def test_codes_et_scenarios_t9_03_inchanges(self):
         assert {scenario.value for scenario in ScenarioPaiementSimule} == {"SUCCES", "ECHEC"}
-        assert {code.value for code in CodeErreurFacturation} == {
+        assert {
             "ABONNEMENT_INTROUVABLE",
             "FORMULE_INCOMPATIBLE",
             "ABONNEMENT_NON_PAYABLE",
@@ -172,7 +172,7 @@ class TestReglesPuresFacturation:
             "CLE_IDEMPOTENCE_INVALIDE",
             "MONTANT_INVALIDE",
             "NUMEROTATION_EPUISEE",
-        }
+        }.issubset({code.value for code in CodeErreurFacturation})
 
 
 class TestActivationEtEchec:
