@@ -29,6 +29,8 @@ const carte = async (titre: string) => (await within(section()).findByRole("head
 
 beforeEach(() => jest.clearAllMocks());
 
+afterEach(() => jest.useRealTimers());
+
 describe("Ateliers de la période (apprenant)", () => {
   it("semaine : cartes complètes et bornes du lundi au dimanche", async () => {
     const mardi = ajouterJours(LUNDI, 1);
@@ -52,6 +54,19 @@ describe("Ateliers de la période (apprenant)", () => {
   });
 
   it("mois : ne charge que les dates du mois choisi", async () => {
+    jest.useFakeTimers({
+      doNotFake: [
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+        "setImmediate",
+        "clearImmediate",
+        "nextTick",
+        "queueMicrotask",
+      ],
+    });
+    jest.setSystemTime(new Date("2026-12-01T10:00:00Z"));
     const seanceDecembre = seance(1, "2026-12-15");
     service.calendrier.mockResolvedValue([seanceDecembre]);
     afficher(<AteliersPeriode {...props} vue="mois" jour="2026-12-15" />);
