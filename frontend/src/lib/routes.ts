@@ -71,6 +71,15 @@ export const ROUTES = {
     niveaux: `${ESPACE}/admin/niveaux`,
     rapports: `${ESPACE}/admin/rapports`,
     parametres: `${ESPACE}/admin/parametres`,
+    /** Abonnements et formules (US179/US180), puis création / modification d'une formule. */
+    abonnements: `${ESPACE}/admin/abonnements`,
+    formules: {
+      nouvelle: `${ESPACE}/admin/abonnements/formules/nouvelle`,
+      modifier: (idFormule: number) => `${ESPACE}/admin/abonnements/formules/${idFormule}`,
+    },
+    /** Facturation et paiements : liste paginée des factures et détail (US179). */
+    factures: `${ESPACE}/admin/factures`,
+    facture: (idFacture: number) => `${ESPACE}/admin/factures/${idFacture}`,
   },
   terms: "/conditions",
   privacy: "/confidentialite",

@@ -107,5 +107,10 @@ export const ENDPOINTS = {
     reactiverAbonnement: (idAbonnement: number) => `${API}/admin/abonnements/${idAbonnement}/reactiver`,
     factures: `${API}/admin/factures`,
     facture: (idFacture: number) => `${API}/admin/factures/${idFacture}`,
+    /** Formules d'abonnement (US180) : listes paginées, création, modification, désactivation, réactivation. */
+    formules: `${API}/admin/formules`,
+    formule: (idFormule: number) => `${API}/admin/formules/${idFormule}`,
+    desactiverFormule: (idFormule: number) => `${API}/admin/formules/${idFormule}/desactiver`,
+    reactiverFormule: (idFormule: number) => `${API}/admin/formules/${idFormule}/reactiver`,
   },
 } as const;
