@@ -80,7 +80,7 @@ parfait et aucun écran reste 🔌.
 | Quotas copiés à la souscription | — | ✅ | ✅ | — | ✅ | modifier une formule ne change pas les abonnements |
 | Paiement / facture | ⛔ | ⛔ | ⛔ | — | ⛔ | aucun code |
 | Résiliation / renouvellement | ⛔ | ⛔ | — | — | ⛔ | aucune route |
-| Administration des formules | ⛔ | ⛔ | ✅ | — | ⛔ | les formules viennent du seed uniquement |
+| Administration des formules | ⛔ | ✅ | ✅ | — | 🔌 | routes `/admin/formules` (US180) prêtes, aucune page frontend |
 
 ### 2.5 Diagnostic
 

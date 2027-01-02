@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Abonnement, Formule, StatutAbonnement, Utilisateur
+from app.services.formules import copier_instantane_formule
 from tests.conftest import creer_utilisateur
 
 
@@ -60,6 +61,7 @@ def ajouter_abonnement(
         quota_heures=formule.quota_heures,
         quota_ateliers=formule.quota_ateliers,
     )
+    copier_instantane_formule(abonnement, formule)
     db.add(abonnement)
     db.commit()
     db.refresh(abonnement)

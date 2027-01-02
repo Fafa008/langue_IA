@@ -47,6 +47,21 @@ describe("navigation par rôle", () => {
     expect(estActif(factures!, ROUTES.apprenant.facture(12))).toBe(true);
   });
 
+  it("l'administration donne accès aux abonnements/formules et à la facturation, sans doublon Réservations/Formations", () => {
+    const abonnements = NAVIGATION.ADMINISTRATEUR.find((item) => item.href === ROUTES.admin.abonnements);
+    const factures = NAVIGATION.ADMINISTRATEUR.find((item) => item.href === ROUTES.admin.factures);
+    expect(abonnements).toMatchObject({ label: "Abonnements et formules", icon: Crown });
+    expect(factures).toMatchObject({ label: "Facturation et paiements", icon: ReceiptText });
+    expect(abonnements?.bientot).toBeUndefined();
+    expect(factures?.bientot).toBeUndefined();
+    expect(estActif(abonnements!, ROUTES.admin.formules.nouvelle)).toBe(true);
+    expect(estActif(abonnements!, ROUTES.admin.formules.modifier(2))).toBe(true);
+    expect(estActif(factures!, ROUTES.admin.facture(15))).toBe(true);
+    const labels = NAVIGATION.ADMINISTRATEUR.map((item) => item.label);
+    expect(labels).not.toContain("Réservations");
+    expect(labels).not.toContain("Formations");
+  });
+
   it("« Mon parcours » reste en évidence sur les pages des modules et des leçons", () => {
     const parcours = NAVIGATION.APPRENANT.find((item) => item.href === ROUTES.apprenant.parcours.accueil)!;
     expect(estActif(parcours, ROUTES.apprenant.parcours.module(2))).toBe(true);

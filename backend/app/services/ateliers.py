@@ -31,6 +31,7 @@ from app.models import (
     TestDiagnostic,
     Utilisateur,
 )
+from app.services.formules import langues_formule_effectives
 from app.services.parcours import referentiel_de_langue
 from app.services.regles_ateliers import (
     DiagnosticResume,
@@ -208,7 +209,7 @@ def _verifier_reservation(
         raise ErreurAtelier(CodeErreurAtelier.ABONNEMENT_INACTIF)
     if not atelier_dans_periode(abonnement, atelier.date_heure):
         raise ErreurAtelier(CodeErreurAtelier.HORS_PERIODE_ABONNEMENT)
-    if not langue_incluse((formule_langue.code for formule_langue in abonnement.formule.langues), atelier.langue.code):
+    if not langue_incluse((langue.code for langue in langues_formule_effectives(abonnement)), atelier.langue.code):
         raise ErreurAtelier(CodeErreurAtelier.LANGUE_NON_INCLUSE)
     imputees = db.scalars(select(Reservation).where(Reservation.id_abonnement == abonnement.id_abonnement)).all()
     if quota_atelier_restant(abonnement, imputees) == 0:

@@ -85,6 +85,15 @@
 }
 
 /* Impression native (D-FAC-8, US178) : seule la facture est imprimée, sans navigation ni actions. */
+/* Document de facture A4 (maquette PDF, US180) : page blanche 794 × 1123 px (A4 à 96 dpi). */
+.facture-a4 {
+  flex-shrink: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  page: facture-a4;
+}
+
 @media print {
   .app-header,
   .app-sidebar,
@@ -99,6 +108,26 @@
 
   main {
     padding: 0 !important;
+  }
+
+  .facture-a4-page {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .facture-a4-page > * {
+    margin: 0 !important;
+  }
+
+  .facture-a4-cadre {
+    overflow: visible !important;
+  }
+
+  .facture-a4 {
+    width: 210mm !important;
+    min-height: 297mm !important;
+    box-shadow: none !important;
   }
 
   .facture-imprimable {
@@ -117,4 +146,9 @@
 
 @page {
   margin: 12mm;
+}
+
+@page facture-a4 {
+  size: A4;
+  margin: 0;
 }

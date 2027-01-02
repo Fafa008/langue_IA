@@ -1,6 +1,9 @@
 import type { FiltresContenus, TypeEntite } from "@/lib/contenus/types";
+import type { AbonnementsAdminFiltres } from "@/types/abonnement";
 import type { AteliersFiltres, CalendrierFiltres, CatalogueFiltres } from "@/types/atelier";
+import type { FacturesAdminFiltres } from "@/types/facturation";
 import type { FormateursFiltres } from "@/types/formateur";
+import type { FormulesAdminFiltres } from "@/types/formule";
 import type { LanguesFiltres } from "@/types/langue";
 import type { PeriodeInscriptions } from "@/types/tableau-de-bord";
 import type { UtilisateursFiltres } from "@/types/utilisateur";
@@ -63,4 +66,15 @@ export const queryKeys = {
   /** Réservations de l'apprenant connecté (à venir, ou toutes). */
   reservationsToutes: ["reservations"] as const,
   mesReservations: (aVenir: boolean) => ["reservations", aVenir ? "a-venir" : "toutes"] as const,
+  /** Administration de la facturation (US179/US180) : abonnements, factures et formules. */
+  adminAbonnementsTous: ["admin", "abonnements"] as const,
+  adminAbonnements: (filtres: AbonnementsAdminFiltres) => ["admin", "abonnements", filtres] as const,
+  adminFacturesTous: ["admin", "factures"] as const,
+  adminFactures: (filtres: FacturesAdminFiltres) => ["admin", "factures", filtres] as const,
+  adminFacture: (idFacture: number) => ["admin", "factures", "detail", idFacture] as const,
+  adminFormulesTous: ["admin", "formules"] as const,
+  adminFormules: (filtres: FormulesAdminFiltres) => ["admin", "formules", filtres] as const,
+  adminFormule: (idFormule: number) => ["admin", "formules", "detail", idFormule] as const,
+  /** Annuaire des apprenants (id → nom/e-mail) pour résoudre les identifiants des listes d'administration. */
+  annuaireApprenants: ["admin", "annuaire-apprenants"] as const,
 };

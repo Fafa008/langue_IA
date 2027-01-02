@@ -24,7 +24,7 @@ n'existe ; un test de garde
 | Authentification | En-tête `Authorization: Bearer <access_token>` sur toutes les routes, sauf celles marquées **publique** |
 | JWT | Le frontend lit seulement le champ `exp` (date d'expiration) ; il ne vérifie pas la signature |
 | CORS | Autoriser l'origine du frontend (`http://localhost:3000` en développement), les en-têtes `Content-Type` et `Authorization`, et les méthodes `GET, POST, PUT, PATCH, DELETE, OPTIONS` |
-| Erreurs | Format FastAPI : `{ "detail": "message" }`, ou la liste de validation par défaut (422). Les ateliers et la facturation ajoutent un champ `code` stable (respectivement « Ateliers et réservations » et « Abonnements et paiement simulé »), exposé par `ApiError.code` côté frontend |
+| Erreurs | Format FastAPI : `{ "detail": "message" }`, ou la liste de validation par défaut (422). Les ateliers, la facturation et l'administration des formules ajoutent un champ `code` stable (respectivement « Ateliers et réservations », « Abonnements et paiement simulé » et « Administration des formules »), exposé par `ApiError.code` côté frontend |
 
 ### Codes d'erreur interprétés par le frontend
 
@@ -98,7 +98,8 @@ Crée un apprenant et son abonnement `EN_ATTENTE` à la formule choisie. Le back
 ```
 
 **201** : `Utilisateur` + `date_naissance`, `pays`, `ville`, `objectif` (nullables).
-Erreur : **409** e-mail déjà utilisé.
+Erreur : **409** e-mail déjà utilisé ; **422** formule inconnue, langue inconnue ou non couverte, ou formule
+désactivée (`{ "detail": "...", "code": "FORMULE_INACTIVE" }`).
 Codes de langue : `fr`, `en`, `zh`, `it`, `de`.
 
 ## Rôles et permissions
@@ -177,7 +178,8 @@ effectivement contrôlées sont `profile:read`, `profile:write`, `users:read`, `
 ]
 ```
 
-Une liste `langues` vide signifie que la formule couvre toutes les langues.
+Seules les formules **actives** sont renvoyées, triées par prix mensuel croissant (US180). Une liste `langues`
+vide signifie que la formule couvre toutes les langues (formules du seed).
 
 ## Abonnements et paiement simulé (US172 / US177)
 
@@ -222,12 +224,15 @@ ticket frontend séparé.
 
 ### `GET /abonnements/me` — authentifiée
 
-**200** : `Abonnement` de l'apprenant connecté, avec sa `Formule` (quotas et catalogue à jour).
+**200** : `Abonnement` de l'apprenant connecté, avec sa `Formule` telle qu'elle était à la souscription
+(libellé, prix, durée, langues et quotas figés ; une modification ultérieure de la formule ne change pas
+l'abonnement).
 
 `statut` : `StatutAbonnement` `ACTIF` | `EXPIRE` | `SUSPENDU` | `EN_ATTENTE`. Un abonnement créé à
 l'inscription est `EN_ATTENTE` jusqu'au paiement réussi.
 
-Les quotas `quota_heures` et `quota_ateliers` sont copiés de la formule au moment de la souscription.
+Les quotas `quota_heures` et `quota_ateliers`, ainsi que le libellé, le prix, la durée et les langues de la
+formule, sont copiés de la formule au moment de la souscription (US180).
 Les champs `heures_consommees` et `ateliers_consommes` sont optionnels : s'ils sont présents,
 ils représentent la consommation réelle ; s'ils sont absents, le frontend affiche le quota inclus
 sans jauge de consommation inventée (conformément à la règle "sans valeur inventée").
@@ -664,6 +669,105 @@ autre abonnement actif effectif pour le même apprenant (R37). **200** : `Abonne
 
 Chaque suspension ou réactivation réussie est journalisée dans les logs applicatifs avec l'action, `id_admin`
 et `id_abonnement`, sans donnée personnelle.
+
+### Administration des formules (US180)
+
+Routes réservées au rôle `ADMINISTRATEUR` (mêmes règles d'accès que l'administration des abonnements : **401**
+sans jeton, **403** pour un autre rôle). Le catalogue public `GET /formules` ne renvoie que les formules actives ;
+l'administration voit aussi les formules désactivées.
+
+#### Objet `FormuleAdmin`
+
+```json
+{
+  "id_formule": 2,
+  "libelle": "Premium",
+  "prix_mensuel": 180000,
+  "duree_mois": 3,
+  "quota_heures": 30,
+  "quota_ateliers": 8,
+  "langues": [
+    { "code": "fr", "libelle": "Français" },
+    { "code": "en", "libelle": "Anglais" }
+  ],
+  "est_actif": true
+}
+```
+
+Une liste `langues` vide signifie que la formule couvre toutes les langues. Les langues sont exposées avec
+`code` et `libelle` (comme `GET /formules`).
+
+#### `GET /admin/formules`
+
+| Paramètre | Type | Défaut | Rôle |
+| --- | --- | --- | --- |
+| `page` | entier ≥ 1 | 1 | Numéro de page |
+| `page_size` | 10, 20 ou 50 | 10 | Taille de page |
+| `search` | texte | — | Recherche sur le libellé (insensible à la casse et aux accents) |
+| `est_actif` | booléen | — | Filtre actives (`true`) / désactivées (`false`) |
+
+Tri : `prix_mensuel` croissant, puis `id_formule` croissant. **200** :
+`{ "items": [ /* FormuleAdmin */ ], "total": 3, "page": 1, "page_size": 10 }`.
+
+#### `GET /admin/formules/{id_formule}`
+
+**200** : `FormuleAdmin`. **404** `FORMULE_INTROUVABLE` si la formule n'existe pas.
+
+#### `POST /admin/formules`
+
+Corps `FormuleCreate` (`extra="forbid"`, donc aucun champ inconnu) :
+
+| Champ | Type | Règle |
+| --- | --- | --- |
+| `libelle` | texte | requis, espaces normalisés, 100 caractères au plus |
+| `prix_mensuel` | décimal | requis, ≥ 0, 12 chiffres au plus, 2 décimales au plus |
+| `duree_mois` | entier | requis, ≥ 1 |
+| `quota_heures` | entier | requis, ≥ 0 |
+| `quota_ateliers` | entier | requis, ≥ 0 |
+| `langues` | liste de codes | exactement l'un des deux champs `langues` / `id_langues`, au moins un élément |
+| `id_langues` | liste d'entiers | alternative à `langues`, au moins un élément |
+
+Le frontend envoie toujours `langues` avec les **codes** (jamais `id_langues`). La formule créée est active
+(`est_actif: true`) et le libellé est enregistré normalisé. **201** : `FormuleAdmin`.
+
+#### `PATCH /admin/formules/{id_formule}`
+
+Corps `FormuleUpdate` partiel (`extra="forbid"`), mêmes contraintes que la création pour chaque champ fourni.
+`langues` et `id_langues` sont facultatifs, mais ne peuvent pas être fournis tous les deux ; s'il est fourni,
+un des deux doit contenir au moins un élément. `est_actif` peut aussi être modifié. Les abonnements et factures
+existants conservent leurs instantanés (libellé, prix, durée, quotas, langues à la souscription).
+**200** : `FormuleAdmin`. **404** `FORMULE_INTROUVABLE`.
+
+#### `POST /admin/formules/{id_formule}/desactiver`
+
+**200** : `FormuleAdmin` avec `est_actif: false`. La formule sort du catalogue public et n'est plus acceptée à
+l'inscription ; les abonnements existants gardent leurs quotas. **404** `FORMULE_INTROUVABLE`.
+
+#### `POST /admin/formules/{id_formule}/reactiver`
+
+**200** : `FormuleAdmin` avec `est_actif: true`. **404** `FORMULE_INTROUVABLE`.
+
+#### `DELETE /admin/formules/{id_formule}`
+
+**204** si la formule n'a jamais été utilisée. **409** `FORMULE_UTILISEE` si un abonnement ou une ligne de
+facture la référence ; **404** `FORMULE_INTROUVABLE`. La suppression physique n'est pas proposée dans l'interface
+d'administration (désactivation / réactivation).
+
+#### Erreurs métier des formules
+
+Format `{ "detail": "<message lisible>", "code": "<CODE>" }` :
+
+| HTTP | Code | Cas |
+| --- | --- | --- |
+| 404 | `FORMULE_INTROUVABLE` | Formule inconnue |
+| 409 | `FORMULE_UTILISEE` | Suppression refusée (formule utilisée par un abonnement ou une facture) |
+| 422 | `FORMULE_INACTIVE` | Formule désactivée (refus d'une opération qui exige une formule active) |
+| 422 | `LANGUE_INCONNUE` | Code ou identifiant de langue inconnu dans `langues` / `id_langues` |
+
+Les erreurs de validation Pydantic (champ manquant, texte trop long, montant négatif, etc.) restent au format
+FastAPI (`422` avec `detail`). Côté frontend, l'écran `/espace/admin/abonnements` propose la liste et les actions
+sur les formules ; la création et la modification utilisent les pages dédiées sous
+`/espace/admin/abonnements/formules/`.
 
 ## Langues — rôle `ADMINISTRATEUR`
 

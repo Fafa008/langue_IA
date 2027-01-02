@@ -3,6 +3,7 @@ import { toAbonnement } from "./abonnement.mapper";
 import type {
   Echeance,
   Facture,
+  FactureAdmin,
   FactureDetail,
   LigneFacture,
   ModePaiement,
@@ -89,7 +90,10 @@ const toLigneFacture = (dto: LigneFactureDto): LigneFacture => ({
   montant: dto.montant,
 });
 
-export const toFacture = (dto: FactureDto): Facture => ({
+/** Facture de la liste d'administration (US179) : mêmes champs que `Facture` sans les lignes. */
+export type FactureAdminDto = Omit<FactureDto, "lignes">;
+
+const champsFacture = (dto: FactureAdminDto) => ({
   idFacture: dto.id_facture,
   idApprenant: dto.id_apprenant,
   idAbonnement: dto.id_abonnement,
@@ -102,6 +106,12 @@ export const toFacture = (dto: FactureDto): Facture => ({
   statut: dto.statut,
   typeFacture: dto.type_facture,
   devise: dto.devise,
+});
+
+export const toFactureAdmin = (dto: FactureAdminDto): FactureAdmin => champsFacture(dto);
+
+export const toFacture = (dto: FactureDto): Facture => ({
+  ...champsFacture(dto),
   lignes: dto.lignes.map(toLigneFacture),
 });
 

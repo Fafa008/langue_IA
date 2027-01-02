@@ -67,6 +67,21 @@ export interface FactureDetail extends Facture {
   echeances?: Echeance[];
 }
 
+/** Facture vue par l'administrateur dans la liste paginée (sans les lignes de détail). */
+export type FactureAdmin = Omit<Facture, "lignes">;
+
+/** Filtres de la liste d'administration des factures (contrat GET /admin/factures). */
+export interface FacturesAdminFiltres {
+  statut: StatutFacture | null;
+  /** Date ISO 8601 (AAAA-MM-JJ), incluse, sur date_emission. */
+  dateDebut: string | null;
+  dateFin: string | null;
+  /** Numéro de page, à partir de 1. */
+  page: number;
+  /** Taille de page (10, 20 ou 50). */
+  taille: number;
+}
+
 export interface ResultatPaiementSimule {
   facture: Facture;
   paiement: Paiement;

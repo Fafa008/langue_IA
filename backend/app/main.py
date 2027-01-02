@@ -12,9 +12,11 @@ from app.api.router import api_router
 from app.api.routes.ateliers import gerer_erreur_atelier
 from app.api.routes.chatbot import gerer_erreur_quota_ia
 from app.api.routes.facturation import gerer_erreur_facturation
+from app.api.routes.formules import gerer_erreur_formule
 from app.core.config import get_settings
 from app.services.ateliers import ErreurAtelier
 from app.services.facturation import ErreurFacturation
+from app.services.formules import ErreurFormule
 from app.services.notifications_ateliers import boucle_rappels
 from app.services.quota_ia import ErreurQuotaIA
 
@@ -55,6 +57,7 @@ app.include_router(api_router)
 # Erreurs métier des ateliers et de la facturation : {"detail": message, "code": CODE}
 app.add_exception_handler(ErreurAtelier, gerer_erreur_atelier)
 app.add_exception_handler(ErreurFacturation, gerer_erreur_facturation)
+app.add_exception_handler(ErreurFormule, gerer_erreur_formule)
 app.add_exception_handler(ErreurQuotaIA, gerer_erreur_quota_ia)
 
 # Photos de profil, en lecture publique (le chemin est enregistré dans Utilisateur.photo_url)

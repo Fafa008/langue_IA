@@ -7,6 +7,12 @@ import type { Facture, StatutEcheance, StatutFacture, StatutPaiement } from "@/t
 export const MENTION_PAIEMENT_SIMULE =
   "PAIEMENT SIMULÉ — DOCUMENT DE DÉMONSTRATION, NE CONSTITUE PAS UNE PREUVE DE PAIEMENT RÉEL";
 
+/** Identité affichée sur les documents de facturation (sans NIF ni STAT). */
+export const IDENTITE_CENTRE = {
+  nom: "Digithèque-Centre de langues",
+  adresse: "Lot 0051/B – Ambatotsidikaina, Andrainjato-Nord, Fianarantsoa 301",
+} as const;
+
 export const STATUT_FACTURE_LABELS: Record<StatutFacture, string> = {
   EN_ATTENTE: "En attente",
   PARTIELLEMENT_PAYEE: "Partiellement payée",

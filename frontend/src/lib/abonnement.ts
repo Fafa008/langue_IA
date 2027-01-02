@@ -1,3 +1,4 @@
+import { ApiError, getErrorMessage } from "@/lib/api-client";
 import { pluriel } from "@/lib/format";
 import type { StatutAbonnement } from "@/types/abonnement";
 
@@ -46,4 +47,18 @@ export function formaterHeures(valeur: number): string {
 
 export function formaterAteliers(valeur: number): string {
   return pluriel(valeur, "atelier");
+}
+
+/** Codes métier des transitions d'abonnement côté administration (US179). */
+const ERREURS_ABONNEMENT: Record<string, string> = {
+  ABONNEMENT_INTROUVABLE: "Cet abonnement est introuvable.",
+  PERIODE_ABONNEMENT_TERMINEE: "La période de cet abonnement est terminée : cette action n'est plus possible.",
+  TRANSITION_ABONNEMENT_INVALIDE: "Cette action n'est pas autorisée depuis le statut actuel de l'abonnement.",
+  ABONNEMENT_ACTIF_EXISTANT: "Un autre abonnement actif existe déjà pour cet apprenant.",
+};
+
+/** Message lisible d'une erreur de suspension / réactivation d'abonnement. */
+export function messageErreurAbonnement(error: unknown): string {
+  if (error instanceof ApiError && error.code && ERREURS_ABONNEMENT[error.code]) return ERREURS_ABONNEMENT[error.code];
+  return getErrorMessage(error);
 }
