@@ -1,7 +1,7 @@
 "use client";
 
-import { CalendarRange, CircleDot, FilterX, Search, UsersRound } from "lucide-react";
-import { useMemo, useState } from "react";
+import { CalendarRange, CircleDot, FilterX, Search, UserRound } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import FilterSelect from "@/components/ui/FilterSelect";
 import IconInput from "@/components/ui/IconInput";
 import Select from "@/components/ui/Select";
@@ -9,6 +9,7 @@ import { useAdminFormules } from "@/hooks/useAdminFormules";
 import { useAnnuaireApprenants } from "@/hooks/useAdminAnnuaire";
 import type { AbonnementsAdminFiltres, StatutAbonnement } from "@/types/abonnement";
 import { STATUT_ABONNEMENT_LABELS } from "@/lib/roles";
+import type { Utilisateur } from "@/types/utilisateur";
 
 const STATUTS: StatutAbonnement[] = ["EN_ATTENTE", "ACTIF", "SUSPENDU", "EXPIRE"];
 
@@ -23,7 +24,10 @@ interface AbonnementsFiltersProps {
   onChange: (changes: Partial<AbonnementsAdminFiltres>) => void;
 }
 
-/** Filtres de la liste des abonnements : statut effectif, apprenant, formule et période (URL). */
+/**
+ * Recherche d'apprenant au-dessus des filtres de la liste des abonnements.
+ * Les filtres de la rangée se limitent au statut effectif, à la formule et à la période (URL).
+ */
 export default function AbonnementsFilters({ filtres, onChange }: AbonnementsFiltersProps) {
   const annuaire = useAnnuaireApprenants();
   const formules = useAdminFormules({ recherche: "", estActif: null, page: 1, taille: 50 });
@@ -37,20 +41,34 @@ export default function AbonnementsFilters({ filtres, onChange }: AbonnementsFil
     [annuaire.data],
   );
 
-  const terme = rechercheApprenant.trim().toLocaleLowerCase("fr");
-  const apprenantsFiltres = useMemo(() => {
-    const correspond = (nom: string, prenom: string, email: string) =>
-      !terme || `${prenom} ${nom} ${email}`.toLocaleLowerCase("fr").includes(terme);
-    const liste = apprenants.filter((a) => correspond(a.nom, a.prenom, a.email));
-    // L'apprenant sélectionné reste visible même si le filtre de recherche local ne correspond pas
-    const selection = apprenants.find((a) => a.idUser === filtres.idApprenant);
-    return selection && !liste.includes(selection) ? [selection, ...liste] : liste;
-  }, [apprenants, terme, filtres.idApprenant]);
+  const apprenantSelectionne = filtres.idApprenant === null ? undefined : annuaire.data?.get(filtres.idApprenant);
+  const libelleSelection = apprenantSelectionne ? `${apprenantSelectionne.prenom} ${apprenantSelectionne.nom}` : "";
 
-  const optionsApprenants = [
-    { value: "", label: annuaire.isLoading ? "Chargement des apprenants…" : "Tous les apprenants" },
-    ...apprenantsFiltres.map((a) => ({ value: String(a.idUser), label: `${a.prenom} ${a.nom}` })),
-  ];
+  // Affiche le nom de l'apprenant filtré (lien direct, retour arrière, annuaire chargé après le montage)
+  const dernierIdRef = useRef(filtres.idApprenant);
+  useEffect(() => {
+    if (dernierIdRef.current !== filtres.idApprenant) {
+      dernierIdRef.current = filtres.idApprenant;
+      setRechercheApprenant(filtres.idApprenant !== null ? libelleSelection : "");
+    } else if (filtres.idApprenant !== null && libelleSelection && rechercheApprenant === "") {
+      setRechercheApprenant(libelleSelection);
+    }
+  }, [filtres.idApprenant, libelleSelection, rechercheApprenant]);
+
+  const terme = rechercheApprenant.trim().toLocaleLowerCase("fr");
+  const suggestions = useMemo(() => {
+    if (!terme) return [];
+    return apprenants
+      .filter((a) => `${a.prenom} ${a.nom} ${a.email}`.toLocaleLowerCase("fr").includes(terme))
+      .slice(0, 8);
+  }, [apprenants, terme]);
+
+  const afficherSuggestions = terme.length > 0 && rechercheApprenant !== libelleSelection;
+
+  function choisirApprenant(apprenant: Utilisateur) {
+    setRechercheApprenant(`${apprenant.prenom} ${apprenant.nom}`);
+    onChange({ idApprenant: apprenant.idUser });
+  }
 
   const optionsFormules = [
     { value: "", label: "Toutes les formules" },
@@ -66,7 +84,61 @@ export default function AbonnementsFilters({ filtres, onChange }: AbonnementsFil
 
   return (
     <div className="card flex flex-col gap-4 p-4 sm:p-5">
-      <div role="search" aria-label="Filtrer les abonnements" className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
+      <div role="search" aria-label="Recherche d'apprenant">
+        <div className="flex flex-col gap-1 text-small font-medium text-content md:max-w-md">
+          <span className="flex items-center gap-1.5 text-content-secondary">
+            <UserRound size={16} aria-hidden />
+            Rechercher un apprenant
+          </span>
+          <IconInput
+            icon={Search}
+            type="search"
+            aria-label="Rechercher un apprenant"
+            placeholder="Nom, prénom ou e-mail"
+            autoComplete="off"
+            value={rechercheApprenant}
+            onChange={(e) => {
+              const valeur = e.target.value;
+              setRechercheApprenant(valeur);
+              if (!valeur && filtres.idApprenant !== null) onChange({ idApprenant: null });
+            }}
+          />
+        </div>
+
+        {afficherSuggestions && (
+          <ul
+            aria-label="Apprenants correspondants"
+            className="mt-2 max-w-md divide-y divide-border overflow-hidden rounded-btn border border-border bg-surface"
+          >
+            {annuaire.isLoading ? (
+              <li className="px-3 py-2 text-small text-content-secondary">Chargement des apprenants…</li>
+            ) : suggestions.length === 0 ? (
+              <li className="px-3 py-2 text-small text-content-secondary">Aucun apprenant trouvé.</li>
+            ) : (
+              suggestions.map((apprenant) => (
+                <li key={apprenant.idUser}>
+                  <button
+                    type="button"
+                    onClick={() => choisirApprenant(apprenant)}
+                    className="flex w-full flex-col px-3 py-2 text-left text-content transition-colors hover:bg-background"
+                  >
+                    <span className="font-medium">
+                      {apprenant.prenom} {apprenant.nom}
+                    </span>
+                    <span className="text-small text-content-secondary">{apprenant.email}</span>
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        )}
+      </div>
+
+      <div
+        role="search"
+        aria-label="Filtrer les abonnements"
+        className="flex flex-col gap-3 border-t border-border pt-4 md:flex-row md:flex-wrap md:items-end"
+      >
         <FilterSelect
           icon={CircleDot}
           prefix="Statut :"
@@ -76,31 +148,6 @@ export default function AbonnementsFilters({ filtres, onChange }: AbonnementsFil
           options={OPTIONS_STATUT}
           onChange={(statut) => onChange({ statut })}
         />
-
-        <label className="flex flex-col gap-1 text-small font-medium text-content md:w-56">
-          <span className="flex items-center gap-1.5 text-content-secondary">
-            <UsersRound size={16} aria-hidden />
-            Apprenant
-          </span>
-          <Select
-            aria-label="Filtrer par apprenant"
-            options={optionsApprenants}
-            value={filtres.idApprenant === null ? "" : String(filtres.idApprenant)}
-            onChange={(e) => onChange({ idApprenant: e.target.value ? Number(e.target.value) : null })}
-          />
-        </label>
-
-        <label className="flex flex-col gap-1 text-small font-medium text-content md:w-56">
-          <span className="text-content-secondary">Recherche accélérée</span>
-          <IconInput
-            icon={Search}
-            type="search"
-            aria-label="Rechercher un apprenant dans la liste"
-            placeholder="Nom ou e-mail"
-            value={rechercheApprenant}
-            onChange={(e) => setRechercheApprenant(e.target.value)}
-          />
-        </label>
 
         <label className="flex flex-col gap-1 text-small font-medium text-content md:w-48">
           <span className="text-content-secondary">Formule</span>

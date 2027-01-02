@@ -14,6 +14,28 @@ export function useAdminAbonnements(filtres: AbonnementsAdminFiltres) {
   });
 }
 
+/**
+ * Abonnements d'un apprenant, pour retrouver la formule et la période d'une facture (document A4).
+ * Aucune requête tant que l'identifiant de l'apprenant n'est pas connu.
+ */
+export function useAdminAbonnementsApprenant(idApprenant: number | null) {
+  const filtres: AbonnementsAdminFiltres = {
+    statut: null,
+    idApprenant,
+    idFormule: null,
+    dateDebut: null,
+    dateFin: null,
+    page: 1,
+    taille: 50,
+  };
+  return useQuery({
+    queryKey: queryKeys.adminAbonnements(filtres),
+    queryFn: () => adminAbonnementsService.lister(filtres),
+    enabled: idApprenant !== null,
+    retry: false,
+  });
+}
+
 function useRechargerAbonnements() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: queryKeys.adminAbonnementsTous });

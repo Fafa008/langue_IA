@@ -229,6 +229,41 @@ describe("Abonnements et formules (administrateur, US179/US180)", () => {
     expect(screen.getByRole("dialog", { name: "Désactiver la formule ?" })).toBeInTheDocument();
   });
 
+  it("présente la recherche d'apprenant au-dessus des seuls filtres statut, formule et période", async () => {
+    afficher(<AdminAbonnementsView />);
+    await ligneAbonnement();
+
+    const recherche = screen.getByLabelText("Rechercher un apprenant");
+    const statut = screen.getByLabelText("Filtrer par statut d'abonnement");
+    const formule = screen.getByLabelText("Filtrer par formule");
+    const debut = screen.getByLabelText("Date de début de la période");
+    const fin = screen.getByLabelText("Date de fin de la période");
+
+    // La recherche apprenant est placée avant les filtres de la rangée
+    expect(recherche.compareDocumentPosition(statut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // L'ancien select d'apprenant et l'ancien champ de recherche accélérée ont disparu
+    expect(screen.queryByLabelText("Filtrer par apprenant")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Rechercher un apprenant dans la liste")).not.toBeInTheDocument();
+    // Les filtres conservés sont bien ceux demandés
+    const filtres = within(screen.getByRole("search", { name: "Filtrer les abonnements" }));
+    expect(filtres.getByLabelText("Filtrer par statut d'abonnement")).toBe(statut);
+    expect(filtres.getByLabelText("Filtrer par formule")).toBe(formule);
+    expect(filtres.getByLabelText("Date de début de la période")).toBe(debut);
+    expect(filtres.getByLabelText("Date de fin de la période")).toBe(fin);
+    expect(filtres.queryByRole("combobox", { name: /apprenant/i })).not.toBeInTheDocument();
+  });
+
+  it("filtre par apprenant en le choisissant dans la recherche au-dessus des filtres", async () => {
+    afficher(<AdminAbonnementsView />);
+    await ligneAbonnement();
+
+    fireEvent.change(screen.getByLabelText("Rechercher un apprenant"), { target: { value: "rova" } });
+    const liste = await screen.findByRole("list", { name: "Apprenants correspondants" });
+    fireEvent.click(within(liste).getByRole("button", { name: /Rova RAKOTO/ }));
+
+    expect(mockReplace).toHaveBeenCalledWith("/espace/admin/abonnements?id_apprenant=7", { scroll: false });
+  });
+
   it("applique le filtre de statut dans l'URL et revient à la première page", async () => {
     afficher(<AdminAbonnementsView />);
     await ligneAbonnement();

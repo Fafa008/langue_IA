@@ -102,7 +102,7 @@ export default function AdminAbonnementsView() {
             <div className="flex flex-col items-center px-6 py-16 text-center text-content-secondary">
               <SearchX size={36} className="text-primary" aria-hidden />
               <p className="mt-3 font-medium text-content">Aucun abonnement ne correspond à ces filtres.</p>
-              <p className="mt-1">Modifiez le statut, l&apos;apprenant, la formule ou la période.</p>
+              <p className="mt-1">Modifiez la recherche d&apos;apprenant, le statut, la formule ou la période.</p>
             </div>
           ) : (
             <div className={`transition-opacity ${liste.isPlaceholderData ? "opacity-60" : ""}`}>
