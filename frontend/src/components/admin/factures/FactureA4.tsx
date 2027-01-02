@@ -10,7 +10,7 @@ import {
 } from "@/lib/facturation";
 import { nomApprenant } from "@/hooks/useAdminAnnuaire";
 import type { StatutEcheance, StatutFacture } from "@/types/facturation";
-import type { AbonnementAdmin } from "@/types/abonnement";
+import type { Formule } from "@/types/formule";
 import type { FactureDetail } from "@/types/facturation";
 import type { Utilisateur } from "@/types/utilisateur";
 
@@ -73,10 +73,17 @@ function libelleFormule(libelle: string): string {
   return libelle.toLocaleLowerCase("fr").startsWith("formule") ? libelle : `Formule ${libelle}`;
 }
 
+/** Champs d'abonnement utiles au document, communs aux vues admin et apprenant. */
+export interface AbonnementDocument {
+  dateDebut: string;
+  dateFin: string;
+  formule: Pick<Formule, "libelle">;
+}
+
 interface FactureA4Props {
   facture: FactureDetail;
   apprenant: Utilisateur | undefined;
-  abonnement?: AbonnementAdmin;
+  abonnement?: AbonnementDocument;
 }
 
 export default function FactureA4({ facture, apprenant, abonnement }: FactureA4Props) {
