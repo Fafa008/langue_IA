@@ -1,4 +1,4 @@
-"""Contenu de démonstration du parcours (leçons 1 à 7) : chargement idempotent, cohérence, rattachement aux leçons."""
+"""Contenu de démonstration du parcours (leçons 1 à 7, 12 et 50) : chargement idempotent et rattachement aux leçons."""
 
 import json
 
@@ -19,8 +19,9 @@ def _langue_et_niveaux(db: Session):
     return langue, a1, a2
 
 
-def test_sept_lecons_de_trois_exercices() -> None:
-    assert sorted(EXERCICES_DEMO_PAR_LECON) == [1, 2, 3, 4, 5, 6, 7]
+def test_les_lecons_de_demo_trois_exercices() -> None:
+    # Leçons 1 à 7 du parcours de démonstration, plus 12 (passive) et 50 (active) des comptes US155.
+    assert sorted(EXERCICES_DEMO_PAR_LECON) == [1, 2, 3, 4, 5, 6, 7, 12, 50]
     assert all(len(exercices) == 3 for exercices in EXERCICES_DEMO_PAR_LECON.values())
 
 

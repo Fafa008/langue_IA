@@ -63,8 +63,16 @@ class ErreurServiceIA(Exception):
 
 
 def _poster(chemin: str, requete: BaseModel, modele: type[T], transport: httpx.BaseTransport | None) -> T:
-    """Appeler une route du service IA et valider son enveloppe de succès ; toute autre issue lève une erreur."""
+    """Appeler une route du service IA et valider son enveloppe de succès ; toute autre issue lève une erreur.
+
+    En mode démo backend (``DEMO_MODE=true``, US161-BE), répondre depuis le cache local sans aucun appel réseau.
+    """
     settings = get_settings()
+    if settings.demo_mode:
+        from app.services.cache_demo_ia import servir_reponse_demo
+
+        return servir_reponse_demo(chemin, requete, modele)
+
     base = settings.ia_service_url.strip()
     if not base:
         raise ErreurServiceIA("non_configure")

@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     ia_service_url: str = ""
     ia_service_timeout_s: float = 55.0
     ia_service_token: str = ""
+    # Mode démo backend (US161-BE) : réponses IA pré-enregistrées servies sans appeler le service IA.
+    demo_mode: bool = False
     chatbot_quota_echanges: int = Field(default=20, ge=1)
 
     # E-mails : sans SMTP_HOST (ou avec les valeurs d'exemple), le message est écrit dans les journaux
@@ -80,6 +82,12 @@ class Settings(BaseSettings):
     def jeton_ia_obligatoire_en_production(self) -> "Settings":
         if self.environment == "production" and not self.ia_service_token.strip():
             raise ValueError("IA_SERVICE_TOKEN doit être renseigné en production.")
+        return self
+
+    @model_validator(mode="after")
+    def demo_mode_interdit_en_production(self) -> "Settings":
+        if self.demo_mode and self.environment.strip().lower() in {"production", "prod"}:
+            raise ValueError("DEMO_MODE ne peut pas être activé en production (ENVIRONMENT=production).")
         return self
 
 

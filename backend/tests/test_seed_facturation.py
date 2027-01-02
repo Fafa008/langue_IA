@@ -59,7 +59,11 @@ class TestSeedFacturation:
         assert _compter(db, Facture) == 1
         assert _compter(db, LigneFacture) == 1
         assert _compter(db, Paiement) == 1
-        assert _compter(db, Abonnement) == 1
+        # L'abonnement de l'apprenant US172 ne doit pas doubler (le seed US155 ajoute un 2e compte apprenant).
+        abonnements_apprenant = db.scalar(
+            select(func.count()).select_from(Abonnement).where(Abonnement.id_apprenant == apprenant.id_user)
+        )
+        assert abonnements_apprenant == 1
 
     def test_modes_paiement_charges_meme_sans_seed_demo(self, db, monkeypatch):
         monkeypatch.setenv("SEED_DEMO", "false")
