@@ -1,12 +1,12 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { ACCUEIL_PAR_ROLE } from "@/lib/navigation";
 import { abonnementService } from "@/services/abonnement.service";
 import { facturationService } from "@/services/facturation.service";
-import type { ResultatPaiementSimule } from "@/types/facturation";
+import type { Facture, ResultatPaiementSimule } from "@/types/facturation";
 import { queryKeys } from "./queryKeys";
 
 /** Abonnement de l'apprenant connecté ; le cache est renseigné après un paiement réussi. */
@@ -44,6 +44,21 @@ export function useDetailFacture(idFacture: number | null) {
     queryFn: () => facturationService.detailFacture(idFacture!),
     enabled: idFacture !== null,
     retry: false,
+  });
+}
+
+/**
+ * Détails de toutes les factures de la liste, pour reconstituer l'historique des paiements
+ * (le backend n'expose pas de route globale des paiements). Le cache est partagé avec le détail.
+ */
+export function useDetailsFactures(factures: Facture[] | undefined) {
+  return useQueries({
+    queries: (factures ?? []).map((facture) => ({
+      queryKey: queryKeys.facture(facture.idFacture),
+      queryFn: () => facturationService.detailFacture(facture.idFacture),
+      retry: false,
+      staleTime: 60_000,
+    })),
   });
 }
 

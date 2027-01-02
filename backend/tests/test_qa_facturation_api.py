@@ -166,6 +166,34 @@ class TestRolesEtPropriete:
         assert db.get(Abonnement, abonnement_intrus.id_abonnement).statut == StatutAbonnement.ACTIF
         assert compter(db, Facture) == 1
 
+    def test_facture_detail_et_liste_cloisonnees_par_apprenant(self, client, db):
+        proprietaire, abonnement, formule = creer_abonnement(db, email="qa-prop-facture@exemple.com")
+        paiement = client.post(
+            url_paiement(abonnement.id_abonnement),
+            headers=entete(proprietaire),
+            json=corps_paiement(formule, cle="CLE-QA-API-FACTURE"),
+        )
+        assert paiement.status_code == 200, paiement.text
+        id_facture = paiement.json()["facture"]["id_facture"]
+
+        intrus = creer_utilisateur(db, email="qa-intrus-facture@exemple.com")
+
+        etrangere = client.get(f"/api/v1/abonnements/factures/{id_facture}", headers=entete(intrus))
+        assert etrangere.status_code == 404
+        assert etrangere.json()["detail"] == "Facture introuvable."
+        assert client.get("/api/v1/abonnements/factures", headers=entete(intrus)).json() == []
+
+        inexistante = client.get("/api/v1/abonnements/factures/999999", headers=entete(intrus))
+        assert inexistante.status_code == 404
+
+        propre = client.get(f"/api/v1/abonnements/factures/{id_facture}", headers=entete(proprietaire))
+        assert propre.status_code == 200
+        assert propre.json()["id_facture"] == id_facture
+        assert propre.json()["id_apprenant"] == proprietaire.id_user
+        assert [
+            f["id_facture"] for f in client.get("/api/v1/abonnements/factures", headers=entete(proprietaire)).json()
+        ] == [id_facture]
+
     def test_abonnement_d_un_autre_ou_inexistant_renvoie_le_meme_404(self, client, db):
         _proprietaire, abonnement, formule = creer_abonnement(db, email="qa-prop2@exemple.com")
         intrus = creer_utilisateur(db, email="qa-intrus2@exemple.com")

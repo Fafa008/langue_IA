@@ -69,6 +69,7 @@ function copierFactureDetail(facture: FactureDetail): FactureDetail {
 function abonnementDepuisFormule(idFormule: number, statut: Abonnement["statut"]): Abonnement {
   const formule = FORMULES_MOCK.find((f) => f.idFormule === idFormule) ?? FORMULES_MOCK[0];
   const dateDebut = aujourdHui();
+  const heuresConsommees = statut === "ACTIF" ? 3.5 : 0;
   return {
     idAbonnement: 1,
     dateDebut,
@@ -77,8 +78,10 @@ function abonnementDepuisFormule(idFormule: number, statut: Abonnement["statut"]
     quotaHeures: formule.quotaHeures,
     quotaAteliers: formule.quotaAteliers,
     formule,
-    heuresConsommees: statut === "ACTIF" ? 3.5 : 0,
+    heuresConsommees,
     ateliersConsommes: 0,
+    quotaHeuresRestant: Math.max(0, formule.quotaHeures - heuresConsommees),
+    quotaAtelierRestant: formule.quotaAteliers,
   };
 }
 
@@ -367,12 +370,20 @@ export function consommerQuotaAtelierDemo(): void {
   const abonnement = abonnementDemoCourant();
   const consommes = Math.max(0, abonnement.ateliersConsommes ?? 0);
   abonnement.ateliersConsommes = Math.min(Math.max(0, abonnement.quotaAteliers), consommes + 1);
+  abonnement.quotaAtelierRestant = Math.max(
+    0,
+    abonnement.quotaAteliers - (abonnement.ateliersConsommes ?? 0),
+  );
 }
 
 /** Une annulation qui restitue le quota recrédite une unité (sans descendre sous zéro). */
 export function restituerQuotaAtelierDemo(): void {
   const abonnement = abonnementDemoCourant();
   abonnement.ateliersConsommes = Math.max(0, (abonnement.ateliersConsommes ?? 0) - 1);
+  abonnement.quotaAtelierRestant = Math.max(
+    0,
+    abonnement.quotaAteliers - (abonnement.ateliersConsommes ?? 0),
+  );
 }
 
 /** Réinitialise l'état simulé (tests unitaires). */
