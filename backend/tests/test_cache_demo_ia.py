@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import copy
 import json
-import logging
 import re
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -273,6 +272,16 @@ def _transport_piege() -> httpx.MockTransport:
     return httpx.MockTransport(handler)
 
 
+def _intercepter_infos(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    messages: list[str] = []
+
+    def enregistrer(message: str, *args: Any) -> None:
+        messages.append(message % args if args else message)
+
+    monkeypatch.setattr(cache.logger, "info", enregistrer)
+    return messages
+
+
 def _perturber_volatils(donnees: dict[str, Any]) -> dict[str, Any]:
     d = copy.deepcopy(donnees)
     d["request_id"] = str(uuid4())
@@ -518,20 +527,20 @@ def test_hit_sur_les_10_fonctions_sans_reseau(
     cas: tuple[str, str, Callable[..., Any], type[BaseModel], type[BaseModel], dict[str, Any]],
     mode_demo: None,
     aucun_reseau: None,
-    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     nom, chemin, fonction, cls_req, cls_rep, requete_json = cas
     d = _perturber_volatils(requete_json)
     requete = cls_req.model_validate(d)
     assert cache.cle_requete(chemin, requete) in cache._index_par_cle(str(cache.CHEMIN_CATALOGUE)), nom
 
-    with caplog.at_level(logging.INFO, logger="app.services.cache_demo_ia"):
-        enveloppe = fonction(requete, transport=_transport_piege())
+    messages_info = _intercepter_infos(monkeypatch)
+    enveloppe = fonction(requete, transport=_transport_piege())
 
     assert isinstance(enveloppe, cls_rep)
     assert enveloppe.request_id == requete.request_id
     assert cache._verifier_metier(chemin, enveloppe, requete) is True
-    assert "(HIT," in caplog.text
+    assert any("(HIT," in message for message in messages_info)
     if isinstance(requete, RequeteTraductionChatbotIA):
         assert enveloppe.resultat.id_message == requete.entree.id_message
     if isinstance(requete, RequeteClotureIA):
@@ -544,20 +553,20 @@ def test_miss_sur_les_10_fonctions_sans_reseau(
     cas: tuple[str, str, Callable[..., Any], type[BaseModel], type[BaseModel], dict[str, Any]],
     mode_demo: None,
     aucun_reseau: None,
-    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     nom, chemin, fonction, cls_req, cls_rep, requete_json = cas
     d = _rendre_miss(chemin, requete_json)
     requete = cls_req.model_validate(d)
     assert cache.cle_requete(chemin, requete) not in cache._index_par_cle(str(cache.CHEMIN_CATALOGUE)), nom
 
-    with caplog.at_level(logging.INFO, logger="app.services.cache_demo_ia"):
-        enveloppe = fonction(requete, transport=_transport_piege())
+    messages_info = _intercepter_infos(monkeypatch)
+    enveloppe = fonction(requete, transport=_transport_piege())
 
     assert isinstance(enveloppe, cls_rep)
     assert enveloppe.request_id == requete.request_id
     assert cache._verifier_metier(chemin, enveloppe, requete) is True
-    assert "(MISS," in caplog.text
+    assert any("(MISS," in message for message in messages_info)
 
 
 def test_hit_rejoue_le_meme_contenu_metier_hors_ids(mode_demo: None, aucun_reseau: None) -> None:
