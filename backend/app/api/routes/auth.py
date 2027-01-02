@@ -27,6 +27,7 @@ from app.schemas.utilisateurs import (
     UtilisateurOut,
 )
 from app.services.email import envoyer_lien_reinitialisation
+from app.services.formules import CodeErreurFormule, ErreurFormule, copier_instantane_formule
 
 router = APIRouter(prefix="/auth", tags=["authentification"])
 
@@ -62,9 +63,11 @@ def register(donnees: RegisterIn, db: DbSession) -> ApprenantOut:
     if db.scalar(select(Utilisateur.id_user).where(Utilisateur.email == donnees.email)) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Un compte existe déjà avec cette adresse e-mail.")
 
-    formule = db.get(Formule, donnees.id_formule)
+    formule = db.scalar(select(Formule).where(Formule.id_formule == donnees.id_formule).with_for_update(read=True))
     if formule is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Formule inconnue.")
+    if not formule.est_actif:
+        raise ErreurFormule(CodeErreurFormule.FORMULE_INACTIVE)
 
     codes = list(dict.fromkeys(c.strip().lower() for c in donnees.langues))
     langues = db.scalars(select(Langue).where(Langue.code.in_(codes))).all()
@@ -90,16 +93,16 @@ def register(donnees: RegisterIn, db: DbSession) -> ApprenantOut:
     )
     debut = date.today()
     utilisateur.apprenant = Apprenant(date_naissance=donnees.date_naissance, langues=list(langues))
-    utilisateur.apprenant.abonnements.append(
-        Abonnement(
-            formule=formule,
-            date_debut=debut,
-            date_fin=_ajouter_mois(debut, formule.duree_mois),
-            statut=StatutAbonnement.EN_ATTENTE,
-            quota_heures=formule.quota_heures,
-            quota_ateliers=formule.quota_ateliers,
-        )
+    abonnement = Abonnement(
+        formule=formule,
+        date_debut=debut,
+        date_fin=_ajouter_mois(debut, formule.duree_mois),
+        statut=StatutAbonnement.EN_ATTENTE,
+        quota_heures=formule.quota_heures,
+        quota_ateliers=formule.quota_ateliers,
     )
+    copier_instantane_formule(abonnement, formule)
+    utilisateur.apprenant.abonnements.append(abonnement)
     db.add(utilisateur)
     db.commit()
     db.refresh(utilisateur)

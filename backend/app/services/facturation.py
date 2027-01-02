@@ -45,6 +45,11 @@ from app.models import (
     StatutFacture,
     StatutPaiement,
 )
+from app.services.formules import (
+    duree_mois_formule_effective,
+    libelle_formule_effectif,
+    prix_mensuel_formule_effectif,
+)
 from app.services.regles_ateliers import date_utc
 
 logger = logging.getLogger(__name__)
@@ -221,16 +226,16 @@ def payer_abonnement_simule(
     if mode is None:
         raise ErreurFacturation(CodeErreurFacturation.MODE_PAIEMENT_INCONNU)
 
-    formule = abonnement.formule
-    montant = _montant_facture(formule)
+    # Valeurs effectives de la formule (instantané de souscription US180, sinon formule courante),
+    # figées avant l'appel au fournisseur : l'expiration de session en phase 2 ne doit pas recharger
+    # une formule modifiée entre-temps et fausser les lignes de la facture.
+    id_formule_facture = abonnement.id_formule
+    libelle_formule = libelle_formule_effectif(abonnement)
+    duree_formule = duree_mois_formule_effective(abonnement)
+    prix_formule = prix_mensuel_formule_effectif(abonnement)
+    montant = (Decimal(prix_formule) * duree_formule).quantize(Decimal("0.01"))
     if montant <= 0:
         raise ErreurFacturation(CodeErreurFacturation.MONTANT_INVALIDE)
-    # Valeurs figées avant l'appel au fournisseur : l'expiration de session en phase 2 ne doit pas
-    # recharger une formule modifiée entre-temps et fausser les lignes de la facture.
-    id_formule_facture = formule.id_formule
-    libelle_formule = formule.libelle
-    duree_formule = formule.duree_mois
-    prix_formule = formule.prix_mensuel
     id_mode_paiement = mode.id_mode_paiement
 
     prestataire = fournisseur or SimulateurPaiement(scenario)

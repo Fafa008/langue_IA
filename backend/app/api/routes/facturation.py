@@ -33,6 +33,7 @@ from app.schemas.facturation import (
     PaiementOut,
     PaiementSimuleIn,
     PaiementSimuleOut,
+    formule_abonnement_out,
 )
 from app.services import facturation as service
 from app.services.facturation import CodeErreurFacturation as Code
@@ -161,7 +162,7 @@ def abonnement_me(
         reservation_consomme,
     )
 
-    formule_out = FormuleOut.model_validate(abonnement.formule)
+    formule_out = formule_abonnement_out(abonnement)
 
     statut = abonnement.statut
     if statut == StatutAbonnement.ACTIF and not abonnement_est_actif(abonnement, date.today()):

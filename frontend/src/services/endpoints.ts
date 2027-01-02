@@ -97,7 +97,7 @@ export const ENDPOINTS = {
     presence: (idAtelier: number, idReservation: number) =>
       `${API}/ateliers/${idAtelier}/reservations/${idReservation}/presence`,
   },
-  /** Administration : tableau de bord et facturation (rôle ADMINISTRATEUR) */
+  /** Administration : tableau de bord, facturation et formules (rôle ADMINISTRATEUR) */
   admin: {
     statistiques: `${API}/admin/statistiques`,
     inscriptions: `${API}/admin/statistiques/inscriptions`,

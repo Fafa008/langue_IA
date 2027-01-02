@@ -24,7 +24,7 @@ n'existe ; un test de garde
 | Authentification | En-tête `Authorization: Bearer <access_token>` sur toutes les routes, sauf celles marquées **publique** |
 | JWT | Le frontend lit seulement le champ `exp` (date d'expiration) ; il ne vérifie pas la signature |
 | CORS | Autoriser l'origine du frontend (`http://localhost:3000` en développement), les en-têtes `Content-Type` et `Authorization`, et les méthodes `GET, POST, PUT, PATCH, DELETE, OPTIONS` |
-| Erreurs | Format FastAPI : `{ "detail": "message" }`, ou la liste de validation par défaut (422). Les ateliers et la facturation ajoutent un champ `code` stable (respectivement « Ateliers et réservations » et « Abonnements et paiement simulé »), exposé par `ApiError.code` côté frontend |
+| Erreurs | Format FastAPI : `{ "detail": "message" }`, ou la liste de validation par défaut (422). Les ateliers, la facturation et l'administration des formules ajoutent un champ `code` stable (respectivement « Ateliers et réservations », « Abonnements et paiement simulé » et « Administration des formules »), exposé par `ApiError.code` côté frontend |
 
 ### Codes d'erreur interprétés par le frontend
 
@@ -98,7 +98,8 @@ Crée un apprenant et son abonnement `EN_ATTENTE` à la formule choisie. Le back
 ```
 
 **201** : `Utilisateur` + `date_naissance`, `pays`, `ville`, `objectif` (nullables).
-Erreur : **409** e-mail déjà utilisé.
+Erreur : **409** e-mail déjà utilisé ; **422** formule inconnue, langue inconnue ou non couverte, ou formule
+désactivée (`{ "detail": "...", "code": "FORMULE_INACTIVE" }`).
 Codes de langue : `fr`, `en`, `zh`, `it`, `de`.
 
 ## Rôles et permissions
@@ -177,7 +178,8 @@ effectivement contrôlées sont `profile:read`, `profile:write`, `users:read`, `
 ]
 ```
 
-Une liste `langues` vide signifie que la formule couvre toutes les langues.
+Seules les formules **actives** sont renvoyées, triées par prix mensuel croissant (US180). Une liste `langues`
+vide signifie que la formule couvre toutes les langues (formules du seed).
 
 ## Abonnements et paiement simulé (US172 / US177)
 
@@ -222,12 +224,15 @@ ticket frontend séparé.
 
 ### `GET /abonnements/me` — authentifiée
 
-**200** : `Abonnement` de l'apprenant connecté, avec sa `Formule` (quotas et catalogue à jour).
+**200** : `Abonnement` de l'apprenant connecté, avec sa `Formule` telle qu'elle était à la souscription
+(libellé, prix, durée, langues et quotas figés ; une modification ultérieure de la formule ne change pas
+l'abonnement).
 
 `statut` : `StatutAbonnement` `ACTIF` | `EXPIRE` | `SUSPENDU` | `EN_ATTENTE`. Un abonnement créé à
 l'inscription est `EN_ATTENTE` jusqu'au paiement réussi.
 
-Les quotas `quota_heures` et `quota_ateliers` sont copiés de la formule au moment de la souscription.
+Les quotas `quota_heures` et `quota_ateliers`, ainsi que le libellé, le prix, la durée et les langues de la
+formule, sont copiés de la formule au moment de la souscription (US180).
 Les champs `heures_consommees` et `ateliers_consommes` sont optionnels : s'ils sont présents,
 ils représentent la consommation réelle ; s'ils sont absents, le frontend affiche le quota inclus
 sans jauge de consommation inventée (conformément à la règle "sans valeur inventée").

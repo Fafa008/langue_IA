@@ -33,6 +33,13 @@ ROUTES_ADMIN = [
     ("DELETE", "/api/v1/niveaux/9999", None),
     ("GET", "/api/v1/admin/statistiques", None),
     ("GET", "/api/v1/admin/statistiques/inscriptions", None),
+    ("GET", "/api/v1/admin/formules", None),
+    ("GET", "/api/v1/admin/formules/9999", None),
+    ("POST", "/api/v1/admin/formules", {}),
+    ("PATCH", "/api/v1/admin/formules/9999", {}),
+    ("DELETE", "/api/v1/admin/formules/9999", None),
+    ("POST", "/api/v1/admin/formules/9999/desactiver", None),
+    ("POST", "/api/v1/admin/formules/9999/reactiver", None),
 ]
 
 

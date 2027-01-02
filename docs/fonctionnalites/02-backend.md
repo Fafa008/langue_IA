@@ -278,14 +278,24 @@ n'est pas configuré.
 `DELETE /langues/{id}` supprime les lignes `langue_niveau` en cascade, mais renvoie **409** si une formule ou
 un parcours référence la langue.
 
-### 6.5 Formules (public)
+### 6.5 Formules (public et administration, US180)
 
 | Méthode | Chemin | Accès | Succès |
 | --- | --- | --- | --- |
-| GET | `/formules` | Public | 200 `list[FormuleOut]`, triées par prix |
+| GET | `/formules` | Public | 200 `list[FormuleOut]` actives, triées par prix |
+| GET | `/admin/formules` | Administrateur | 200 `PageFormulesAdmin` (actives et désactivées) |
+| GET | `/admin/formules/{id_formule}` | Administrateur | 200 `FormuleAdminOut` |
+| POST | `/admin/formules` | Administrateur | 201 `FormuleAdminOut` |
+| PATCH | `/admin/formules/{id_formule}` | Administrateur | 200 `FormuleAdminOut` |
+| DELETE | `/admin/formules/{id_formule}` | Administrateur | 204 (409 `FORMULE_UTILISEE` si utilisée) |
+| POST | `/admin/formules/{id_formule}/desactiver` | Administrateur | 200 `FormuleAdminOut` |
+| POST | `/admin/formules/{id_formule}/reactiver` | Administrateur | 200 `FormuleAdminOut` |
 
-C'est la seule route métier totalement publique : l'écran d'inscription doit afficher les formules **avant**
-de créer un compte.
+`GET /formules` est la seule route métier totalement publique : l'écran d'inscription doit afficher les
+formules **avant** de créer un compte. Les routes d'administration créent et modifient les formules avec au
+moins une langue existante et un quota d'ateliers configurable (D-FAC-5). Une formule désactivée sort du
+catalogue public et refuse les nouvelles inscriptions, sans affecter les abonnements existants ; une
+modification ne change ni les abonnements ni les factures déjà émis (instantané figé à la souscription).
 
 ### 6.6 Diagnostic (rôle APPRENANT)
 

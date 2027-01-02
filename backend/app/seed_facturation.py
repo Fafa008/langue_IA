@@ -23,6 +23,11 @@ from app.models import (
     Utilisateur,
 )
 from app.services.facturation import prochaine_numero_facture, reference_paiement_simule
+from app.services.formules import (
+    duree_mois_formule_effective,
+    libelle_formule_effectif,
+    prix_mensuel_formule_effectif,
+)
 
 EMAIL_APPRENANT_DEMO = "apprenant@digitheque.mg"
 CLE_FACTURE_DEMO = "SEED-DEMO-ABONNEMENT"
@@ -57,7 +62,10 @@ def charger_facturation_demo(db: Session) -> int:
     mode = db.scalar(select(ModePaiement).where(ModePaiement.libelle == MODE_PAIEMENT_DEMO))
     if formule is None or mode is None:
         return 0
-    montant = (Decimal(formule.prix_mensuel) * formule.duree_mois).quantize(Decimal("0.01"))
+    prix_unitaire = prix_mensuel_formule_effectif(abonnement)
+    quantite = duree_mois_formule_effective(abonnement)
+    libelle = libelle_formule_effectif(abonnement)
+    montant = (Decimal(prix_unitaire) * quantite).quantize(Decimal("0.01"))
     if montant <= 0:
         return 0
 
@@ -80,9 +88,9 @@ def charger_facturation_demo(db: Session) -> int:
         lignes=[
             LigneFacture(
                 id_formule=formule.id_formule,
-                designation=f"Abonnement {formule.libelle}",
-                quantite=formule.duree_mois,
-                prix_unitaire=formule.prix_mensuel,
+                designation=f"Abonnement {libelle}",
+                quantite=quantite,
+                prix_unitaire=prix_unitaire,
                 montant=montant,
             )
         ],
