@@ -10,8 +10,15 @@ function idDepuisUrl(valeur: string): number | null {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-export default function FacturePage({ params }: { params: { idFacture: string } }) {
+export default function FacturePage({
+  params,
+  searchParams,
+}: {
+  params: { idFacture: string };
+  searchParams?: { telecharger?: string | string[] };
+}) {
   const idFacture = idDepuisUrl(params.idFacture);
   if (idFacture === null) notFound();
-  return <FactureDetailView idFacture={idFacture} />;
+  const telecharger = searchParams?.telecharger === "1";
+  return <FactureDetailView idFacture={idFacture} telecharger={telecharger} />;
 }

@@ -4,7 +4,7 @@ import { ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/routes";
 import { facturationService } from "@/services/facturation.service";
 import { afficher } from "@/test/rendu-avec-query";
-import type { Facture } from "@/types/facturation";
+import type { Facture, FactureDetail } from "@/types/facturation";
 
 jest.mock("@/services/facturation.service", () => ({
   facturationService: {
@@ -44,36 +44,111 @@ const FACTURE_PARTIELLE: Facture = {
   statut: "PARTIELLEMENT_PAYEE",
 };
 
+const DETAIL_PAYEE: FactureDetail = {
+  ...FACTURE_PAYEE,
+  paiements: [
+    {
+      idPaiement: 11,
+      idFacture: 2,
+      idEcheance: null,
+      modePaiement: { idModePaiement: 2, libelle: "MVola" },
+      datePaiement: "2026-12-29T10:00:00Z",
+      montant: 300000,
+      reference: "SIM-2026-00011",
+      statut: "VALIDE",
+      estSimule: true,
+    },
+  ],
+};
+
+const DETAIL_PARTIELLE: FactureDetail = {
+  ...FACTURE_PARTIELLE,
+  paiements: [
+    {
+      idPaiement: 12,
+      idFacture: 1,
+      idEcheance: null,
+      modePaiement: { idModePaiement: 1, libelle: "Espèces" },
+      datePaiement: "2026-11-01T10:00:00Z",
+      montant: 20000,
+      reference: "SIM-2026-00012",
+      statut: "VALIDE",
+      estSimule: true,
+    },
+  ],
+};
+
 beforeEach(() => {
   jest.clearAllMocks();
   service.listerFactures.mockResolvedValue([FACTURE_PAYEE, FACTURE_PARTIELLE]);
+  service.detailFacture.mockImplementation(async (id) => (id === 2 ? DETAIL_PAYEE : DETAIL_PARTIELLE));
 });
 
 describe("Mes factures (apprenant, US178)", () => {
-  it("liste les factures avec numéro, dates, montants et statuts du contrat", async () => {
+  it("liste les factures avec numéro, dates, montants, statuts et actions", async () => {
     afficher(<MesFacturesView />);
 
-    expect(await screen.findByText("FAC/2026/00002")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Mes factures" })).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Reste à payer" })).toBeInTheDocument();
+    const cellulePayee = await screen.findByText("FAC/2026/00002", { selector: "td" });
+    expect(screen.getByRole("heading", { name: "Mes factures et paiements" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Reste dû" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Factures" })).toHaveAttribute("href", ROUTES.apprenant.factures);
 
-    const payee = screen.getByText("FAC/2026/00002").closest("tr")!;
-    expect(within(payee).getAllByText("29/12/2026")).toHaveLength(2);
-    expect(within(payee).getAllByText(/300.?000 Ar/)).toHaveLength(2);
+    const payee = cellulePayee.closest("tr")!;
+    expect(within(payee).getByText("29/12/2026")).toBeInTheDocument();
+    expect(within(payee).getByText(/300.?000 Ar/)).toBeInTheDocument();
     expect(within(payee).getByText("0 Ar")).toBeInTheDocument();
     expect(within(payee).getByText("Payée")).toBeInTheDocument();
+    expect(within(payee).getByRole("link", { name: "Voir la facture FAC/2026/00002" })).toHaveAttribute(
+      "href",
+      ROUTES.apprenant.facture(2),
+    );
+    expect(within(payee).getByRole("link", { name: "Télécharger la facture FAC/2026/00002" })).toHaveAttribute(
+      "href",
+      `${ROUTES.apprenant.facture(2)}?telecharger=1`,
+    );
 
-    const partielle = screen.getByText("FAC/2026/00001").closest("tr")!;
+    const partielle = screen.getByText("FAC/2026/00001", { selector: "td" }).closest("tr")!;
     expect(within(partielle).getByText("30/10/2026")).toBeInTheDocument();
-    expect(within(partielle).getByText("29/11/2026")).toBeInTheDocument();
     expect(within(partielle).getByText(/60.?000 Ar/)).toBeInTheDocument();
-    expect(within(partielle).getByText(/20.?000 Ar/)).toBeInTheDocument();
     expect(within(partielle).getByText(/40.?000 Ar/)).toBeInTheDocument();
     expect(within(partielle).getByText("Partiellement payée")).toBeInTheDocument();
-    expect(within(partielle).getByRole("link", { name: "Voir la facture FAC/2026/00001" })).toHaveAttribute(
-      "href",
-      ROUTES.apprenant.facture(1),
-    );
+  });
+
+  it("filtre les factures par statut et par recherche", async () => {
+    afficher(<MesFacturesView />);
+    await screen.findByText("FAC/2026/00002", { selector: "td" });
+
+    const boutons = screen.getByRole("group", { name: "Filtrer les factures" });
+    fireEvent.click(within(boutons).getByRole("button", { name: "À régler" }));
+    expect(within(boutons).getByRole("button", { name: "À régler" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("FAC/2026/00001", { selector: "td" })).toBeInTheDocument();
+    expect(screen.queryByText("FAC/2026/00002", { selector: "td" })).not.toBeInTheDocument();
+
+    fireEvent.click(within(boutons).getByRole("button", { name: "Payées" }));
+    expect(screen.getByText("FAC/2026/00002", { selector: "td" })).toBeInTheDocument();
+    expect(screen.queryByText("FAC/2026/00001", { selector: "td" })).not.toBeInTheDocument();
+
+    fireEvent.click(within(boutons).getByRole("button", { name: "Toutes" }));
+    const recherche = screen.getByRole("searchbox", { name: "Rechercher" });
+    fireEvent.change(recherche, { target: { value: "00001" } });
+    expect(screen.getByText("FAC/2026/00001", { selector: "td" })).toBeInTheDocument();
+    expect(screen.queryByText("FAC/2026/00002", { selector: "td" })).not.toBeInTheDocument();
+
+    fireEvent.change(recherche, { target: { value: "introuvable" } });
+    expect(screen.getByText("Aucune facture ne correspond à ces filtres.")).toBeInTheDocument();
+  });
+
+  it("affiche l'historique des paiements reconstitué depuis le détail des factures", async () => {
+    afficher(<MesFacturesView />);
+
+    const historique = await screen.findByRole("region", { name: "Historique des paiements" });
+    expect(await within(historique).findByText("SIM-2026-00011")).toBeInTheDocument();
+    expect(within(historique).getByText("SIM-2026-00012")).toBeInTheDocument();
+    expect(within(historique).getByText("MVola")).toBeInTheDocument();
+    expect(within(historique).getByText("Espèces")).toBeInTheDocument();
+    expect(within(historique).getByText("29/12/2026")).toBeInTheDocument();
+    expect(within(historique).getByText("01/11/2026")).toBeInTheDocument();
+    expect(within(historique).getAllByText(/300.?000 Ar/).length).toBeGreaterThanOrEqual(1);
   });
 
   it("état vide : aucune facture et lien vers l'abonnement", async () => {
@@ -92,7 +167,7 @@ describe("Mes factures (apprenant, US178)", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Route absente.");
     fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
-    expect(await screen.findByText("FAC/2026/00002")).toBeInTheDocument();
+    expect(await screen.findByText("FAC/2026/00002", { selector: "td" })).toBeInTheDocument();
   });
 
   it("affiche un chargement accessible le temps de la requête", () => {

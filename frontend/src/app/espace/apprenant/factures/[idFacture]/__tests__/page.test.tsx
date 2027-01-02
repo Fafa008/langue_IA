@@ -9,7 +9,12 @@ jest.mock("next/navigation", () => ({
 
 jest.mock("@/components/apprenant/facturation/FactureDetailView", () => ({
   __esModule: true,
-  default: ({ idFacture }: { idFacture: number }) => <p>Détail de la facture {idFacture}</p>,
+  default: ({ idFacture, telecharger }: { idFacture: number; telecharger?: boolean }) => (
+    <p>
+      Détail de la facture {idFacture}
+      {telecharger ? " (téléchargement)" : ""}
+    </p>
+  ),
 }));
 
 describe("page détail de facture (US178)", () => {
@@ -17,6 +22,12 @@ describe("page détail de facture (US178)", () => {
 
   it("transmet l'identifiant numérique valide au détail imprimable", () => {
     const rendu = FacturePage({ params: { idFacture: "15" } });
+    expect(rendu).toBeTruthy();
+    expect(notFound).not.toHaveBeenCalled();
+  });
+
+  it("transmet l'option de téléchargement demandée par la liste", () => {
+    const rendu = FacturePage({ params: { idFacture: "15" }, searchParams: { telecharger: "1" } });
     expect(rendu).toBeTruthy();
     expect(notFound).not.toHaveBeenCalled();
   });

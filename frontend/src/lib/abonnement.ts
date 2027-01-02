@@ -45,8 +45,27 @@ export function formaterHeures(valeur: number): string {
   return `${NOMBRE.format(valeur)} h`;
 }
 
+/** « 12 heures IA », « 1 heure IA », « 0,5 heure IA ». */
+export function formaterHeuresIA(valeur: number): string {
+  const nombre = NOMBRE.format(valeur);
+  return `${nombre} heure${valeur > 1 ? "s" : ""} IA`;
+}
+
 export function formaterAteliers(valeur: number): string {
   return pluriel(valeur, "atelier");
+}
+
+/** Nombre brut formaté en français (sans unité), pour « 9 restants / 12 ». */
+export function formaterNombre(valeur: number): string {
+  return NOMBRE.format(valeur);
+}
+
+/** Pourcentage restant borné entre 0 et 100 ; null si le restant ou le quota est inconnu. */
+export function pourcentageRestant(quota: number, restant: number | null): number | null {
+  if (restant === null || !Number.isFinite(restant)) return null;
+  const total = Math.max(0, quota);
+  if (total === 0) return 0;
+  return Math.min(100, Math.max(0, (Math.max(0, restant) / total) * 100));
 }
 
 /** Codes métier des transitions d'abonnement côté administration (US179). */

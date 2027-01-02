@@ -11,10 +11,14 @@ export interface AbonnementDto {
   quota_heures: number;
   quota_ateliers: number;
   formule: FormuleDto;
-  /** Consommation attendue par US178 (absente d'AbonnementOut aujourd'hui). */
+  /** Consommation exposée par GET /abonnements/me (AbonnementDetailOut, US176). */
   heures_consommees?: number | null;
-  /** Consommation attendue par US178 (absente d'AbonnementOut aujourd'hui). */
+  /** Consommation exposée par GET /abonnements/me (AbonnementDetailOut, US176). */
   ateliers_consommes?: number | null;
+  /** Restant calculé par le backend (US176), jamais négatif. */
+  quota_heures_restant?: number | null;
+  /** Restant calculé par le backend (US176), jamais négatif. */
+  quota_atelier_restant?: number | null;
 }
 
 export const toAbonnement = (dto: AbonnementDto): Abonnement => ({
@@ -27,6 +31,8 @@ export const toAbonnement = (dto: AbonnementDto): Abonnement => ({
   formule: toFormule(dto.formule),
   ...(typeof dto.heures_consommees === "number" ? { heuresConsommees: dto.heures_consommees } : {}),
   ...(typeof dto.ateliers_consommes === "number" ? { ateliersConsommes: dto.ateliers_consommes } : {}),
+  ...(typeof dto.quota_heures_restant === "number" ? { quotaHeuresRestant: dto.quota_heures_restant } : {}),
+  ...(typeof dto.quota_atelier_restant === "number" ? { quotaAtelierRestant: dto.quota_atelier_restant } : {}),
 });
 
 /** Abonnement vu par l'administration (US179) : identifiants apprenant/formule et heures consommées. */

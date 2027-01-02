@@ -22,6 +22,10 @@ export interface Abonnement {
   heuresConsommees?: number;
   /** Nombre d'ateliers consommés sur le quota (US178), absent si non exposé par le backend. */
   ateliersConsommes?: number;
+  /** Heures IA restantes calculées par le backend (US176), si exposées. */
+  quotaHeuresRestant?: number;
+  /** Ateliers restants calculés par le backend (US176), si exposés. */
+  quotaAtelierRestant?: number;
 }
 
 /** Abonnement vu par l'administrateur (US179) : identifiants apprenant/formule et consommation d'heures. */

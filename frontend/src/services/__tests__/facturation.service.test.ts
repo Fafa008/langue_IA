@@ -182,6 +182,46 @@ describe("facturationService", () => {
     expect(headers.Authorization).toBe("Bearer jwt-123");
   });
 
+  it("listerFactures : accepte la forme FactureListOut du backend (sans lignes ni identifiants)", async () => {
+    const fetchMock = mockFetch({
+      body: [
+        {
+          id_facture: 15,
+          numero_facture: "FAC/2026/00015",
+          date_emission: "2026-12-29",
+          date_echeance: "2027-01-29",
+          montant_total: 300000,
+          montant_paye: 100000,
+          statut: "PARTIELLEMENT_PAYEE",
+          type_facture: "ABONNEMENT",
+          devise: "MGA",
+        },
+      ],
+    });
+
+    const factures = await httpFacturationService.listerFactures();
+
+    expect(factures).toEqual([
+      {
+        idFacture: 15,
+        idApprenant: 0,
+        idAbonnement: 0,
+        numeroFacture: "FAC/2026/00015",
+        dateEmission: "2026-12-29",
+        dateEcheance: "2027-01-29",
+        montantRemise: 0,
+        montantTotal: 300000,
+        montantPaye: 100000,
+        statut: "PARTIELLEMENT_PAYEE",
+        typeFacture: "ABONNEMENT",
+        devise: "MGA",
+        lignes: [],
+      },
+    ]);
+    const { url } = fetchCall(fetchMock);
+    expect(url).toBe(`${API}/abonnements/factures`);
+  });
+
   it("detailFacture : GET /factures/{id} avec paiements et échéances optionnels", async () => {
     const fetchMock = mockFetch({
       body: {
@@ -298,11 +338,25 @@ describe("abonnementService", () => {
     expect(headers.Authorization).toBe("Bearer jwt-123");
   });
 
-  it("monAbonnement : mappe la consommation seulement si le backend l'expose", async () => {
-    mockFetch({ body: { ...ABONNEMENT_DTO, statut: "ACTIF", heures_consommees: 3.5, ateliers_consommes: 2 } });
+  it("monAbonnement : mappe la consommation et les restants seulement si le backend les expose", async () => {
+    mockFetch({
+      body: {
+        ...ABONNEMENT_DTO,
+        statut: "ACTIF",
+        heures_consommees: 3.5,
+        ateliers_consommes: 2,
+        quota_heures_restant: 8.5,
+        quota_atelier_restant: 1,
+      },
+    });
 
     const abonnement = await httpAbonnementService.monAbonnement();
 
-    expect(abonnement).toMatchObject({ heuresConsommees: 3.5, ateliersConsommes: 2 });
+    expect(abonnement).toMatchObject({
+      heuresConsommees: 3.5,
+      ateliersConsommes: 2,
+      quotaHeuresRestant: 8.5,
+      quotaAtelierRestant: 1,
+    });
   });
 });

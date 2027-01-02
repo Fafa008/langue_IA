@@ -28,7 +28,7 @@ export const STATUT_PAIEMENT_LABELS: Record<StatutPaiement, string> = {
 };
 
 export const STATUT_ECHEANCE_LABELS: Record<StatutEcheance, string> = {
-  EN_ATTENTE: "En attente",
+  EN_ATTENTE: "À régler",
   PAYEE: "Payée",
   EN_RETARD: "En retard",
   ANNULEE: "Annulée",
