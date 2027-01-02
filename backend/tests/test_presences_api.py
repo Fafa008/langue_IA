@@ -7,7 +7,13 @@ from sqlalchemy import func, select
 from app.models import Presence, Reservation, Role, StatutPresence, StatutReservation
 from app.services import ateliers as service
 from tests.conftest import creer_utilisateur, entete
-from tests.fabriques_ateliers import ajouter_diagnostic, creer_apprenant_pret, creer_atelier, creer_formateur
+from tests.fabriques_ateliers import (
+    ajouter_abonnement,
+    ajouter_diagnostic,
+    creer_apprenant_pret,
+    creer_atelier,
+    creer_formateur,
+)
 
 API = "/api/v1"
 
@@ -15,6 +21,7 @@ API = "/api/v1"
 def _inscrire(client, db, atelier, email: str, prenom: str, nom: str):
     apprenant = creer_utilisateur(db, Role.APPRENANT, email=email, prenom=prenom, nom=nom)
     ajouter_diagnostic(db, apprenant, "en", "B2")
+    ajouter_abonnement(db, apprenant)
     reponse = client.post(
         f"{API}/ateliers/{atelier.id_atelier}/reservations",
         headers=entete(apprenant),

@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import (
+    Abonnement,
     Apprenant,
     Atelier,
     Formateur,
@@ -30,12 +31,18 @@ from app.models import (
     TestDiagnostic,
     Utilisateur,
 )
+from app.services.formules import langues_formule_effectives
 from app.services.parcours import referentiel_de_langue
 from app.services.regles_ateliers import (
     DiagnosticResume,
+    abonnement_actif,
+    atelier_dans_periode,
+    date_utc,
     fin_atelier,
+    langue_incluse,
     niveau_courant,
     niveau_suffisant,
+    quota_atelier_restant,
     quota_restitue,
     se_chevauchent,
 )
@@ -149,8 +156,20 @@ def _niveau_courant(db: Session, id_apprenant: int, id_langue: int) -> str | Non
 
 def _verifier_reservation(
     db: Session, id_apprenant: int, atelier: Atelier, instant: datetime, verrou: bool = True
-) -> None:
-    """Vérifie les conditions pédagogiques et la capacité, sans dépendre d'un abonnement ou de son quota.
+) -> Abonnement:
+    """Vérifie les conditions pédagogiques, l'abonnement et le quota, sans écrire.
+
+    Ordre des contrôles (le premier échec l'emporte) :
+    1. l'atelier n'est pas annulé (``ATELIER_NON_OUVERT``) ni passé (``ATELIER_PASSE``) ;
+    2. le niveau de l'apprenant atteint le niveau requis (``NIVEAU_INCONNU``, ``NIVEAU_INSUFFISANT``) ;
+    3. pas de réservation active sur l'atelier (``DOUBLE_RESERVATION``) ni de chevauchement
+       (``CHEVAUCHEMENT_APPRENANT``) ;
+    4. un abonnement actif existe (``ABONNEMENT_INACTIF`` ; plusieurs abonnements actifs est l'anomalie R37,
+       journalisée et refusée, sans choix arbitraire) ;
+    5. l'atelier a lieu dans la période de l'abonnement (``HORS_PERIODE_ABONNEMENT``) ;
+    6. la langue de l'atelier est incluse dans la formule (``LANGUE_NON_INCLUSE``) ;
+    7. le quota d'ateliers de l'abonnement n'est pas épuisé (``QUOTA_EPUISE``) ;
+    8. une place reste (``ATELIER_COMPLET``).
 
     Sert aussi, sans écriture, à indiquer à l'apprenant si un atelier lui est réservable (et pourquoi pas).
     """
@@ -184,20 +203,37 @@ def _verifier_reservation(
         if se_chevauchent(atelier.date_heure, fin, autre.date_heure, fin_atelier(autre.date_heure, autre.duree)):
             raise ErreurAtelier(CodeErreurAtelier.CHEVAUCHEMENT_APPRENANT)
 
+    abonnements = db.scalars(select(Abonnement).where(Abonnement.id_apprenant == id_apprenant)).all()
+    abonnement = abonnement_actif(abonnements, date_utc(instant))
+    if abonnement is None:
+        raise ErreurAtelier(CodeErreurAtelier.ABONNEMENT_INACTIF)
+    if not atelier_dans_periode(abonnement, atelier.date_heure):
+        raise ErreurAtelier(CodeErreurAtelier.HORS_PERIODE_ABONNEMENT)
+    if not langue_incluse((langue.code for langue in langues_formule_effectives(abonnement)), atelier.langue.code):
+        raise ErreurAtelier(CodeErreurAtelier.LANGUE_NON_INCLUSE)
+    imputees = db.scalars(select(Reservation).where(Reservation.id_abonnement == abonnement.id_abonnement)).all()
+    if quota_atelier_restant(abonnement, imputees) == 0:
+        raise ErreurAtelier(CodeErreurAtelier.QUOTA_EPUISE)
+
     if nombre_confirmees(db, atelier.id_atelier) >= atelier.capacite_max:
         raise ErreurAtelier(CodeErreurAtelier.ATELIER_COMPLET)
 
+    return abonnement
+
 
 def reserver(db: Session, id_apprenant: int, id_atelier: int, instant: datetime | None = None) -> Reservation:
-    """Réserve une place (immédiatement CONFIRMEE, AT1) ; l'atelier passe COMPLET à la dernière place."""
+    """Réserve une place (immédiatement CONFIRMEE, AT1) ; l'atelier passe COMPLET à la dernière place.
+
+    La réservation est imputée à l'abonnement actif validé par :func:`_verifier_reservation`.
+    """
     instant = instant or maintenant()
     try:
         atelier = _atelier(db, id_atelier, verrou=True)
-        _verifier_reservation(db, id_apprenant, atelier, instant)
+        abonnement = _verifier_reservation(db, id_apprenant, atelier, instant)
         reservation = Reservation(
             id_apprenant=id_apprenant,
             id_atelier=atelier.id_atelier,
-            id_abonnement=None,
+            id_abonnement=abonnement.id_abonnement,
             date_reservation=instant,
             statut=StatutReservation.CONFIRMEE,
         )

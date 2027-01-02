@@ -87,7 +87,7 @@ class TestParcoursBAnnulationAnticipee:
         reponse = client.delete(f"{API}/reservations/{id_reservation}", headers=headers)
         assert reponse.status_code == 200
         corps = reponse.json()
-        assert (corps["reservation"]["statut"], corps["quota_restitue"]) == ("ANNULEE", None)
+        assert (corps["reservation"]["statut"], corps["quota_restitue"]) == ("ANNULEE", True)
         assert corps["reservation"]["date_annulation"] is not None
 
         db.expire_all()

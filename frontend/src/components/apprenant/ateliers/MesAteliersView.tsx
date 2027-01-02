@@ -8,7 +8,7 @@ import Toast from "@/components/ui/Toast";
 import { useAnnulerReservation, useMesReservations } from "@/hooks/useReservations";
 import { getErrorMessage } from "@/lib/api-client";
 import { formatJourAtelier, formatPlageHoraire } from "@/lib/atelier";
-import { historique } from "@/lib/reservation";
+import { historique, messageAnnulation } from "@/lib/reservation";
 import { ROUTES } from "@/lib/routes";
 import type { Reservation } from "@/types/atelier";
 import AtelierDetailPanel from "./AtelierDetailPanel";
@@ -131,13 +131,7 @@ export default function MesAteliersView() {
             annuler.mutate(action.reservation.idReservation, {
               onSuccess: ({ quotaRestitue }) => {
                 setAction(null);
-                let message = "Réservation annulée.";
-                if (quotaRestitue === true) {
-                  message = "Réservation annulée. L'atelier vous est recrédité sur votre abonnement.";
-                } else if (quotaRestitue === false) {
-                  message = "Réservation annulée. L'atelier reste décompté de votre abonnement (annulation à moins de 24 h).";
-                }
-                setToast(message);
+                setToast(messageAnnulation(quotaRestitue));
               },
             })
           }
@@ -163,7 +157,7 @@ function ListeVide({ onglet }: { onglet: Onglet }) {
   );
 }
 
-/** Affiche le récapitulatif avant confirmation, sans présumer du rattachement à un abonnement. */
+/** Affiche le récapitulatif avant confirmation ; la restitution réelle du quota est annoncée après réponse du backend. */
 function DescriptionAnnulation({ reservation }: { reservation: Reservation }) {
   const { atelier } = reservation;
   return (

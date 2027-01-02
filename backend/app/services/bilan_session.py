@@ -17,6 +17,7 @@ from app.schemas.bilan import BilanFormateurOut, BilanSessionCreate, BilanSessio
 from app.schemas.ia import ContexteApprenantIA, EntreeBilanIA, MessageHistoriqueIA, RequeteBilanIA
 from app.services.analyse_diagnostic import LANGUES_IA, NIVEAUX_IA
 from app.services.ia import ErreurServiceIA, analyser_bilan_session
+from app.services.quota_ia import journaliser_appel_ia
 
 logger = logging.getLogger(__name__)
 
@@ -78,11 +79,14 @@ def creer_bilan_session(id_user: int, id_parcours: int, corps: BilanSessionCreat
     """Synthétiser les erreurs récurrentes d'une session puis enregistrer le bilan."""
     requete, id_parcours_valide, code_langue, niveau = _preparer(id_user, id_parcours, corps)
 
+    module = "analyser_bilan_session"
     try:
         enveloppe = analyser_bilan_session(requete)
     except ErreurServiceIA as erreur:
+        journaliser_appel_ia(id_user, module, succes=False)
         logger.warning("Bilan IA indisponible (parcours=%s, code=%s)", id_parcours, erreur.code)
         raise ErreurBilan(_code_pour_erreur_ia(erreur.code)) from None
+    journaliser_appel_ia(id_user, module, succes=True)
 
     erreurs = [erreur.model_dump() for erreur in enveloppe.resultat.erreurs]
     with SessionLocal() as db:

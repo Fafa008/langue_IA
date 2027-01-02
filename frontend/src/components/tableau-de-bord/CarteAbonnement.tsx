@@ -1,18 +1,13 @@
 "use client";
 
-import { BadgeCheck } from "lucide-react";
+import { Crown, ReceiptText } from "lucide-react";
+import Link from "next/link";
 import { useMonAbonnement } from "@/hooks/useFacturation";
+import { CLASSES_STATUT_ABONNEMENT } from "@/lib/abonnement";
 import { formatDateCourte } from "@/lib/date";
 import { formatAriary, pluriel } from "@/lib/format";
 import { STATUT_ABONNEMENT_LABELS } from "@/lib/roles";
-import type { StatutAbonnement } from "@/types/abonnement";
-
-const TONS_STATUT: Record<StatutAbonnement, string> = {
-  ACTIF: "bg-success/10 text-success-dark",
-  EN_ATTENTE: "bg-warning/10 text-warning-dark",
-  SUSPENDU: "bg-error/10 text-error-dark",
-  EXPIRE: "bg-background text-content-secondary",
-};
+import { ROUTES } from "@/lib/routes";
 
 /** Abonnement courant de l'apprenant : formule, période, quotas et statut lisible. */
 export default function CarteAbonnement() {
@@ -25,14 +20,14 @@ export default function CarteAbonnement() {
     <section aria-labelledby="titre-mon-abonnement" className="card">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-2">
-          <BadgeCheck size={22} className="text-primary" aria-hidden />
+          <Crown size={22} className="text-primary" aria-hidden />
           <h2 id="titre-mon-abonnement" className="text-h3 text-primary">
             Mon abonnement
           </h2>
         </div>
         <span
           className={`rounded-full px-2.5 py-1 text-small font-semibold ${
-            TONS_STATUT[abonnement.statut]
+            CLASSES_STATUT_ABONNEMENT[abonnement.statut]
           }`}
         >
           {STATUT_ABONNEMENT_LABELS[abonnement.statut]}
@@ -46,6 +41,16 @@ export default function CarteAbonnement() {
       <p className="mt-2 text-small text-content-secondary">
         {abonnement.quotaHeures} h de cours incluses · {pluriel(abonnement.quotaAteliers, "atelier")}
       </p>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Link href={ROUTES.apprenant.abonnement} className="btn-secondary px-4 py-2">
+          <Crown size={17} aria-hidden />
+          Détail et quotas
+        </Link>
+        <Link href={ROUTES.apprenant.factures} className="btn-secondary px-4 py-2">
+          <ReceiptText size={17} aria-hidden />
+          Mes factures
+        </Link>
+      </div>
     </section>
   );
 }

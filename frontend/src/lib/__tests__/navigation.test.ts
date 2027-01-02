@@ -1,3 +1,4 @@
+import { Crown, ReceiptText } from "lucide-react";
 import { ACCUEIL_PAR_ROLE, estActif, NAVIGATION } from "@/lib/navigation";
 import { ROLES } from "@/lib/roles";
 import { ROUTES } from "@/lib/routes";
@@ -34,6 +35,31 @@ describe("navigation par rôle", () => {
     const chat = NAVIGATION.APPRENANT.find((item) => item.href === ROUTES.apprenant.chat);
     expect(chat).toMatchObject({ label: "Tuteur IA" });
     expect(chat?.bientot).toBeUndefined();
+  });
+
+  it("« Mon abonnement » et « Mes factures » sont accessibles avec les icônes Crown et ReceiptText", () => {
+    const abonnement = NAVIGATION.APPRENANT.find((item) => item.href === ROUTES.apprenant.abonnement);
+    const factures = NAVIGATION.APPRENANT.find((item) => item.href === ROUTES.apprenant.factures);
+    expect(abonnement).toMatchObject({ label: "Mon abonnement", icon: Crown });
+    expect(factures).toMatchObject({ label: "Mes factures", icon: ReceiptText });
+    expect(abonnement?.bientot).toBeUndefined();
+    expect(factures?.bientot).toBeUndefined();
+    expect(estActif(factures!, ROUTES.apprenant.facture(12))).toBe(true);
+  });
+
+  it("l'administration donne accès aux abonnements/formules et à la facturation, sans doublon Réservations/Formations", () => {
+    const abonnements = NAVIGATION.ADMINISTRATEUR.find((item) => item.href === ROUTES.admin.abonnements);
+    const factures = NAVIGATION.ADMINISTRATEUR.find((item) => item.href === ROUTES.admin.factures);
+    expect(abonnements).toMatchObject({ label: "Abonnements et formules", icon: Crown });
+    expect(factures).toMatchObject({ label: "Facturation et paiements", icon: ReceiptText });
+    expect(abonnements?.bientot).toBeUndefined();
+    expect(factures?.bientot).toBeUndefined();
+    expect(estActif(abonnements!, ROUTES.admin.formules.nouvelle)).toBe(true);
+    expect(estActif(abonnements!, ROUTES.admin.formules.modifier(2))).toBe(true);
+    expect(estActif(factures!, ROUTES.admin.facture(15))).toBe(true);
+    const labels = NAVIGATION.ADMINISTRATEUR.map((item) => item.label);
+    expect(labels).not.toContain("Réservations");
+    expect(labels).not.toContain("Formations");
   });
 
   it("« Mon parcours » reste en évidence sur les pages des modules et des leçons", () => {

@@ -1,9 +1,10 @@
 import type { Abonnement } from "./abonnement";
 
-/* Facturation : modes de paiement, facture, paiement et résultat du paiement simulé (US172/US177). */
+/* Facturation : modes de paiement, facture, paiement et résultat du paiement simulé (US172/US177/US178). */
 
 export type StatutFacture = "EN_ATTENTE" | "PARTIELLEMENT_PAYEE" | "PAYEE" | "ANNULEE";
 export type StatutPaiement = "EN_ATTENTE" | "VALIDE" | "ECHOUE" | "REMBOURSE";
+export type StatutEcheance = "EN_ATTENTE" | "PAYEE" | "EN_RETARD" | "ANNULEE";
 
 export interface ModePaiement {
   idModePaiement: number;
@@ -37,6 +38,16 @@ export interface Facture {
   lignes: LigneFacture[];
 }
 
+/** Échéance d'une facture (contrat attendu par US178, présente seulement sur le détail). */
+export interface Echeance {
+  idEcheance: number;
+  idFacture: number;
+  /** Date ISO 8601 (AAAA-MM-JJ) */
+  datePrevue: string;
+  montantDu: number;
+  statut: StatutEcheance;
+}
+
 export interface Paiement {
   idPaiement: number;
   idFacture: number;
@@ -48,6 +59,27 @@ export interface Paiement {
   reference: string;
   statut: StatutPaiement;
   estSimule: boolean;
+}
+
+/** Facture détaillée : champs de `Facture` + paiements et, si présentes, échéances (US178). */
+export interface FactureDetail extends Facture {
+  paiements?: Paiement[];
+  echeances?: Echeance[];
+}
+
+/** Facture vue par l'administrateur dans la liste paginée (sans les lignes de détail). */
+export type FactureAdmin = Omit<Facture, "lignes">;
+
+/** Filtres de la liste d'administration des factures (contrat GET /admin/factures). */
+export interface FacturesAdminFiltres {
+  statut: StatutFacture | null;
+  /** Date ISO 8601 (AAAA-MM-JJ), incluse, sur date_emission. */
+  dateDebut: string | null;
+  dateFin: string | null;
+  /** Numéro de page, à partir de 1. */
+  page: number;
+  /** Taille de page (10, 20 ou 50). */
+  taille: number;
 }
 
 export interface ResultatPaiementSimule {

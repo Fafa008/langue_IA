@@ -35,8 +35,10 @@ from app.models.facturation import (
     ModePaiement,
     Paiement,
     Remise,
+    abonnement_langue,
     formule_langue,
 )
+from app.models.ia import LogIA
 from app.models.parcours import Exercice, Parcours, ParcoursExercice, ProgressionLecon
 from app.models.pedagogie import Certification, Langue, Niveau, langue_niveau
 from app.models.roles import Permission, RoleRBAC, role_permission
@@ -66,6 +68,7 @@ __all__ = [
     "JournalChatbot",
     "Langue",
     "LigneFacture",
+    "LogIA",
     "MessageChatbot",
     "ModePaiement",
     "Niveau",
@@ -99,6 +102,7 @@ __all__ = [
     "TestDiagnostic",
     "TypeExercice",
     "Utilisateur",
+    "abonnement_langue",
     "apprenant_langue",
     "formule_langue",
     "langue_niveau",

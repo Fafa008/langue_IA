@@ -60,6 +60,7 @@ from app.services.lecture_parcours import parcours_en_cours
 from app.services.memoire_chatbot import identifiant_profil, persister_charge
 from app.services.parcours import niveau_estime, referentiel_de_langue
 from app.services.quota_chatbot import QuotaDepasseChatbot, consommer_echange, terminer_session
+from app.services.quota_ia import journaliser_appel_ia, verifier_acces_heures
 
 logger = logging.getLogger(__name__)
 
@@ -120,6 +121,8 @@ def envoyer_message(id_user: int, corps: ChatbotMessageIn) -> ChatbotMessageOut:
         niveau_confirme = parcours.test_diagnostic.niveau_final is not None
         if code_langue not in LANGUES_IA or niveau not in NIVEAUX_IA[referentiel]:
             raise ErreurChatbot(CodeErreurChatbot.LANGUE_NON_PRISE_EN_CHARGE)
+        # Refus AVANT de consommer un échange de la session de chat : aucun appel IA ni LogIA en cas de refus.
+        verifier_acces_heures(id_user)
 
         historique = lire(db, id_apprenant=id_user, identifiant_session=corps.identifiant_session)
         try:
@@ -144,16 +147,20 @@ def envoyer_message(id_user: int, corps: ChatbotMessageIn) -> ChatbotMessageOut:
             identifiant_session=corps.identifiant_session,
         ),
     )
+    module = "envoyer_message_chatbot"
     try:
         enveloppe = envoyer_message_chatbot(requete)
     except ErreurServiceIA as erreur:
+        journaliser_appel_ia(id_user, module, succes=False)
         logger.warning("Chat IA indisponible (code=%s)", erreur.code)
         raise ErreurChatbot(_code_pour_erreur_ia(erreur.code)) from None
 
     resultat = enveloppe.resultat
     if not verifier_corrections(resultat, corps.message):
+        journaliser_appel_ia(id_user, module, succes=False)
         logger.warning("Corrections IA incohérentes refusées")
         raise ErreurChatbot(CodeErreurChatbot.IA_REPONSE_INVALIDE)
+    journaliser_appel_ia(id_user, module, succes=True)
 
     duree_ms = max(0, int(round((time.monotonic() - debut) * 1000)))
     with SessionLocal() as db:
@@ -230,7 +237,10 @@ def terminer_session_chat(id_user: int, identifiant_session: str) -> ChatbotSess
         try:
             charge = clore_session_chatbot(requete).resultat
         except ErreurServiceIA as erreur:
+            journaliser_appel_ia(id_user, "clore_session_chatbot", succes=False)
             logger.warning("Clôture IA indisponible (code=%s) ; mémoire long terme non enregistrée", erreur.code)
+        else:
+            journaliser_appel_ia(id_user, "clore_session_chatbot", succes=True)
 
     with SessionLocal() as db:
         if charge is not None:
@@ -266,6 +276,7 @@ def generer_exercice_cible(id_user: int, corps: ExerciceCibleChatbotIn) -> Exerc
         )
         niveau_effectif = niveau if niveau_confirme else NIVEAUX_IA[referentiel][0]
 
+    verifier_acces_heures(id_user)
     requete = RequeteExerciceIA(
         request_id=uuid4(),
         contexte=contexte,
@@ -276,15 +287,19 @@ def generer_exercice_cible(id_user: int, corps: ExerciceCibleChatbotIn) -> Exerc
             niveau=niveau_effectif,
         ),
     )
+    module = "generer_exercice_chatbot"
     try:
         resultat = generer_exercice_chatbot(requete).resultat
     except ErreurServiceIA as erreur:
+        journaliser_appel_ia(id_user, module, succes=False)
         logger.warning("Exercice ciblé IA indisponible (code=%s)", erreur.code)
         raise ErreurChatbot(_code_pour_erreur_ia(erreur.code)) from None
 
     if resultat.niveau not in NIVEAUX_IA[referentiel]:
+        journaliser_appel_ia(id_user, module, succes=False)
         logger.warning("Niveau d'exercice IA hors référentiel refusé")
         raise ErreurChatbot(CodeErreurChatbot.IA_REPONSE_INVALIDE)
+    journaliser_appel_ia(id_user, module, succes=True)
 
     with SessionLocal() as db:
         langue = db.scalar(select(Langue).where(Langue.code == code_langue))
@@ -361,6 +376,7 @@ def verifier_corrections_separees(resultat: ResultatCorrectionChatbotIA, message
 def corriger_message(id_user: int, corps: CorrectionChatbotIn) -> CorrectionChatbotOut:
     """Corriger le dernier message via l'agent dédié ; la conversation avec le tuteur n'est pas interrompue."""
     contexte = _contexte_agent(id_user)
+    verifier_acces_heures(id_user)
     requete = RequeteCorrectionChatbotIA(
         request_id=uuid4(),
         contexte=contexte,
@@ -370,16 +386,20 @@ def corriger_message(id_user: int, corps: CorrectionChatbotIn) -> CorrectionChat
             identifiant_session=corps.identifiant_session,
         ),
     )
+    module = "corriger_message_chatbot"
     try:
         enveloppe = corriger_message_chatbot(requete)
     except ErreurServiceIA as erreur:
+        journaliser_appel_ia(id_user, module, succes=False)
         logger.warning("Correction chat IA indisponible (code=%s)", erreur.code)
         raise ErreurChatbot(_code_pour_erreur_ia(erreur.code)) from None
 
     resultat = enveloppe.resultat
     if not verifier_corrections_separees(resultat, corps.message):
+        journaliser_appel_ia(id_user, module, succes=False)
         logger.warning("Corrections IA séparées incohérentes refusées")
         raise ErreurChatbot(CodeErreurChatbot.IA_REPONSE_INVALIDE)
+    journaliser_appel_ia(id_user, module, succes=True)
 
     return CorrectionChatbotOut(
         corrections=[
@@ -398,6 +418,7 @@ def corriger_message(id_user: int, corps: CorrectionChatbotIn) -> CorrectionChat
 def traduire_message(id_user: int, corps: TraductionChatbotIn) -> TraductionChatbotOut:
     """Traduire une réponse du tuteur via l'agent dédié, cache IA indexé par ``id_message``."""
     contexte = _contexte_agent(id_user)
+    verifier_acces_heures(id_user)
     requete = RequeteTraductionChatbotIA(
         request_id=uuid4(),
         contexte=contexte,
@@ -407,16 +428,20 @@ def traduire_message(id_user: int, corps: TraductionChatbotIn) -> TraductionChat
             message=corps.message,
         ),
     )
+    module = "traduire_message_chatbot"
     try:
         enveloppe = traduire_message_chatbot(requete)
     except ErreurServiceIA as erreur:
+        journaliser_appel_ia(id_user, module, succes=False)
         logger.warning("Traduction chat IA indisponible (code=%s)", erreur.code)
         raise ErreurChatbot(_code_pour_erreur_ia(erreur.code)) from None
 
     resultat = enveloppe.resultat
     if resultat.id_message != corps.id_message:
+        journaliser_appel_ia(id_user, module, succes=False)
         logger.warning("Traduction IA avec un identifiant de message incohérent refusée")
         raise ErreurChatbot(CodeErreurChatbot.IA_REPONSE_INVALIDE)
+    journaliser_appel_ia(id_user, module, succes=True)
 
     return TraductionChatbotOut(
         id_message=resultat.id_message,

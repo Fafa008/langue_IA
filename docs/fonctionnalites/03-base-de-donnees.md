@@ -65,7 +65,7 @@ Le point structurant : **un rôle = une ligne dans une table de spécialisation*
 `id_user`. Un changement de rôle **crée** la nouvelle ligne et **conserve** les anciennes. On ne perd donc
 jamais l'historique d'un apprenant devenu formateur.
 
-### 2.3 Pédagogie et facturation (7 tables)
+### 2.3 Pédagogie et facturation (8 tables)
 
 | Table | Rôle | Champs notables |
 | --- | --- | --- |
@@ -73,16 +73,19 @@ jamais l'historique d'un apprenant devenu formateur.
 | `niveau` | CECRL et HSK | `code` unique (`A1`, `HSK 3`) |
 | `langue_niveau` | niveaux ouverts par langue | PK composite, FK `CASCADE` |
 | `certification` | certifications d'une langue (DELF, IELTS, HSK…) | FK `langue` `CASCADE`, `libelle` unique par langue (casse ignorée) |
-| `formule` | abonnement commercial | `prix_mensuel`, `duree_mois`, `quota_heures`, `quota_ateliers` |
-| `formule_langue` | langues couvertes | **aucune ligne = toutes les langues** |
-| `abonnement` | souscription d'un apprenant | `date_debut`, `date_fin`, `statut`, quotas **copiés** |
+| `formule` | abonnement commercial | `prix_mensuel`, `duree_mois`, `quota_heures`, `quota_ateliers`, `est_actif` |
+| `formule_langue` | langues couvertes | **aucune ligne = toutes les langues** (formules du seed) |
+| `abonnement` | souscription d'un apprenant | `date_debut`, `date_fin`, `statut`, quotas et instantané de formule (`libelle_formule`, `prix_mensuel_formule`, `duree_mois_formule`) |
+| `abonnement_langue` | langues de la formule copiées à la souscription | PK composite (US180) |
 
 Deux règles métier sont dans le schéma, pas dans le code applicatif :
 
 - **`formule_langue` vide signifie « toutes les langues »** : c'est `register` qui interprète
-  `couvertes = {…}` et refuse une langue non couverte ;
-- **les quotas sont copiés à la souscription** : modifier une formule plus tard ne change **pas** les
-  abonnements existants. C'est volontaire (droit acquis).
+  `couvertes = {…}` et refuse une langue non couverte ; les créations administratives (US180) exigent au
+  moins une langue ;
+- **les quotas et l'instantané de la formule sont copiés à la souscription** : modifier ou désactiver une
+  formule plus tard ne change **pas** les abonnements existants ni les factures. C'est volontaire (droit
+  acquis).
 
 ### 2.4 Diagnostic (3 tables)
 

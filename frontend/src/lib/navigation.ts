@@ -1,14 +1,14 @@
 import {
   BookOpen,
-  CalendarCheck,
   CalendarDays,
   ClipboardList,
+  Crown,
   FileBarChart,
   Globe,
-  GraduationCap,
   House,
   LayoutDashboard,
   ClipboardCheck,
+  ReceiptText,
   TrendingUp,
   MessageSquare,
   Presentation,
@@ -60,6 +60,8 @@ const APPRENANT: NavItem[] = [
   { label: "Tuteur IA", href: ROUTES.apprenant.chat, icon: MessageSquare },
   // Mes ateliers et le catalogue (sous-page « reserver ») : « Mes inscriptions » en ferait doublon
   { label: "Ateliers", href: ROUTES.apprenant.ateliers, icon: CalendarDays, actifSurSousPages: true },
+  { label: "Mon abonnement", href: ROUTES.apprenant.abonnement, icon: Crown },
+  { label: "Mes factures", href: ROUTES.apprenant.factures, icon: ReceiptText, actifSurSousPages: true },
   { label: "Mon profil", href: ROUTES.profil, icon: UserRound },
   { label: "Paramètres", href: ROUTES.apprenant.parametres, icon: Settings, bientot: true },
 ];
@@ -80,9 +82,11 @@ const ADMINISTRATEUR: NavItem[] = [
   { label: "Utilisateurs", href: ROUTES.admin.utilisateurs, icon: UsersRound },
   { label: "Formateurs", href: ROUTES.admin.formateurs, icon: Presentation },
   { label: "Ateliers", href: ROUTES.admin.ateliers, icon: CalendarDays },
-  { label: "Réservations", href: ROUTES.admin.reservations, icon: CalendarCheck, bientot: true },
-  { label: "Formations", href: ROUTES.admin.formations, icon: GraduationCap, bientot: true },
   { label: "Langues et niveaux", href: ROUTES.admin.langues, icon: Globe, aussiActifSur: [ROUTES.admin.niveaux] },
+  /** Abonnements et formules, y compris les pages de création / modification d'une formule. */
+  { label: "Abonnements et formules", href: ROUTES.admin.abonnements, icon: Crown, actifSurSousPages: true },
+  /** Facturation et paiements : liste des factures et détail d'une facture. */
+  { label: "Facturation et paiements", href: ROUTES.admin.factures, icon: ReceiptText, actifSurSousPages: true },
   { label: "Rapports", href: ROUTES.admin.rapports, icon: FileBarChart, bientot: true },
   { label: "Paramètres", href: ROUTES.admin.parametres, icon: Settings, bientot: true },
 ];

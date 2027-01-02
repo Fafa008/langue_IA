@@ -538,11 +538,12 @@ Invoke-RestMethod http://localhost:8000/api/v1/roles -Headers $entetes | Convert
 
 Garde-fou : retirer `roles:manage` au **dernier** rôle qui le possède renvoie `409`.
 
-### 6.6 Le catalogue des formules
+### 6.6 Le catalogue et l'administration des formules
 
-`GET /formules` est **public** et alimente le sélecteur d'inscription. Il n'existe **aucune** route
-d'administration des formules : les formules viennent du seed et ne peuvent pas être créées ni modifiées par
-l'interface. L'administrateur n'a donc pas de page « Formules ».
+`GET /formules` est **public** et alimente le sélecteur d'inscription (formules actives uniquement). Depuis
+US180, les routes `/admin/formules` (liste, consultation, création, modification, suppression, désactivation
+et réactivation) permettent à l'administrateur de gérer les formules, avec au moins une langue existante et
+les quotas configurables (D-FAC-5). L'interface d'administration dédiée reste à construire côté frontend.
 
 ### 6.7 Ce qui est partiel ou absent pour l'administrateur
 
@@ -550,7 +551,7 @@ l'interface. L'administrateur n'a donc pas de page « Formules ».
 | --- | --- | --- |
 | Compteur d'ateliers | 🟡 | réel, mais toujours `0` |
 | Écran de gestion des rôles | 🔌 | API prête, aucun écran |
-| Écran de gestion des formules | ⛔ | aucune route, aucune page |
+| Écran de gestion des formules | 🔌 | routes `/admin/formules` prêtes (US180), aucune page |
 | Ateliers | ⛔ | entrée « Bientôt », table vide |
 | Réservations | ⛔ | entrée « Bientôt », aucune table |
 | Formations | ⛔ | entrée « Bientôt », aucune table |

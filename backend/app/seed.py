@@ -54,6 +54,7 @@ from app.seed_diagnostic import charger_questions_demo
 from app.seed_facturation import charger_facturation_demo
 from app.seed_parcours import charger_parcours_demo
 from app.seed_phase_demo import charger_comptes_phase_demo
+from app.services.formules import copier_instantane_formule
 
 logger = logging.getLogger(__name__)
 
@@ -189,16 +190,16 @@ def charger_comptes_demo(db: Session) -> None:
             formule = db.scalar(select(Formule).where(Formule.libelle == "Luxe"))
             utilisateur.apprenant = Apprenant(date_naissance=date(2000, 5, 1), langues=list(langues))
             if formule:
-                utilisateur.apprenant.abonnements.append(
-                    Abonnement(
-                        formule=formule,
-                        date_debut=date.today(),
-                        date_fin=date.today() + timedelta(days=365),
-                        statut=StatutAbonnement.ACTIF,
-                        quota_heures=formule.quota_heures,
-                        quota_ateliers=formule.quota_ateliers,
-                    )
+                abonnement = Abonnement(
+                    formule=formule,
+                    date_debut=date.today(),
+                    date_fin=date.today() + timedelta(days=365),
+                    statut=StatutAbonnement.ACTIF,
+                    quota_heures=formule.quota_heures,
+                    quota_ateliers=formule.quota_ateliers,
                 )
+                copier_instantane_formule(abonnement, formule)
+                utilisateur.apprenant.abonnements.append(abonnement)
         elif role == Role.FORMATEUR:
             # Un formateur n'enseigne qu'une langue : l'anglais (le second formateur, le français)
             utilisateur.formateur = Formateur(

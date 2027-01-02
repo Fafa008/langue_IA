@@ -27,13 +27,18 @@ export const ENDPOINTS = {
   formules: `${API}/formules`,
   /** Modes de paiement actifs (route attendue par US177, absente du backend actuel : voir contrat). */
   modesPaiement: `${API}/modes-paiement`,
-  /**
-   * Abonnement de l'apprenant connecté et paiement simulé (US172).
-   * `monAbonnement` est attendu par US177 mais n'est pas encore exposé par le backend actuel.
-   */
+  /** Abonnement de l'apprenant connecté et paiement simulé (US172 / US173). */
   abonnements: {
     monAbonnement: `${API}/abonnements/me`,
     paiementSimule: (idAbonnement: number) => `${API}/abonnements/${idAbonnement}/paiements/simules`,
+  },
+  /**
+   * Factures de l'apprenant connecté.
+   * Routes de lecture exposées par backend/app/api/routes/facturation.py (US173).
+   */
+  factures: {
+    liste: `${API}/abonnements/factures`,
+    detail: (idFacture: number) => `${API}/abonnements/factures/${idFacture}`,
   },
   diagnostic: {
     langues: `${API}/diagnostic/langues`,
@@ -92,9 +97,20 @@ export const ENDPOINTS = {
     presence: (idAtelier: number, idReservation: number) =>
       `${API}/ateliers/${idAtelier}/reservations/${idReservation}/presence`,
   },
-  /** Tableau de bord de l'administrateur */
+  /** Administration : tableau de bord, facturation et formules (rôle ADMINISTRATEUR) */
   admin: {
     statistiques: `${API}/admin/statistiques`,
     inscriptions: `${API}/admin/statistiques/inscriptions`,
+    /** Abonnements et factures (US179) : listes paginées/filtrées et transitions. */
+    abonnements: `${API}/admin/abonnements`,
+    suspendreAbonnement: (idAbonnement: number) => `${API}/admin/abonnements/${idAbonnement}/suspendre`,
+    reactiverAbonnement: (idAbonnement: number) => `${API}/admin/abonnements/${idAbonnement}/reactiver`,
+    factures: `${API}/admin/factures`,
+    facture: (idFacture: number) => `${API}/admin/factures/${idFacture}`,
+    /** Formules d'abonnement (US180) : listes paginées, création, modification, désactivation, réactivation. */
+    formules: `${API}/admin/formules`,
+    formule: (idFormule: number) => `${API}/admin/formules/${idFormule}`,
+    desactiverFormule: (idFormule: number) => `${API}/admin/formules/${idFormule}/desactiver`,
+    reactiverFormule: (idFormule: number) => `${API}/admin/formules/${idFormule}/reactiver`,
   },
 } as const;

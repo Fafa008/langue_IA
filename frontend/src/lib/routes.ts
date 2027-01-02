@@ -36,6 +36,11 @@ export const ROUTES = {
     /** Mes ateliers (réservations à venir et historique), puis le catalogue pour réserver. */
     ateliers: `${ESPACE}/apprenant/ateliers`,
     reserverAtelier: `${ESPACE}/apprenant/ateliers/reserver`,
+    /** Mon abonnement : formule, statut, quotas et consommation (US178). */
+    abonnement: `${ESPACE}/apprenant/abonnement`,
+    /** Mes factures : liste et détail imprimable d'une facture (US178). */
+    factures: `${ESPACE}/apprenant/factures`,
+    facture: (idFacture: number) => `${ESPACE}/apprenant/factures/${idFacture}`,
     mesInscriptions: `${ESPACE}/apprenant/mes-inscriptions`,
     parametres: `${ESPACE}/apprenant/parametres`,
   },
@@ -66,6 +71,15 @@ export const ROUTES = {
     niveaux: `${ESPACE}/admin/niveaux`,
     rapports: `${ESPACE}/admin/rapports`,
     parametres: `${ESPACE}/admin/parametres`,
+    /** Abonnements et formules (US179/US180), puis création / modification d'une formule. */
+    abonnements: `${ESPACE}/admin/abonnements`,
+    formules: {
+      nouvelle: `${ESPACE}/admin/abonnements/formules/nouvelle`,
+      modifier: (idFormule: number) => `${ESPACE}/admin/abonnements/formules/${idFormule}`,
+    },
+    /** Facturation et paiements : liste paginée des factures et détail (US179). */
+    factures: `${ESPACE}/admin/factures`,
+    facture: (idFacture: number) => `${ESPACE}/admin/factures/${idFacture}`,
   },
   terms: "/conditions",
   privacy: "/confidentialite",

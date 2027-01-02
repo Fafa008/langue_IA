@@ -24,7 +24,7 @@ n'existe ; un test de garde
 | Authentification | En-tête `Authorization: Bearer <access_token>` sur toutes les routes, sauf celles marquées **publique** |
 | JWT | Le frontend lit seulement le champ `exp` (date d'expiration) ; il ne vérifie pas la signature |
 | CORS | Autoriser l'origine du frontend (`http://localhost:3000` en développement), les en-têtes `Content-Type` et `Authorization`, et les méthodes `GET, POST, PUT, PATCH, DELETE, OPTIONS` |
-| Erreurs | Format FastAPI : `{ "detail": "message" }`, ou la liste de validation par défaut (422). Les ateliers et la facturation ajoutent un champ `code` stable (respectivement « Ateliers et réservations » et « Abonnements et paiement simulé »), exposé par `ApiError.code` côté frontend |
+| Erreurs | Format FastAPI : `{ "detail": "message" }`, ou la liste de validation par défaut (422). Les ateliers, la facturation et l'administration des formules ajoutent un champ `code` stable (respectivement « Ateliers et réservations », « Abonnements et paiement simulé » et « Administration des formules »), exposé par `ApiError.code` côté frontend |
 
 ### Codes d'erreur interprétés par le frontend
 
@@ -98,7 +98,8 @@ Crée un apprenant et son abonnement `EN_ATTENTE` à la formule choisie. Le back
 ```
 
 **201** : `Utilisateur` + `date_naissance`, `pays`, `ville`, `objectif` (nullables).
-Erreur : **409** e-mail déjà utilisé.
+Erreur : **409** e-mail déjà utilisé ; **422** formule inconnue, langue inconnue ou non couverte, ou formule
+désactivée (`{ "detail": "...", "code": "FORMULE_INACTIVE" }`).
 Codes de langue : `fr`, `en`, `zh`, `it`, `de`.
 
 ## Rôles et permissions
@@ -177,12 +178,13 @@ effectivement contrôlées sont `profile:read`, `profile:write`, `users:read`, `
 ]
 ```
 
-Une liste `langues` vide signifie que la formule couvre toutes les langues.
+Seules les formules **actives** sont renvoyées, triées par prix mensuel croissant (US180). Une liste `langues`
+vide signifie que la formule couvre toutes les langues (formules du seed).
 
 ## Abonnements et paiement simulé (US172 / US177)
 
-> **Incompatibilités backend actuelles (US177)** — le frontend déclare et appelle `GET /abonnements/me` et
-> `GET /modes-paiement`, mais le backend ne les expose pas encore (voir `backend/app/api/routes/`). En
+> **Incompatibilités backend actuelles (US177)** — le frontend déclare et appelle `GET /modes-paiement`, mais
+> le backend ne l'expose pas encore (voir `backend/app/api/routes/`). En
 > `NEXT_PUBLIC_MODE=reel`, le récapitulatif et l'étape paiement affichent donc une erreur traduite avec un bouton
 > « Réessayer » (le parcours ne contourne pas l'absence de ces routes). En `NEXT_PUBLIC_MODE=demo`, l'abonnement
 > et les modes de paiement sont simulés (`frontend/src/mocks/facturation.mock.ts`). Voir la liste complète en fin
@@ -198,17 +200,46 @@ Une liste `langues` vide signifie que la formule couvre toutes les langues.
   "statut": "EN_ATTENTE",
   "quota_heures": 12,
   "quota_ateliers": 3,
-  "formule": { /* Formule, comme GET /formules */ }
+  "formule": { /* Formule, comme GET /formules */ },
+  "heures_consommees": 3.5,
+  "quota_heures_restant": 8.5,
+  "ateliers_consommes": 1,
+  "quota_atelier_restant": 2
 }
 ```
 
 `statut` : `StatutAbonnement` `ACTIF` | `EXPIRE` | `SUSPENDU` | `EN_ATTENTE`. Un abonnement créé à
 l'inscription est `EN_ATTENTE` jusqu'au paiement réussi.
 
-### `GET /abonnements/me` — authentifiée *(route absente du backend actuel)*
+Depuis US176, `GET /abonnements/me` expose séparément les compteurs d'heures IA et d'ateliers :
+- `quota_heures` (limite), `heures_consommees` (consommation décomptée des appels IA, **décimale**, jamais arrondie
+  en entier) et `quota_heures_restant` (`max(0, quota_heures - heures_consommees)`, décimal) ;
+- `quota_ateliers` (limite), `ateliers_consommes` (réservations imputées qui consomment, règle US175) et
+  `quota_atelier_restant` (`max(0, quota_ateliers - ateliers_consommes)`).
 
-**200** : `Abonnement` de l'apprenant connecté, avec sa `Formule` (quotas et catalogue à jour).
-**404** : aucun abonnement pour ce compte (le frontend n'affiche alors pas de carte d'abonnement).
+Ces champs restent optionnels dans le typage frontend pour compatibilité : s'ils sont absents ou `null`, l'écran
+affiche le quota inclus et « Consommation non disponible pour le moment », sans inventer de valeur. Le libellé
+frontend « heures de cours » désigne en réalité le temps d'usage IA (US176) ; son renommage est prévu dans un
+ticket frontend séparé.
+
+### `GET /abonnements/me` — authentifiée
+
+**200** : `Abonnement` de l'apprenant connecté, avec sa `Formule` telle qu'elle était à la souscription
+(libellé, prix, durée, langues et quotas figés ; une modification ultérieure de la formule ne change pas
+l'abonnement).
+
+`statut` : `StatutAbonnement` `ACTIF` | `EXPIRE` | `SUSPENDU` | `EN_ATTENTE`. Un abonnement créé à
+l'inscription est `EN_ATTENTE` jusqu'au paiement réussi.
+
+Les quotas `quota_heures` et `quota_ateliers`, ainsi que le libellé, le prix, la durée et les langues de la
+formule, sont copiés de la formule au moment de la souscription (US180).
+Les champs `heures_consommees` et `ateliers_consommes` sont optionnels : s'ils sont présents,
+ils représentent la consommation réelle ; s'ils sont absents, le frontend affiche le quota inclus
+sans jauge de consommation inventée (conformément à la règle "sans valeur inventée").
+
+Les quotas restants (`quota_heures_restant`, `quota_atelier_restant`) sont calculés par le backend ; le frontend
+peut aussi appliquer `max(0, quota - consommé)` depuis les champs fournis.
+**200 avec quotas nuls** : aucun abonnement pour ce compte (l'écran n'affiche alors pas de carte d'abonnement).
 
 ### `GET /modes-paiement` — authentifiée *(route absente du backend actuel)*
 
@@ -284,16 +315,91 @@ la même clé d'idempotence.
 ### Incompatibilités backend constatées pour US177
 
 1. `GET /modes-paiement` absent : l'étape 3 ne peut pas charger les modes tant que la route n'existe pas.
-2. `GET /abonnements/me` absent : le récapitulatif (étape 2) et la carte d'abonnement du tableau de bord ne
-   peuvent pas lire l'abonnement créé. Le cache de session contient l'abonnement renvoyé par le paiement réussi.
-3. `POST /auth/register` renvoie 201 avec l'apprenant, sans JWT ni abonnement : le frontend enchaîne
+2. `POST /auth/register` renvoie 201 avec l'apprenant, sans JWT ni abonnement : le frontend enchaîne
    `POST /auth/login` puis `GET /abonnements/me`.
-4. Aucune route ne permet de modifier un abonnement `EN_ATTENTE` ou sa formule : depuis le récapitulatif,
+3. Aucune route ne permet de modifier un abonnement `EN_ATTENTE` ou sa formule : depuis le récapitulatif,
    « Retour pour modifier » réaffiche l'étape 1 avec la saisie conservée et une notice explique que la formule
    ne peut plus être modifiée ; le bouton de nouvelle soumission est remplacé par « Revenir au récapitulatif ».
-5. Le backend n'expose ni remise ni facture avant paiement : le récapitulatif affiche le total
-   `prix_mensuel × duree_mois` (même calcul que `_montant_facture` côté backend) et une remise de `0 Ar` ; la
-   facture renvoyée par le paiement fait foi ensuite.
+4. Le backend n'expose ni remise ni facture avant paiement : le récapitulatif affiche le total
+   `prix_mensuel × duree_mois` (même calcul que `_montant_facture` côté backend) et une remise de `0 Ar` ;
+   la facture renvoyée par le paiement fait foi ensuite.
+
+## Espace abonnement et factures de l'apprenant (US178)
+
+Routes de lecture attendues par l'espace « Mon abonnement » et « Mes factures » côté apprenant connecté
+(`frontend/src/components/apprenant/abonnement/` et `frontend/src/components/apprenant/facturation/`).
+
+### `GET /abonnements/me` — authentifiée
+
+Déjà déclarée pour US177 (voir ci-dessus). En US178, l'écran « Mon abonnement » lit :
+
+- `statut`, `date_debut`, `date_fin`, `formule` (`libelle`, `prix_mensuel`, `duree_mois`, `quota_heures`,
+  `quota_ateliers`) ;
+- `heures_consommees`, `quota_heures_restant`, `ateliers_consommes` et `quota_atelier_restant` **s'ils sont
+  présents** pour calculer le restant et la jauge. Les heures sont décimales.
+
+Un **200 avec quotas nuls** signifie « aucun abonnement » : la page propose alors un lien vers l'inscription
+(`ROUTES.register`).
+Un abonnement `EN_ATTENTE`, `SUSPENDU` ou `EXPIRE` n'affiche aucun faux quota disponible : seuls les quotas
+inclus de la formule sont présentés, sans jauge de consommation ni disponibilité.
+
+### `GET /abonnements/factures` — authentifiée
+
+**200** : `Facture[]` de l'apprenant connecté, de la plus récente à la plus ancienne. Chaque `Facture` reprend
+l'objet déjà défini ci-dessus (`id_facture`, `id_apprenant`, `id_abonnement`, `numero_facture`, `date_emission`,
+`date_echeance`, `montant_remise`, `montant_total`, `montant_paye`, `statut`, `type_facture`, `devise`,
+`lignes`). Le reste à payer affiché est `max(0, montant_total - montant_paye)` ; aucun statut autre que
+`EN_ATTENTE` | `PARTIELLEMENT_PAYEE` | `PAYEE` | `ANNULEE` n'est supposé.
+
+### `GET /abonnements/factures/{id_facture}` — authentifiée
+
+**200** : `FactureDetail`, soit les champs de `Facture` plus, **si présents** :
+
+```json
+{
+  "paiements": [
+    {
+      "id_paiement": 11,
+      "id_facture": 15,
+      "id_echeance": null,
+      "mode_paiement": { "id_mode_paiement": 2, "libelle": "MVola" },
+      "date_paiement": "2026-12-29T10:00:00Z",
+      "montant": 300000,
+      "reference": "SIM-2026-00015",
+      "statut": "VALIDE",
+      "est_simule": true
+    }
+  ],
+  "echeances": [
+    {
+      "id_echeance": 4,
+      "id_facture": 15,
+      "date_prevue": "2027-01-30",
+      "montant_du": 20000,
+      "statut": "EN_ATTENTE"
+    }
+  ]
+}
+```
+
+`StatutEcheance` : `EN_ATTENTE` | `PAYEE` | `EN_RETARD` | `ANNULEE`. Les sections « Paiements » et « Échéances »
+ne s'affichent que si le champ correspondant est présent dans la réponse ; une facture d'un autre apprenant ou
+inconnue renvoie **404**.
+
+Le détail est imprimable via l'impression native du navigateur (`@media print` masque l'en-tête, la navigation
+et les actions) et porte toujours la mention obligatoire D-FAC-8 :
+**« PAIEMENT SIMULÉ — DOCUMENT DE DÉMONSTRATION, NE CONSTITUE PAS UNE PREUVE DE PAIEMENT RÉEL »**.
+
+### Incompatibilités backend constatées pour US178
+
+1. ~~`AbonnementOut` n'expose ni `heures_consommees` ni `ateliers_consommes`~~ — résolu par US176 : `GET
+   /abonnements/me` renvoie `AbonnementDetailOut` avec les compteurs dédiés heures/ateliers.
+2. Aucune entité `Echeance` n'existe encore côté backend ; le type `Echeance` et le champ optionnel `echeances`
+   du détail sont prêts pour le contrat futur, sans être exigés.
+3. Aucune route de souscription ou de gestion d'abonnement n'existe : le point d'entrée vers la souscription
+   (T9-01) reste `ROUTES.register`, notamment pour un abonnement expiré.
+4. En démo, les réservations et annulations d'ateliers partagent l'abonnement et le quota du mock de facturation
+   (`frontend/src/mocks/facturation.mock.ts`) ; le backend actuel n'applique pas encore D-FAC-6/D-FAC-7.
 
 ## Profil de l'utilisateur connecté
 
@@ -449,6 +555,219 @@ Erreur : **403** si l'utilisateur connecté n'est pas administrateur.
 ```json
 [{ "date": "2026-10-13", "nombre": 6 }, { "date": "2026-10-14", "nombre": 4 }]
 ```
+
+### Administration des abonnements et factures (US179)
+
+Toutes ces routes sont réservées au rôle `ADMINISTRATEUR` (contrôle direct du rôle, sans permission RBAC
+supplémentaire). Sans jeton : **401**. Avec un rôle apprenant ou formateur : **403**, même sur ses propres
+données ou sur un identifiant inexistant.
+
+Le statut effectif d'un abonnement est calculé avec la date UTC du jour (`date_utc(datetime.now(UTC))`) :
+un abonnement `ACTIF` dont `date_fin` est dépassée (strictement avant aujourd'hui) est présenté comme `EXPIRE`.
+`date_fin` est inclusive : un abonnement dont `date_fin` est aujourd'hui reste `ACTIF`.
+
+#### Objet `AbonnementAdmin`
+
+```json
+{
+  "id_abonnement": 12,
+  "id_apprenant": 7,
+  "id_formule": 2,
+  "date_debut": "2026-12-01",
+  "date_fin": "2027-03-01",
+  "statut": "ACTIF",
+  "quota_heures": 12,
+  "quota_ateliers": 3,
+  "heures_consommees": 1.5,
+  "formule": { /* Formule, comme GET /formules */ }
+}
+```
+
+`statut` est le statut effectif (`ACTIF` | `EXPIRE` | `SUSPENDU` | `EN_ATTENTE`).
+
+#### Objet `FactureAdmin`
+
+```json
+{
+  "id_facture": 15,
+  "id_apprenant": 7,
+  "id_abonnement": 12,
+  "numero_facture": "FAC/2026/00015",
+  "date_emission": "2026-12-29",
+  "date_echeance": "2026-12-29",
+  "montant_remise": 0,
+  "montant_total": 300000,
+  "montant_paye": 300000,
+  "statut": "PAYEE",
+  "type_facture": "ABONNEMENT",
+  "devise": "MGA"
+}
+```
+
+#### `GET /admin/abonnements`
+
+| Paramètre | Type | Défaut | Rôle |
+| --- | --- | --- | --- |
+| `page` | entier ≥ 1 | 1 | Numéro de page |
+| `page_size` | 10, 20 ou 50 | 10 | Taille de page |
+| `statut` | `StatutAbonnement` | — | Filtre sur le statut **effectif** (calculé en requête avant pagination) |
+| `id_apprenant` | entier | — | Filtre par apprenant |
+| `id_formule` | entier | — | Filtre par formule |
+| `date_debut` | date `AAAA-MM-JJ` | — | Début de période : l'abonnement chevauche si `date_fin >= date_debut` (inclus) |
+| `date_fin` | date `AAAA-MM-JJ` | — | Fin de période : l'abonnement chevauche si `date_debut <= date_fin` (inclus) |
+
+Les filtres se combinent avec un ET logique. `date_debut > date_fin` renvoie **422**. Ordre stable :
+`date_debut` décroissante, puis `id_abonnement` décroissante. **200** :
+`{ "items": [ /* AbonnementAdmin */ ], "total": 12, "page": 1, "page_size": 10 }`. Une liste vide renvoie
+`items: []` et `total: 0`.
+
+#### `GET /admin/factures`
+
+| Paramètre | Type | Défaut | Rôle |
+| --- | --- | --- | --- |
+| `page` | entier ≥ 1 | 1 | Numéro de page |
+| `page_size` | 10, 20 ou 50 | 10 | Taille de page |
+| `statut` | `StatutFacture` | — | Filtre par statut de facture |
+| `date_debut` | date `AAAA-MM-JJ` | — | Début de période sur `date_emission` (inclus) |
+| `date_fin` | date `AAAA-MM-JJ` | — | Fin de période sur `date_emission` (inclus) |
+
+Pas de filtre par apprenant sur cette route. `date_debut > date_fin` renvoie **422**. Ordre stable :
+`date_emission` décroissante, puis `id_facture` décroissante. **200** :
+`{ "items": [ /* FactureAdmin */ ], "total": 4, "page": 1, "page_size": 10 }`.
+
+#### `GET /admin/factures/{id_facture}`
+
+**200** : `FactureDetail` (même format que `GET /abonnements/factures/{id_facture}`, pour tout apprenant).
+**404** si l'identifiant est inconnu.
+
+#### `POST /admin/abonnements/{id_abonnement}/suspendre`
+
+Transition autorisée uniquement depuis un abonnement `ACTIF` effectif (aujourd'hui inclus dans la période).
+**200** : `AbonnementAdmin` avec `statut = "SUSPENDU"`. `date_fin`, quotas, heures consommées et réservations
+existantes restent inchangés. Erreurs :
+
+| HTTP | Code | Cas |
+| --- | --- | --- |
+| 404 | `ABONNEMENT_INTROUVABLE` | Abonnement inconnu |
+| 409 | `PERIODE_ABONNEMENT_TERMINEE` | Abonnement `ACTIF` dont `date_fin` est dépassée |
+| 409 | `TRANSITION_ABONNEMENT_INVALIDE` | Abonnement `EN_ATTENTE`, `SUSPENDU` ou `EXPIRE` |
+
+Les erreurs métier ont le format `{ "detail": "<message lisible>", "code": "<CODE>" }` et ne modifient rien.
+
+#### `POST /admin/abonnements/{id_abonnement}/reactiver`
+
+Transition autorisée uniquement depuis `SUSPENDU`, avec `date_fin` non dépassée (aujourd'hui accepté) et sans
+autre abonnement actif effectif pour le même apprenant (R37). **200** : `AbonnementAdmin` avec
+`statut = "ACTIF"` ; `date_fin` reste inchangée (aucune prolongation). Erreurs :
+
+| HTTP | Code | Cas |
+| --- | --- | --- |
+| 404 | `ABONNEMENT_INTROUVABLE` | Abonnement inconnu |
+| 409 | `TRANSITION_ABONNEMENT_INVALIDE` | Abonnement non `SUSPENDU` |
+| 409 | `PERIODE_ABONNEMENT_TERMINEE` | Abonnement `SUSPENDU` dont `date_fin` est dépassée |
+| 409 | `ABONNEMENT_ACTIF_EXISTANT` | Un autre abonnement actif effectif existe pour cet apprenant |
+
+Chaque suspension ou réactivation réussie est journalisée dans les logs applicatifs avec l'action, `id_admin`
+et `id_abonnement`, sans donnée personnelle.
+
+### Administration des formules (US180)
+
+Routes réservées au rôle `ADMINISTRATEUR` (mêmes règles d'accès que l'administration des abonnements : **401**
+sans jeton, **403** pour un autre rôle). Le catalogue public `GET /formules` ne renvoie que les formules actives ;
+l'administration voit aussi les formules désactivées.
+
+#### Objet `FormuleAdmin`
+
+```json
+{
+  "id_formule": 2,
+  "libelle": "Premium",
+  "prix_mensuel": 180000,
+  "duree_mois": 3,
+  "quota_heures": 30,
+  "quota_ateliers": 8,
+  "langues": [
+    { "code": "fr", "libelle": "Français" },
+    { "code": "en", "libelle": "Anglais" }
+  ],
+  "est_actif": true
+}
+```
+
+Une liste `langues` vide signifie que la formule couvre toutes les langues. Les langues sont exposées avec
+`code` et `libelle` (comme `GET /formules`).
+
+#### `GET /admin/formules`
+
+| Paramètre | Type | Défaut | Rôle |
+| --- | --- | --- | --- |
+| `page` | entier ≥ 1 | 1 | Numéro de page |
+| `page_size` | 10, 20 ou 50 | 10 | Taille de page |
+| `search` | texte | — | Recherche sur le libellé (insensible à la casse et aux accents) |
+| `est_actif` | booléen | — | Filtre actives (`true`) / désactivées (`false`) |
+
+Tri : `prix_mensuel` croissant, puis `id_formule` croissant. **200** :
+`{ "items": [ /* FormuleAdmin */ ], "total": 3, "page": 1, "page_size": 10 }`.
+
+#### `GET /admin/formules/{id_formule}`
+
+**200** : `FormuleAdmin`. **404** `FORMULE_INTROUVABLE` si la formule n'existe pas.
+
+#### `POST /admin/formules`
+
+Corps `FormuleCreate` (`extra="forbid"`, donc aucun champ inconnu) :
+
+| Champ | Type | Règle |
+| --- | --- | --- |
+| `libelle` | texte | requis, espaces normalisés, 100 caractères au plus |
+| `prix_mensuel` | décimal | requis, ≥ 0, 12 chiffres au plus, 2 décimales au plus |
+| `duree_mois` | entier | requis, ≥ 1 |
+| `quota_heures` | entier | requis, ≥ 0 |
+| `quota_ateliers` | entier | requis, ≥ 0 |
+| `langues` | liste de codes | exactement l'un des deux champs `langues` / `id_langues`, au moins un élément |
+| `id_langues` | liste d'entiers | alternative à `langues`, au moins un élément |
+
+Le frontend envoie toujours `langues` avec les **codes** (jamais `id_langues`). La formule créée est active
+(`est_actif: true`) et le libellé est enregistré normalisé. **201** : `FormuleAdmin`.
+
+#### `PATCH /admin/formules/{id_formule}`
+
+Corps `FormuleUpdate` partiel (`extra="forbid"`), mêmes contraintes que la création pour chaque champ fourni.
+`langues` et `id_langues` sont facultatifs, mais ne peuvent pas être fournis tous les deux ; s'il est fourni,
+un des deux doit contenir au moins un élément. `est_actif` peut aussi être modifié. Les abonnements et factures
+existants conservent leurs instantanés (libellé, prix, durée, quotas, langues à la souscription).
+**200** : `FormuleAdmin`. **404** `FORMULE_INTROUVABLE`.
+
+#### `POST /admin/formules/{id_formule}/desactiver`
+
+**200** : `FormuleAdmin` avec `est_actif: false`. La formule sort du catalogue public et n'est plus acceptée à
+l'inscription ; les abonnements existants gardent leurs quotas. **404** `FORMULE_INTROUVABLE`.
+
+#### `POST /admin/formules/{id_formule}/reactiver`
+
+**200** : `FormuleAdmin` avec `est_actif: true`. **404** `FORMULE_INTROUVABLE`.
+
+#### `DELETE /admin/formules/{id_formule}`
+
+**204** si la formule n'a jamais été utilisée. **409** `FORMULE_UTILISEE` si un abonnement ou une ligne de
+facture la référence ; **404** `FORMULE_INTROUVABLE`. La suppression physique n'est pas proposée dans l'interface
+d'administration (désactivation / réactivation).
+
+#### Erreurs métier des formules
+
+Format `{ "detail": "<message lisible>", "code": "<CODE>" }` :
+
+| HTTP | Code | Cas |
+| --- | --- | --- |
+| 404 | `FORMULE_INTROUVABLE` | Formule inconnue |
+| 409 | `FORMULE_UTILISEE` | Suppression refusée (formule utilisée par un abonnement ou une facture) |
+| 422 | `FORMULE_INACTIVE` | Formule désactivée (refus d'une opération qui exige une formule active) |
+| 422 | `LANGUE_INCONNUE` | Code ou identifiant de langue inconnu dans `langues` / `id_langues` |
+
+Les erreurs de validation Pydantic (champ manquant, texte trop long, montant négatif, etc.) restent au format
+FastAPI (`422` avec `detail`). Côté frontend, l'écran `/espace/admin/abonnements` propose la liste et les actions
+sur les formules ; la création et la modification utilisent les pages dédiées sous
+`/espace/admin/abonnements/formules/`.
 
 ## Langues — rôle `ADMINISTRATEUR`
 
@@ -1336,6 +1655,17 @@ borne l'historique à 20 tours, applique le quota de 20 échanges par session, a
 réponse avant de la renvoyer. L'agent qui parle à l'apprenant est le **tuteur IA**. La langue vient du parcours en
 cours, sans sélecteur manuel : le message d'ouverture est dans cette langue, comme la synthèse vocale et la dictée.
 
+**Quota d'heures IA (US176).** Les quatre appels décomptés — `envoyer_message_chatbot`,
+`corriger_message_chatbot`, `traduire_message_chatbot`, `generer_exercice_chatbot` — exigent un abonnement actif
+(sinon **422** `ABONNEMENT_INACTIF`) dont le quota d'heures n'est pas épuisé (sinon **422** `QUOTA_HEURES_EPUISE`).
+En cas de refus, aucun appel IA n'est fait, aucun journal `log_ia` n'est créé et aucun échange de session de chat
+n'est consommé. Un appel réussi et décompté alimente le temps d'usage actif enregistré sur l'abonnement ; un échec
+technique est journalisé en échec mais n'est pas décompté. Tous les appels IA, y compris gratuits (`evaluer_diagnostic`,
+`evaluer_positionnement`, `analyser_bilan_session`, `recommander_actions`, `clore_session_chatbot`,
+`corriger_reponse_libre`), sont journalisés dans `log_ia` sans contenu ni jeton ; les appels gratuits restent
+accessibles sans abonnement et sans décompte. Les refus de quota utilisent le format `{ "detail": "...", "code":
+"..." }` des ateliers.
+
 Depuis US-IA-CHAT-05, les trois tâches (dialogue, correction, traduction) sont des **appels LLM distincts** ; le
 frontend enchaîne les routes séparées ci-dessous. La traduction et l'explication françaises s'affichent hors du fil
 dans un panneau à gauche (disposition TalkPal), et non dans la bulle du tuteur.
@@ -1351,8 +1681,9 @@ Réponse `200` : `{ "reponse": "…", "corrections": [{ "extrait": "…", "corre
 frontend** : ils proviennent désormais des routes séparées. Le frontend lit `reponse` et `quota_restant`.
 
 Erreurs : `403` (pas apprenant), `404` (aucun parcours : le détail du backend est affiché tel quel, avec un accès au
-test de positionnement), `422` (langue/niveau non pris en charge), `429` (quota
-dépassé), `502`/`503`/`504` (réponse IA invalide, indisponible ou lente — le frontend propose de renvoyer).
+test de positionnement), `422` (langue/niveau non pris en charge, `ABONNEMENT_INACTIF` ou `QUOTA_HEURES_EPUISE`),
+`429` (quota de 20 échanges par session dépassé), `502`/`503`/`504` (réponse IA invalide, indisponible ou lente —
+le frontend propose de renvoyer).
 
 ### `POST /chatbot/correction`
 
@@ -1363,7 +1694,9 @@ Réponse `200` : `{ "corrections": [{ "type": "grammaire", "extrait": "…", "co
 frontend ; il correspond au champ `erreur` du contrat interne de l'IA. La liste est vide si le message est correct et
 contient au plus trois éléments ; elle s'affiche en marge sans interrompre la conversation.
 
-Erreurs : `403`, `404`, `422` et `502`/`503`/`504` comme pour `/chatbot/message` (pas de quota consommé par cette route).
+Erreurs : `403`, `404`, `422` (dont `ABONNEMENT_INACTIF` et `QUOTA_HEURES_EPUISE`) et `502`/`503`/`504` comme
+pour `/chatbot/message`. Depuis US176, cet appel est décompté en temps d'usage IA mais ne consomme pas d'échange du
+quota de session de chat.
 
 ### `POST /chatbot/traduction`
 
@@ -1375,8 +1708,9 @@ Réponse `200` : `{ "id_message": "<uuid>", "traduction": "…", "explication": 
 "version_prompt": "chatbot/traduction@1.0.0" }`. La dernière paire s'affiche dans le panneau latéral gauche, hors du
 fil, sans remplacer la réponse du tuteur.
 
-Erreurs : `403`, `404`, `422` (identifiant de message invalide) et `502`/`503`/`504`. Une panne de la traduction ne
-supprime pas la réponse du tuteur : le frontend continue sans panneau.
+Erreurs : `403`, `404`, `422` (identifiant de message invalide, `ABONNEMENT_INACTIF` ou `QUOTA_HEURES_EPUISE`) et
+`502`/`503`/`504`. Depuis US176, cet appel est décompté en temps d'usage IA. Une panne de la traduction ne supprime
+pas la réponse du tuteur : le frontend continue sans panneau.
 
 ### `POST /chatbot/exercice`
 
@@ -1387,12 +1721,14 @@ Réponse `200` : `{ "id_exercice": 42, "enonce": "…", "consigne": "…", "desc
 "niveau": "A1" }`. Le backend enregistre l'exercice en `brouillon` avec l'origine `systeme:ia_chat` et ne renvoie ni
 score ni correction. Le niveau et le descripteur sont validés côté backend avant persistance.
 
-Erreurs : `403`, `404` (aucun parcours), `422` (langue/niveau non pris en charge) et `502`/`503`/`504`.
+Erreurs : `403`, `404` (aucun parcours), `422` (langue/niveau non pris en charge, `ABONNEMENT_INACTIF` ou
+`QUOTA_HEURES_EPUISE`) et `502`/`503`/`504`. Depuis US176, cet appel est décompté en temps d'usage IA.
 
 ### `DELETE /chatbot/session/{identifiant_session}`
 
 Supprime l'historique et le quota de la session. Le journal anonymisé (durée, modèle, version, nombre de corrections)
-reste conservé côté backend, sans texte brut.
+reste conservé côté backend, sans texte brut. L'appel gratuit `clore_session_chatbot` est journalisé dans `log_ia`
+sans décompte d'heures et reste accessible sans abonnement.
 
 ## Ateliers et réservations
 
@@ -1417,9 +1753,15 @@ reste conservé côté backend, sans texte brut.
 Règles appliquées par le backend :
 
 - l'apprenant réserve une place si son niveau atteint le niveau requis, s'il n'a pas déjà réservé cet atelier ni un
-  atelier qui le chevauche, et s'il reste une place. Pour l'instant, la réservation ne dépend **ni d'un abonnement ni
-  d'un quota** : aucun abonnement n'est imputé et les codes `ABONNEMENT_INACTIF`, `QUOTA_EPUISE`, `LANGUE_NON_INCLUSE`
-  et `HORS_PERIODE_ABONNEMENT` ne sont plus renvoyés (réservés au retour de la gestion des abonnements) ;
+  atelier qui le chevauche, s'il a un abonnement actif couvrant la date et la langue de l'atelier avec du quota
+  restant, et s'il reste une place. **État backend (US175)** : la réservation est imputée à l'abonnement actif
+  (`reservation.id_abonnement`) et les contrôles d'abonnement/quota sont actifs ; un refus renvoie l'un des codes
+  `ABONNEMENT_INACTIF`, `QUOTA_EPUISE`, `LANGUE_NON_INCLUSE` ou `HORS_PERIODE_ABONNEMENT` (422), selon l'ordre
+  documenté (atelier, niveau, unicité/chevauchement, abonnement, période, langue, quota, capacité). Les anciennes
+  réservations à `id_abonnement` NULL ne sont pas rattachées et ne consomment pas de quota.
+  **Mode démo et contrat cible (D-FAC-6/D-FAC-7)** : le mock `reservationsMock` applique ces mêmes contrôles avec
+  les messages de `src/lib/reservation.ts`, consomme une unité d'atelier à la réservation et la restitue à
+  l'annulation au-delà de 24 h (`quota_restitue: true`).
 - niveau de l'apprenant : niveau estimé de son dernier test de positionnement **terminé** dans la langue de
   l'atelier ; sans test terminé, la réservation est refusée (`NIVEAU_INCONNU`, « Passez le test de positionnement. ») ;
 - la réservation est confirmée immédiatement (pas de liste d'attente) ; on peut réserver jusqu'à l'heure de début ;
@@ -1529,7 +1871,11 @@ Corps vide. **201** : `Reservation`. Erreurs : voir le tableau ci-dessus ; aucun
 Alias conservé : `POST /reservations/{id_reservation}/annuler` (même comportement).
 
 Corps vide. **200** : `{ "reservation": Reservation, "quota_restitue": true | false | null }`.
-`quota_restitue` vaut `null` lorsqu'aucun abonnement n'est associé à la réservation. Erreurs : **404**
+`quota_restitue` vaut `true` pour une annulation acceptée à au moins 24 h du début de l'atelier (24 h pile
+comprises) ; une annulation à moins de 24 h est refusée en 409 `DELAI_ANNULATION_DEPASSE` (la réservation reste
+confirmée et consomme le quota). `null` uniquement pour une réservation héritée sans abonnement (`id_abonnement`
+NULL), qui ne consomme jamais de quota.
+Erreurs : **404**
 `RESERVATION_INTROUVABLE` (y compris la réservation d'un autre apprenant), **409** `ANNULATION_IMPOSSIBLE` (déjà
 annulée), **409** `DELAI_ANNULATION_DEPASSE` à moins de 24 h du début, avec le `detail` exact « L'annulation n'est
 plus possible à moins de 24 h du début de l'atelier. ».

@@ -164,6 +164,100 @@ describe("facturationService", () => {
     });
   });
 
+  it("listerFactures : GET /factures et conversion des factures de l'apprenant", async () => {
+    const fetchMock = mockFetch({
+      body: [
+        FACTURE_DTO,
+        { ...FACTURE_DTO, id_facture: 14, numero_facture: "FAC/2026/00014", statut: "PARTIELLEMENT_PAYEE", montant_paye: 100000 },
+      ],
+    });
+
+    const factures = await httpFacturationService.listerFactures();
+
+    expect(factures).toHaveLength(2);
+    expect(factures[0]).toMatchObject({ idFacture: 15, numeroFacture: "FAC/2026/00015", statut: "PAYEE", montantPaye: 300000 });
+    expect(factures[1]).toMatchObject({ idFacture: 14, statut: "PARTIELLEMENT_PAYEE", montantPaye: 100000 });
+    const { url, init, headers } = fetchCall(fetchMock);
+    expect([url, init.method]).toEqual([`${API}/abonnements/factures`, "GET"]);
+    expect(headers.Authorization).toBe("Bearer jwt-123");
+  });
+
+  it("listerFactures : accepte la forme FactureListOut du backend (sans lignes ni identifiants)", async () => {
+    const fetchMock = mockFetch({
+      body: [
+        {
+          id_facture: 15,
+          numero_facture: "FAC/2026/00015",
+          date_emission: "2026-12-29",
+          date_echeance: "2027-01-29",
+          montant_total: 300000,
+          montant_paye: 100000,
+          statut: "PARTIELLEMENT_PAYEE",
+          type_facture: "ABONNEMENT",
+          devise: "MGA",
+        },
+      ],
+    });
+
+    const factures = await httpFacturationService.listerFactures();
+
+    expect(factures).toEqual([
+      {
+        idFacture: 15,
+        idApprenant: 0,
+        idAbonnement: 0,
+        numeroFacture: "FAC/2026/00015",
+        dateEmission: "2026-12-29",
+        dateEcheance: "2027-01-29",
+        montantRemise: 0,
+        montantTotal: 300000,
+        montantPaye: 100000,
+        statut: "PARTIELLEMENT_PAYEE",
+        typeFacture: "ABONNEMENT",
+        devise: "MGA",
+        lignes: [],
+      },
+    ]);
+    const { url } = fetchCall(fetchMock);
+    expect(url).toBe(`${API}/abonnements/factures`);
+  });
+
+  it("detailFacture : GET /factures/{id} avec paiements et échéances optionnels", async () => {
+    const fetchMock = mockFetch({
+      body: {
+        ...FACTURE_DTO,
+        statut: "PARTIELLEMENT_PAYEE",
+        montant_paye: 100000,
+        paiements: [{ ...PAIEMENT_DTO, montant: 100000 }],
+        echeances: [
+          { id_echeance: 4, id_facture: 15, date_prevue: "2027-01-30", montant_du: 100000, statut: "EN_RETARD" },
+        ],
+      },
+    });
+
+    const detail = await httpFacturationService.detailFacture(15);
+
+    expect(detail).toMatchObject({
+      idFacture: 15,
+      numeroFacture: "FAC/2026/00015",
+      statut: "PARTIELLEMENT_PAYEE",
+      paiements: [{ idPaiement: 11, reference: "SIM-2026-00015", montant: 100000, estSimule: true }],
+      echeances: [{ idEcheance: 4, datePrevue: "2027-01-30", montantDu: 100000, statut: "EN_RETARD" }],
+    });
+    const { url, init } = fetchCall(fetchMock);
+    expect([url, init.method]).toEqual([`${API}/abonnements/factures/15`, "GET"]);
+  });
+
+  it("detailFacture : les champs optionnels absents ne sont pas inventés", async () => {
+    mockFetch({ body: FACTURE_DTO });
+
+    const detail = await httpFacturationService.detailFacture(15);
+
+    expect(detail).not.toHaveProperty("paiements");
+    expect(detail).not.toHaveProperty("echeances");
+    expect(detail.lignes).toHaveLength(1);
+  });
+
   it("payerSimule : l'échec simulé (200 avec paiement ECHOUE) est converti sans être transformé en exception", async () => {
     mockFetch({
       body: {
@@ -242,5 +336,27 @@ describe("abonnementService", () => {
     const { url, init, headers } = fetchCall(fetchMock);
     expect([url, init.method]).toEqual([`${API}/abonnements/me`, "GET"]);
     expect(headers.Authorization).toBe("Bearer jwt-123");
+  });
+
+  it("monAbonnement : mappe la consommation et les restants seulement si le backend les expose", async () => {
+    mockFetch({
+      body: {
+        ...ABONNEMENT_DTO,
+        statut: "ACTIF",
+        heures_consommees: 3.5,
+        ateliers_consommes: 2,
+        quota_heures_restant: 8.5,
+        quota_atelier_restant: 1,
+      },
+    });
+
+    const abonnement = await httpAbonnementService.monAbonnement();
+
+    expect(abonnement).toMatchObject({
+      heuresConsommees: 3.5,
+      ateliersConsommes: 2,
+      quotaHeuresRestant: 8.5,
+      quotaAtelierRestant: 1,
+    });
   });
 });
