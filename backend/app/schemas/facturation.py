@@ -193,6 +193,59 @@ class EcheanceDetailOut(BaseModel):
     statut: StatutEcheance
 
 
+# ----- Administration des abonnements et factures (US179) -----
+
+
+class AbonnementAdminOut(BaseModel):
+    """Abonnement vu par l'administrateur, avec son statut effectif à la date du jour."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id_abonnement: int
+    id_apprenant: int
+    id_formule: int
+    date_debut: date
+    date_fin: date
+    statut: StatutAbonnement
+    quota_heures: int
+    quota_ateliers: int
+    heures_consommees: float
+    formule: FormuleOut
+
+
+class PageAbonnementsAdmin(BaseModel):
+    items: list[AbonnementAdminOut]
+    total: int
+    page: int
+    page_size: int
+
+
+class FactureAdminOut(BaseModel):
+    """Facture vue par l'administrateur dans une liste paginée."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id_facture: int
+    id_apprenant: int
+    id_abonnement: int
+    numero_facture: str
+    date_emission: date
+    date_echeance: date
+    montant_remise: float
+    montant_total: float
+    montant_paye: float
+    statut: StatutFacture
+    type_facture: str
+    devise: str
+
+
+class PageFacturesAdmin(BaseModel):
+    items: list[FactureAdminOut]
+    total: int
+    page: int
+    page_size: int
+
+
 # ----- Tableau de bord : GET /admin/statistiques -----
 
 

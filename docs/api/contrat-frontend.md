@@ -551,6 +551,120 @@ Erreur : **403** si l'utilisateur connecté n'est pas administrateur.
 [{ "date": "2026-10-13", "nombre": 6 }, { "date": "2026-10-14", "nombre": 4 }]
 ```
 
+### Administration des abonnements et factures (US179)
+
+Toutes ces routes sont réservées au rôle `ADMINISTRATEUR` (contrôle direct du rôle, sans permission RBAC
+supplémentaire). Sans jeton : **401**. Avec un rôle apprenant ou formateur : **403**, même sur ses propres
+données ou sur un identifiant inexistant.
+
+Le statut effectif d'un abonnement est calculé avec la date UTC du jour (`date_utc(datetime.now(UTC))`) :
+un abonnement `ACTIF` dont `date_fin` est dépassée (strictement avant aujourd'hui) est présenté comme `EXPIRE`.
+`date_fin` est inclusive : un abonnement dont `date_fin` est aujourd'hui reste `ACTIF`.
+
+#### Objet `AbonnementAdmin`
+
+```json
+{
+  "id_abonnement": 12,
+  "id_apprenant": 7,
+  "id_formule": 2,
+  "date_debut": "2026-12-01",
+  "date_fin": "2027-03-01",
+  "statut": "ACTIF",
+  "quota_heures": 12,
+  "quota_ateliers": 3,
+  "heures_consommees": 1.5,
+  "formule": { /* Formule, comme GET /formules */ }
+}
+```
+
+`statut` est le statut effectif (`ACTIF` | `EXPIRE` | `SUSPENDU` | `EN_ATTENTE`).
+
+#### Objet `FactureAdmin`
+
+```json
+{
+  "id_facture": 15,
+  "id_apprenant": 7,
+  "id_abonnement": 12,
+  "numero_facture": "FAC/2026/00015",
+  "date_emission": "2026-12-29",
+  "date_echeance": "2026-12-29",
+  "montant_remise": 0,
+  "montant_total": 300000,
+  "montant_paye": 300000,
+  "statut": "PAYEE",
+  "type_facture": "ABONNEMENT",
+  "devise": "MGA"
+}
+```
+
+#### `GET /admin/abonnements`
+
+| Paramètre | Type | Défaut | Rôle |
+| --- | --- | --- | --- |
+| `page` | entier ≥ 1 | 1 | Numéro de page |
+| `page_size` | 10, 20 ou 50 | 10 | Taille de page |
+| `statut` | `StatutAbonnement` | — | Filtre sur le statut **effectif** (calculé en requête avant pagination) |
+| `id_apprenant` | entier | — | Filtre par apprenant |
+| `id_formule` | entier | — | Filtre par formule |
+| `date_debut` | date `AAAA-MM-JJ` | — | Début de période : l'abonnement chevauche si `date_fin >= date_debut` (inclus) |
+| `date_fin` | date `AAAA-MM-JJ` | — | Fin de période : l'abonnement chevauche si `date_debut <= date_fin` (inclus) |
+
+Les filtres se combinent avec un ET logique. `date_debut > date_fin` renvoie **422**. Ordre stable :
+`date_debut` décroissante, puis `id_abonnement` décroissante. **200** :
+`{ "items": [ /* AbonnementAdmin */ ], "total": 12, "page": 1, "page_size": 10 }`. Une liste vide renvoie
+`items: []` et `total: 0`.
+
+#### `GET /admin/factures`
+
+| Paramètre | Type | Défaut | Rôle |
+| --- | --- | --- | --- |
+| `page` | entier ≥ 1 | 1 | Numéro de page |
+| `page_size` | 10, 20 ou 50 | 10 | Taille de page |
+| `statut` | `StatutFacture` | — | Filtre par statut de facture |
+| `date_debut` | date `AAAA-MM-JJ` | — | Début de période sur `date_emission` (inclus) |
+| `date_fin` | date `AAAA-MM-JJ` | — | Fin de période sur `date_emission` (inclus) |
+
+Pas de filtre par apprenant sur cette route. `date_debut > date_fin` renvoie **422**. Ordre stable :
+`date_emission` décroissante, puis `id_facture` décroissante. **200** :
+`{ "items": [ /* FactureAdmin */ ], "total": 4, "page": 1, "page_size": 10 }`.
+
+#### `GET /admin/factures/{id_facture}`
+
+**200** : `FactureDetail` (même format que `GET /abonnements/factures/{id_facture}`, pour tout apprenant).
+**404** si l'identifiant est inconnu.
+
+#### `POST /admin/abonnements/{id_abonnement}/suspendre`
+
+Transition autorisée uniquement depuis un abonnement `ACTIF` effectif (aujourd'hui inclus dans la période).
+**200** : `AbonnementAdmin` avec `statut = "SUSPENDU"`. `date_fin`, quotas, heures consommées et réservations
+existantes restent inchangés. Erreurs :
+
+| HTTP | Code | Cas |
+| --- | --- | --- |
+| 404 | `ABONNEMENT_INTROUVABLE` | Abonnement inconnu |
+| 409 | `PERIODE_ABONNEMENT_TERMINEE` | Abonnement `ACTIF` dont `date_fin` est dépassée |
+| 409 | `TRANSITION_ABONNEMENT_INVALIDE` | Abonnement `EN_ATTENTE`, `SUSPENDU` ou `EXPIRE` |
+
+Les erreurs métier ont le format `{ "detail": "<message lisible>", "code": "<CODE>" }` et ne modifient rien.
+
+#### `POST /admin/abonnements/{id_abonnement}/reactiver`
+
+Transition autorisée uniquement depuis `SUSPENDU`, avec `date_fin` non dépassée (aujourd'hui accepté) et sans
+autre abonnement actif effectif pour le même apprenant (R37). **200** : `AbonnementAdmin` avec
+`statut = "ACTIF"` ; `date_fin` reste inchangée (aucune prolongation). Erreurs :
+
+| HTTP | Code | Cas |
+| --- | --- | --- |
+| 404 | `ABONNEMENT_INTROUVABLE` | Abonnement inconnu |
+| 409 | `TRANSITION_ABONNEMENT_INVALIDE` | Abonnement non `SUSPENDU` |
+| 409 | `PERIODE_ABONNEMENT_TERMINEE` | Abonnement `SUSPENDU` dont `date_fin` est dépassée |
+| 409 | `ABONNEMENT_ACTIF_EXISTANT` | Un autre abonnement actif effectif existe pour cet apprenant |
+
+Chaque suspension ou réactivation réussie est journalisée dans les logs applicatifs avec l'action, `id_admin`
+et `id_abonnement`, sans donnée personnelle.
+
 ## Langues — rôle `ADMINISTRATEUR`
 
 ### Objet `Langue`
